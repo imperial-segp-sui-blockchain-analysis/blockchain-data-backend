@@ -7,10 +7,10 @@ from pandas import DataFrame
 class Tx:
     """Represents an on-chain transaction"""
 
-    def __init__(self, timestamp: datetime, keys: List[str]) -> None:
+    def __init__(self, unix_time: float, keys: List[bytes]) -> None:
         """Stores a timestamp and the keys associated with the transaction"""
-        self.timestamp: datetime = timestamp
-        self.keys: List[str] = keys
+        self.unix_time: float = unix_time
+        self.keys: List[bytes] = keys
 
     def __str__(self) -> str:
         """Formats the transaction into a human readable string.
@@ -19,17 +19,17 @@ class Tx:
         Returns:
             str: Formatted transaction
         """
-        return f"Transaction:\nTimestamp: {self.timestamp.strftime("(%b %d, %Y %H:%M:%S +UTC)")}\nKeys involved: {", ".join(self.keys)}"
+        return f"Transaction:\nTimestamp: {datetime.fromtimestamp(self.unix_time).strftime("(%b %d, %Y %H:%M:%S +UTC)")}\nKeys involved: {", ".join([key.hex() for key in self.keys])}"
 
 
 class TxHistory:
     """Object that stores multiple transactions."""
 
     def __init__(self) -> None:
-        """A transaction history stores unique transactions with their corresponding timestamps and keys involved in that transaction"""
+        """A transaction history stores unique transactions with their corresponding unix timestamps and keys involved in that transaction"""
         # Distinct tables for transactions & keys
         self.transactions: DataFrame = pd.DataFrame(
-            columns=["transaction_id", "timestamp"]
+            columns=["transaction_id", "unix_time"]
         )
         self.keys: DataFrame = pd.DataFrame(columns=["transaction_id", "key"])
         # Unique transaction ID
@@ -47,7 +47,7 @@ class TxHistory:
         self.transactions = pd.concat(
             [
                 self.transactions,
-                pd.DataFrame([{"transaction_id": tx_id, "timestamp": tx.timestamp}]),
+                pd.DataFrame([{"transaction_id": tx_id, "timestamp": tx.unix_time}]),
             ],
             ignore_index=True,
         )

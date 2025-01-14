@@ -33,7 +33,7 @@ test:
 
 deploy:
   stage: deploy
-  image: docker:20.10.7
+  image: fm822/segp_blockchain_fun_and_profit:node-docker-build-latest
   variables:
     DOCKER_HOST: "unix:///var/run/docker.sock" # Connect Docker CLI to DinD
     DOCKER_TLS_CERTDIR: ""          # Disable TLS for simplicity
@@ -42,7 +42,7 @@ deploy:
     - echo "Logging in to Docker registry..."
     - echo "$DOCKER_PASSWORD" | docker login $DOCKER_REGISTRY -u "$DOCKER_USERNAME" --password-stdin
     - echo "Building Docker image..."
-    - docker buildx build --tag $DOCKER_IMAGE:$DOCKER_TAG .
+    - docker buildx build -t $DOCKER_IMAGE:$DOCKER_TAG .
     - echo "Image built successfully."
     - docker push $DOCKER_IMAGE:$DOCKER_TAG
 

@@ -5,3 +5,4 @@ __pycache__/
 *.pyd
 setup.cfg
 blockchain-analysis-backend/*
+.python-version

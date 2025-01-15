@@ -1,7 +1,7 @@
 stages:
-  - deploy
   - lint
   - test
+  - deploy
 
 variables:
   DOCKER_REGISTRY: "docker.io"

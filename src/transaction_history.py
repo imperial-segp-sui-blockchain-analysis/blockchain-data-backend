@@ -8,19 +8,19 @@ import json
 class Tx:
     """Represents an on-chain transaction"""
 
-    def __init__(self, unix_time: float, keys: List[str]) -> None:
-        """Stores a timestamp and the keys associated with the transaction"""
+    def __init__(self, unix_time: float, objects: List[str]) -> None:
+        """Stores a timestamp and the objects associated with the transaction"""
         self.unix_time: float = unix_time
-        self.keys: List[bytes] = [bytes.fromhex(key) for key in keys]
+        self.objects: List[bytes] = [bytes.fromhex(obj) for obj in objects]
 
     def __str__(self) -> str:
         """Formats the transaction into a human readable string.
-        The expected format is (Jan 13, 2025 19:08:36 +UTC).
+        The expected format for time is (Jan 13, 2025 19:08:36 +UTC).
 
         Returns:
             str: Formatted transaction
         """
-        return f"Transaction:\nTimestamp: {datetime.fromtimestamp(self.unix_time).strftime("(%b %d, %Y %H:%M:%S +UTC)")}\nKeys involved: {", ".join([key.hex() for key in self.keys])}"
+        return f"Transaction:\nTimestamp: {datetime.fromtimestamp(self.unix_time).strftime("(%b %d, %Y %H:%M:%S +UTC)")}\nObjects involved: {", ".join([obj.hex() for obj in self.objects])}"
 
 
 class TxData(TypedDict):
@@ -31,7 +31,7 @@ class TxData(TypedDict):
     """
 
     timestamp: float
-    keys: List[str]
+    objects: List[str]
 
 
 def json_to_transactions(json_string: str) -> List[Tx]:
@@ -49,8 +49,8 @@ def json_to_transactions(json_string: str) -> List[Tx]:
 
     for transaction in data:
         unix_time: float = transaction["timestamp"]
-        keys: List[str] = transaction["keys"]
-        transactions.append(Tx(unix_time, keys))
+        objects: List[str] = transaction["objects"]
+        transactions.append(Tx(unix_time, objects))
 
     return transactions
 
@@ -59,12 +59,12 @@ class TxHistory:
     """Object that stores multiple transactions."""
 
     def __init__(self) -> None:
-        """A transaction history stores unique transactions with their corresponding unix timestamps and keys involved in that transaction"""
-        # Distinct tables for transactions & keys
+        """A transaction history stores unique transactions with their corresponding unix timestamps and objects involved in that transaction"""
+        # Distinct tables for transactions & objects
         self.transactions: DataFrame = pd.DataFrame(
             columns=["transaction_id", "unix_time"]
         )
-        self.keys: DataFrame = pd.DataFrame(columns=["transaction_id", "key"])
+        self.objects: DataFrame = pd.DataFrame(columns=["transaction_id", "object_id"])
         # Unique transaction ID
         self.next_id: int = 1
 
@@ -84,12 +84,12 @@ class TxHistory:
             ],
             ignore_index=True,
         )
-        # Add to keys table
-        self.keys = pd.concat(
+        # Add to objects table
+        self.objects = pd.concat(
             [
-                self.keys,
+                self.objects,
                 pd.DataFrame(
-                    [{"transaction_id": tx_id, "key": key} for key in tx.keys]
+                    [{"transaction_id": tx_id, "object_id": obj} for obj in tx.objects]
                 ),
             ],
             ignore_index=True,
@@ -113,7 +113,7 @@ def json_to_history(json_string: str) -> TxHistory:
     # For each transaction in the data add it to
     for transaction in data:
         unix_time: float = transaction["timestamp"]
-        keys: List[str] = transaction["keys"]
-        transactions.add(Tx(unix_time, keys))
+        objects: List[str] = transaction["objects"]
+        transactions.add(Tx(unix_time, objects))
 
     return transactions

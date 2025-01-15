@@ -6,20 +6,20 @@ from typing import List
 def test_tx_creation() -> None:
     """Test creating a single transaction"""
     unix_time: float = datetime(2025, 1, 13, 19, 8, 36).timestamp()
-    key1: str = "00000000000000000000000000000001"
-    key2: str = "00000000000000000000000000000002"
+    obj1: str = "00000000000000000000000000000001"
+    obj2: str = "00000000000000000000000000000002"
 
-    keys: list[str] = [
-        key1,
-        key2,
+    objects: list[str] = [
+        obj1,
+        obj2,
     ]
-    tx = Tx(unix_time, keys)
+    tx = Tx(unix_time, objects)
 
     assert tx.unix_time == unix_time
-    assert tx.keys == [bytes.fromhex(key) for key in keys]
+    assert tx.objects == [bytes.fromhex(obj) for obj in objects]
     assert (
         str(tx)
-        == f"Transaction:\nTimestamp: (Jan 13, 2025 19:08:36 +UTC)\nKeys involved: {key1}, {key2}"
+        == f"Transaction:\nTimestamp: (Jan 13, 2025 19:08:36 +UTC)\nObjects involved: {obj1}, {obj2}"
     )
 
 
@@ -27,25 +27,25 @@ def test_tx_history_add_transaction() -> None:
     """Test adding transactions to the transaction history"""
     history = TxHistory()
 
-    key1: str = "00000000000000000000000000000001"
-    key2: str = "00000000000000000000000000000002"
-    key3: str = "00000000000000000000000000000003"
-    key4: str = "00000000000000000000000000000004"
-    key5: str = "00000000000000000000000000000005"
+    obj1: str = "00000000000000000000000000000001"
+    obj2: str = "00000000000000000000000000000002"
+    obj3: str = "00000000000000000000000000000003"
+    obj4: str = "00000000000000000000000000000004"
+    obj5: str = "00000000000000000000000000000005"
     # Create transactions
     tx1 = Tx(
         datetime(2025, 1, 13, 19, 8, 36).timestamp(),
         [
-            key1,
-            key2,
+            obj1,
+            obj2,
         ],
     )
     tx2 = Tx(
         datetime(2025, 1, 14, 14, 30, 0).timestamp(),
         [
-            key3,
-            key4,
-            key5,
+            obj3,
+            obj4,
+            obj5,
         ],
     )
 
@@ -65,15 +65,15 @@ def test_tx_history_add_transaction() -> None:
         == datetime(2025, 1, 14, 14, 30, 0).timestamp()
     )
 
-    # Validate keys table
-    assert len(history.keys) == 5
-    assert history.keys["transaction_id"].to_list() == [1, 1, 2, 2, 2]
-    assert history.keys["key"].to_list() == [
-        bytes.fromhex(key1),
-        bytes.fromhex(key2),
-        bytes.fromhex(key3),
-        bytes.fromhex(key4),
-        bytes.fromhex(key5),
+    # Validate objects table
+    assert len(history.objects) == 5
+    assert history.objects["transaction_id"].to_list() == [1, 1, 2, 2, 2]
+    assert history.objects["object_id"].to_list() == [
+        bytes.fromhex(obj1),
+        bytes.fromhex(obj2),
+        bytes.fromhex(obj3),
+        bytes.fromhex(obj4),
+        bytes.fromhex(obj5),
     ]
 
 
@@ -82,21 +82,21 @@ def test_tx_history_empty() -> None:
     history = TxHistory()
 
     assert len(history.transactions) == 0
-    assert len(history.keys) == 0
+    assert len(history.objects) == 0
 
 
 def test_tx_history_increment_transaction_id() -> None:
     """Test transaction ID increments correctly"""
     history = TxHistory()
-    key1: str = "00000000000000000000000000000001"
-    key2: str = "00000000000000000000000000000002"
-    key3: str = "00000000000000000000000000000003"
-    key4: str = "00000000000000000000000000000004"
-    key5: str = "00000000000000000000000000000005"
+    obj1: str = "00000000000000000000000000000001"
+    obj2: str = "00000000000000000000000000000002"
+    obj3: str = "00000000000000000000000000000003"
+    obj4: str = "00000000000000000000000000000004"
+    obj5: str = "00000000000000000000000000000005"
 
     # Add transactions
-    tx1 = Tx(datetime(2025, 1, 13, 19, 8, 36).timestamp(), [key1, key2])
-    tx2 = Tx(datetime(2025, 1, 14, 14, 30, 0).timestamp(), [key3, key4, key5])
+    tx1 = Tx(datetime(2025, 1, 13, 19, 8, 36).timestamp(), [obj1, obj2])
+    tx2 = Tx(datetime(2025, 1, 14, 14, 30, 0).timestamp(), [obj3, obj4, obj5])
     history.add(tx1)
     history.add(tx2)
 
@@ -105,16 +105,16 @@ def test_tx_history_increment_transaction_id() -> None:
 
 
 def test_to_transactions_valid() -> None:
-    # Test a valid JSON string with valid 32-byte hex keys
-    key1: str = "b8f8b1be6f2a2b5fa6c4ed50896fdc394bedce86cfb64c935e629319b0be197f"
-    key2: str = "62e900c5c01f125b619eb0421b32103a0bb3ef61fe202c1fbe04f2e34404a684"
-    key3: str = "a2d76f87a4c1d98a34ed58c9be8255d9be7c74625cfa3de695d586db4f980b38"
+    # Test a valid JSON string with valid 32-byte hex
+    obj1: str = "b8f8b1be6f2a2b5fa6c4ed50896fdc394bedce86cfb64c935e629319b0be197f"
+    obj2: str = "62e900c5c01f125b619eb0421b32103a0bb3ef61fe202c1fbe04f2e34404a684"
+    obj3: str = "a2d76f87a4c1d98a34ed58c9be8255d9be7c74625cfa3de695d586db4f980b38"
     unix_time_1: float = 1673505600
     unix_time_2: float = 1673509200
     json_string: str = f"""
     [
-        {{"timestamp": {unix_time_1}, "keys": ["{key1}", "{key2}"]}},
-        {{"timestamp": {unix_time_2}, "keys": ["{key3}"]}}
+        {{"timestamp": {unix_time_1}, "objects": ["{obj1}", "{obj2}"]}},
+        {{"timestamp": {unix_time_2}, "objects": ["{obj3}"]}}
     ]
     """
     transactions: List[Tx] = json_to_transactions(json_string)
@@ -122,26 +122,26 @@ def test_to_transactions_valid() -> None:
     # Verify that transactions are correctly converted to Tx objects
     assert len(transactions) == 2
     assert transactions[0].unix_time == unix_time_1
-    assert transactions[0].keys == [
-        bytes.fromhex(key1),
-        bytes.fromhex(key2),
+    assert transactions[0].objects == [
+        bytes.fromhex(obj1),
+        bytes.fromhex(obj2),
     ]
     assert transactions[1].unix_time == unix_time_2
-    assert transactions[1].keys == [bytes.fromhex(key3)]
+    assert transactions[1].objects == [bytes.fromhex(obj3)]
 
 
 def test_to_history_valid() -> None:
-    key1: str = "b8f8b1be6f2a2b5fa6c4ed50896fdc394bedce86cfb64c935e629319b0be197f"
-    key2: str = "62e900c5c01f125b619eb0421b32103a0bb3ef61fe202c1fbe04f2e34404a684"
-    key3: str = "a2d76f87a4c1d98a34ed58c9be8255d9be7c74625cfa3de695d586db4f980b38"
+    obj1: str = "b8f8b1be6f2a2b5fa6c4ed50896fdc394bedce86cfb64c935e629319b0be197f"
+    obj2: str = "62e900c5c01f125b619eb0421b32103a0bb3ef61fe202c1fbe04f2e34404a684"
+    obj3: str = "a2d76f87a4c1d98a34ed58c9be8255d9be7c74625cfa3de695d586db4f980b38"
     unix_time_1: float = 1673505600
     unix_time_2: float = 1673509200
 
     # construct a valid JSON containing the transaction data dump
     json_string: str = f"""
     [
-        {{"timestamp": {unix_time_1}, "keys": ["{key1}", "{key2}"]}},
-        {{"timestamp": {unix_time_2}, "keys": ["{key3}"]}}
+        {{"timestamp": {unix_time_1}, "objects": ["{obj1}", "{obj2}"]}},
+        {{"timestamp": {unix_time_2}, "objects": ["{obj3}"]}}
     ]
     """
     history: TxHistory = json_to_history(json_string)
@@ -150,8 +150,8 @@ def test_to_history_valid() -> None:
     assert len(history.transactions) == 2
     assert history.transactions["timestamp"][0] == unix_time_1
     assert history.transactions["timestamp"][1] == unix_time_2
-    assert history.keys["key"].to_list() == [
-        bytes.fromhex(key1),
-        bytes.fromhex(key2),
-        bytes.fromhex(key3),
+    assert history.objects["object_id"].to_list() == [
+        bytes.fromhex(obj1),
+        bytes.fromhex(obj2),
+        bytes.fromhex(obj3),
     ]

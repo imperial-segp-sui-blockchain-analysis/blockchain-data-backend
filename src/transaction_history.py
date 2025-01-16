@@ -11,7 +11,7 @@ class Tx:
     def __init__(self, unix_time: float, objects: List[str]) -> None:
         """Stores a timestamp and the objects associated with the transaction"""
         self.unix_time: float = unix_time
-        self.objects: List[bytes] = [bytes.fromhex(obj) for obj in objects]
+        self.objects: List[str] = objects
 
     def __str__(self) -> str:
         """Formats the transaction into a human readable string.
@@ -20,7 +20,7 @@ class Tx:
         Returns:
             str: Formatted transaction
         """
-        return f"Transaction:\nTimestamp: {datetime.fromtimestamp(self.unix_time).strftime('(%b %d, %Y %H:%M:%S +UTC)')}\nObjects involved: {', '.join([obj.hex() for obj in self.objects])}"
+        return f"Transaction:\nTimestamp: {datetime.fromtimestamp(self.unix_time).strftime('(%b %d, %Y %H:%M:%S +UTC)')}\nObjects involved: {', '.join(self.objects)}"
 
 
 class TxData(TypedDict):

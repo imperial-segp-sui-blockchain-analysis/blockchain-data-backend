@@ -16,7 +16,7 @@ def test_tx_creation() -> None:
     tx = Tx(unix_time, objects)
 
     assert tx.unix_time == unix_time
-    assert tx.objects == [bytes.fromhex(obj) for obj in objects]
+    assert tx.objects == objects
     assert (
         str(tx)
         == f"Transaction:\nTimestamp: (Jan 13, 2025 19:08:36 +UTC)\nObjects involved: {obj1}, {obj2}"
@@ -69,11 +69,11 @@ def test_tx_history_add_transaction() -> None:
     assert len(history.objects) == 5
     assert history.objects["transaction_id"].to_list() == [1, 1, 2, 2, 2]
     assert history.objects["object_id"].to_list() == [
-        bytes.fromhex(obj1),
-        bytes.fromhex(obj2),
-        bytes.fromhex(obj3),
-        bytes.fromhex(obj4),
-        bytes.fromhex(obj5),
+        obj1,
+        obj2,
+        obj3,
+        obj4,
+        obj5,
     ]
 
 
@@ -123,11 +123,11 @@ def test_to_transactions_valid() -> None:
     assert len(transactions) == 2
     assert transactions[0].unix_time == unix_time_1
     assert transactions[0].objects == [
-        bytes.fromhex(obj1),
-        bytes.fromhex(obj2),
+        obj1,
+        obj2,
     ]
     assert transactions[1].unix_time == unix_time_2
-    assert transactions[1].objects == [bytes.fromhex(obj3)]
+    assert transactions[1].objects == [obj3]
 
 
 def test_to_history_valid() -> None:
@@ -151,7 +151,7 @@ def test_to_history_valid() -> None:
     assert history.transactions["timestamp"][0] == unix_time_1
     assert history.transactions["timestamp"][1] == unix_time_2
     assert history.objects["object_id"].to_list() == [
-        bytes.fromhex(obj1),
-        bytes.fromhex(obj2),
-        bytes.fromhex(obj3),
+        obj1,
+        obj2,
+        obj3,
     ]

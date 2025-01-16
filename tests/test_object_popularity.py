@@ -41,9 +41,9 @@ def test_objects_per_transaction() -> None:
     expected: DataFrame = DataFrame(
         {
             "object_id": [
-                bytes.fromhex(obj3),
-                bytes.fromhex(obj2),
-                bytes.fromhex(obj1),
+                obj3,
+                obj2,
+                obj1,
             ],
             "frequency": [1, 2, 3],
         }

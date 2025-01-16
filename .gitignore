@@ -4,3 +4,5 @@ __pycache__/
 *.pyo
 *.pyd
 setup.cfg
+blockchain-analysis-backend/*
+.python-version

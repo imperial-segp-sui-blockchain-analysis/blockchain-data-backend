@@ -1,7 +1,8 @@
 from src.transaction_history import TxHistory
 from src.objects_per_transaction import ObjectsPerTransaction
 from src.object_popularity import ObjectPopularity
-from pandas import DataFrame
+from pandas import DataFrame, Series
+from typing import Any
 from pylatex import Document, Section, Figure, NewPage
 from pylatex.utils import NoEscape
 import matplotlib.pyplot as plt
@@ -44,6 +45,7 @@ class ReportGen:
         """Adds analysis for number of objects per transaction"""
         analyser: ObjectsPerTransaction = ObjectsPerTransaction()
         result: DataFrame = analyser(self.history)
+        self.__add_new_analysis(analyser.title, analyser.description)
         self.__add_bar_chart(
             result, "transaction_id", "object_count", "Objects per Transaction"
         )
@@ -56,9 +58,17 @@ class ReportGen:
         result["short_object_id"] = (
             result["object_id"].str[:4] + "..." + result["object_id"].str[-4:]
         )
+
+        self.__add_new_analysis(analyser.title, analyser.description)
         self.__add_bar_chart(
             result, "short_object_id", "frequency", "Object popularity"
         )
+
+    def __add_new_analysis(self, title: str, description: str) -> None:
+        self.doc.append(NewPage())
+
+        with self.doc.create(Section(title)):
+            self.doc.append(description)
 
     def __add_bar_chart(
         self, data: DataFrame, x_label: str, y_label: str, title: str
@@ -71,7 +81,7 @@ class ReportGen:
             y_label (str): _description_
             title (str): _description_
         """
-        x_data = data[x_label]
+        x_data: Series[Any] = data[x_label]
         y_data = data[y_label]
         plt.figure(figsize=(6, 4))
         plt.bar(x_data, y_data, color="skyblue")
@@ -88,11 +98,6 @@ class ReportGen:
         plt.savefig(path)
         plt.close()
 
-        # Add the latex section
-        self.doc.append(NewPage())
-
-        with self.doc.create(Section("Analysis")):
-            self.doc.append("The following chart describes analysis for the chain")
-
+        # Add the latex image
         with self.doc.create(Figure(position="htbp")) as plot:
             plot.add_image(filename, width=NoEscape(r"0.8\textwidth"))

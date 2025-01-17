@@ -4,6 +4,6 @@ tmp/
 *.pyc
 *.pyo
 *.pyd
-setup.cfg
 blockchain-analysis-backend/*
 .python-version
+setup.cfg

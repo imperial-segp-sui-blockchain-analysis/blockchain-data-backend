@@ -18,13 +18,20 @@ repos:
         name: ruff linter
         args:
           - --show-fixes
-  - repo: https://github.com/psf/black
-    rev: 24.10.0
+  - repo: local
     hooks:
+      - id: black-version-check
+        name: black version check
+        entry: bash -c "python -m black --version | grep '24.10.0' || (echo 'Black version must be 24.10.0' && exit 1)"
+        language: system
+        types: [python]
       - id: black
         name: black formatter
+        entry: python -m black
+        language: system
         args:
           - --check
+        types: [python]
   - repo: https://github.com/pre-commit/mirrors-mypy
     rev: v1.8.0
     hooks:

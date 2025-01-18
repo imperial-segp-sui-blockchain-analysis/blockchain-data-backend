@@ -1,4 +1,4 @@
-from src.transaction_history import Tx, TxHistory, json_to_history, json_to_transactions
+from src.transaction_history import Tx, TxHistory, json_to_transactions
 from datetime import datetime
 from typing import List
 
@@ -55,20 +55,26 @@ def test_tx_history_add_transaction() -> None:
 
     # Validate transactions table
     assert len(history.transactions) == 2
-    assert history.transactions["transaction_id"].to_list() == [1, 2]
+    assert history.transactions[history.transaction_id_label].to_list() == ["1", "2"]
     assert (
-        history.transactions["timestamp"][0]
+        history.transactions[history.unix_time_label][0]
         == datetime(2025, 1, 13, 19, 8, 36).timestamp()
     )
     assert (
-        history.transactions["timestamp"][1]
+        history.transactions[history.unix_time_label][1]
         == datetime(2025, 1, 14, 14, 30, 0).timestamp()
     )
 
     # Validate objects table
     assert len(history.objects) == 5
-    assert history.objects["transaction_id"].to_list() == [1, 1, 2, 2, 2]
-    assert history.objects["object_id"].to_list() == [
+    assert history.objects[history.transaction_id_label].to_list() == [
+        "1",
+        "1",
+        "2",
+        "2",
+        "2",
+    ]
+    assert history.objects[history.object_id_label].to_list() == [
         obj1,
         obj2,
         obj3,
@@ -101,7 +107,7 @@ def test_tx_history_increment_transaction_id() -> None:
     history.add(tx2)
 
     # Check transaction IDs
-    assert history.transactions["transaction_id"].to_list() == [1, 2]
+    assert history.transactions[history.transaction_id_label].to_list() == ["1", "2"]
 
 
 def test_to_transactions_valid() -> None:
@@ -144,13 +150,14 @@ def test_to_history_valid() -> None:
         {{"timestamp": {unix_time_2}, "objects": ["{obj3}"]}}
     ]
     """
-    history: TxHistory = json_to_history(json_string)
+    history: TxHistory = TxHistory()
+    history.json_to_history(json_string)
 
     # Verify that history contains the correct transactions
     assert len(history.transactions) == 2
-    assert history.transactions["timestamp"][0] == unix_time_1
-    assert history.transactions["timestamp"][1] == unix_time_2
-    assert history.objects["object_id"].to_list() == [
+    assert history.transactions[history.unix_time_label][0] == unix_time_1
+    assert history.transactions[history.unix_time_label][1] == unix_time_2
+    assert history.objects[history.object_id_label].to_list() == [
         obj1,
         obj2,
         obj3,

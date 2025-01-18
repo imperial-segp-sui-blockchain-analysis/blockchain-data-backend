@@ -1,25 +1,17 @@
-from src.transaction_history import TxHistory
-from src.objects_per_transaction import ObjectsPerTransaction
-from src.object_popularity import ObjectPopularity
-from pandas import DataFrame, Series
-from typing import Any
+from typing import List
 from pylatex import Document, Section, Figure, NewPage
 from pylatex.utils import NoEscape
 import matplotlib.pyplot as plt
 import uuid
 import os
+from src.analysis import BarChart, Result
 
 
-class ReportGen:
+class Report:
     """Generates a report based on a series of requirements"""
 
-    def __init__(self, history: TxHistory) -> None:
-        """Creates an empty latex report and sets a global history to use for analysis
-
-        Args:
-            history (TxHistory): Added a history for analysers to use
-        """
-        self.history: TxHistory = history
+    def __init__(self) -> None:
+        """Creates an empty report"""
 
         # save all files into a temporary location
         tmp_dir = "tmp"
@@ -41,38 +33,32 @@ class ReportGen:
         """saves the report"""
         self.doc.generate_pdf(clean_tex=True)
 
-    def analyse_objs_per_transaction(self) -> None:
-        """Adds analysis for number of objects per transaction"""
-        analyser: ObjectsPerTransaction = ObjectsPerTransaction()
-        result: DataFrame = analyser(self.history)
-        self.__add_new_analysis(analyser.title, analyser.description)
-        self.__add_bar_chart(
-            result, "transaction_id", "object_count", "Objects per Transaction"
-        )
+    def generate(self, results: List[Result]) -> None:
+        """Generate a report based on a list of analyses results
 
-    def analyse_object_popularity(self) -> None:
-        """Adds the popularity of each object to the report"""
-        analyser: ObjectPopularity = ObjectPopularity()
-        result: DataFrame = analyser(self.history)
-        # shorten the object ids to a manageable length
-        result["short_object_id"] = (
-            result["object_id"].str[:4] + "..." + result["object_id"].str[-4:]
-        )
+        Args:
+            results (List[Result]): The list of results to add to the report
+        """
+        for res in results:
+            self.__add_result(res)
 
-        self.__add_new_analysis(analyser.title, analyser.description)
-        self.__add_bar_chart(
-            result, "short_object_id", "frequency", "Object popularity"
-        )
+    def __add_result(self, res: Result) -> None:
+        """Add a new analyses section to the report, based on the type of result
 
-    def __add_new_analysis(self, title: str, description: str) -> None:
+        Args:
+            res (Result): The result to add
+        """
         self.doc.append(NewPage())
 
-        with self.doc.create(Section(title)):
-            self.doc.append(description)
+        with self.doc.create(Section(res.title)):
+            self.doc.append(res.description)
 
-    def __add_bar_chart(
-        self, data: DataFrame, x_label: str, y_label: str, title: str
-    ) -> None:
+        if isinstance(res, BarChart):
+            self.__add_bar_chart(res)
+        else:
+            print("Unknown result")
+
+    def __add_bar_chart(self, data: BarChart) -> None:
         """Adds a section for analysis with a bar chart to the report
 
         Args:
@@ -81,14 +67,12 @@ class ReportGen:
             y_label (str): _description_
             title (str): _description_
         """
-        x_data: Series[Any] = data[x_label]
-        y_data = data[y_label]
         plt.figure(figsize=(6, 4))
-        plt.bar(x_data, y_data, color="skyblue")
-        plt.title(title)
-        plt.xlabel(x_label)
+        plt.bar(data.x_data, data.y_data, color="skyblue")
+        plt.title(data.title)
+        plt.xlabel(data.x_label)
         plt.xticks(rotation=45, ha="right", fontsize=10)
-        plt.ylabel(y_label)
+        plt.ylabel(data.y_label)
         plt.tight_layout()
 
         # Generate a unique filename for the image

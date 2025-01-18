@@ -1,22 +1,12 @@
-import argparse
-from argparse import ArgumentParser, Namespace
-from datetime import datetime
-from src.report_builder import ReportGen
-from src.transaction_history import TxHistory, json_to_history
+from src.report_builder import Report
+from src.transaction_history import TxHistory
+from src.analysis import Result
+from src.objects_per_transaction import ObjectsPerTransaction
+from src.object_popularity import ObjectPopularity
 
 
 def main() -> None:
-    # Set up a command line parser
-    parser: ArgumentParser = argparse.ArgumentParser(description="Requsest a report")
-    parser.add_argument("startdate", type=str, help="Start date in format YYYY-MM-DD")
-    parser.add_argument("enddate", type=str, help="End date in format YYYY-MM-DD")
-
-    args: Namespace = parser.parse_args()
-
-    # Standardise time components
-    start_date: datetime = datetime.strptime(args.startdate, "%Y-%m-%d")
-    end_date: datetime = datetime.strptime(args.enddate, "%Y-%m-%d")
-    print(f"Dates {start_date} to {end_date}")
+    # 1. Get Data
     # TODO: Connect to an injestor that polls the data from start/end datess
     data: str = """
     [
@@ -61,13 +51,17 @@ def main() -> None:
         }
     ]
     """
+    # 2. Load into history
+    history: TxHistory = TxHistory()
+    history.json_to_history(data)
 
-    history: TxHistory = json_to_history(data)
+    # 3. Complete analyses
+    res1: Result = ObjectsPerTransaction().analyse(history)
+    res2: Result = ObjectPopularity().analyse(history)
 
-    # Run a report based on desired metrics
-    report = ReportGen(history)
-    report.analyse_objs_per_transaction()
-    report.analyse_object_popularity()
+    # 4. Build a report
+    report = Report()
+    report.generate([res1, res2])
     report.save()
 
 

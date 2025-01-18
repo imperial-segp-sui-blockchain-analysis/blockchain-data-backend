@@ -61,12 +61,22 @@ class TxHistory:
     def __init__(self) -> None:
         """A transaction history stores unique transactions with their corresponding unix timestamps and objects involved in that transaction"""
         # Distinct tables for transactions & objects
+
+        transaction_id_label = "transaction_id"
+        unix_time_label = "unix_time"
+        object_id_label = "object_id"
+
         self.transactions: DataFrame = pd.DataFrame(
-            columns=["transaction_id", "unix_time"]
+            columns=[transaction_id_label, unix_time_label]
         )
-        self.objects: DataFrame = pd.DataFrame(columns=["transaction_id", "object_id"])
+        self.objects: DataFrame = pd.DataFrame(
+            columns=[transaction_id_label, object_id_label]
+        )
         # Unique transaction ID
         self.next_id: int = 1
+        self.transaction_id_label = transaction_id_label
+        self.unix_time_label = unix_time_label
+        self.object_id_label = object_id_label
 
     def add(self, tx: Tx) -> None:
         """Adds a transactions data to the object
@@ -75,12 +85,19 @@ class TxHistory:
             tx (Tx): The transaction that needs to be added
         """
         # Take next unique transaction ID
-        tx_id: int = self.next_id
+        tx_id: str = str(self.next_id)
         # Add to timestamp table
         self.transactions = pd.concat(
             [
                 self.transactions,
-                pd.DataFrame([{"transaction_id": tx_id, "timestamp": tx.unix_time}]),
+                pd.DataFrame(
+                    [
+                        {
+                            self.transaction_id_label: tx_id,
+                            self.unix_time_label: tx.unix_time,
+                        }
+                    ]
+                ),
             ],
             ignore_index=True,
         )
@@ -89,31 +106,41 @@ class TxHistory:
             [
                 self.objects,
                 pd.DataFrame(
-                    [{"transaction_id": tx_id, "object_id": obj} for obj in tx.objects]
+                    [
+                        {self.transaction_id_label: tx_id, self.object_id_label: obj}
+                        for obj in tx.objects
+                    ]
                 ),
             ],
             ignore_index=True,
         )
         self.next_id += 1
 
+    def json_to_history(self, json_string: str) -> None:
+        """Converts a JSON payload with the body defined by TxData type and converts it into a TxHistory
 
-def json_to_history(json_string: str) -> TxHistory:
-    """Converts a JSON payload with the body defined by TxData type and converts it into a TxHistory
+        Args:
+            json_string (str): JSON holding information of transactions to be processed
+
+        Returns:
+            List[Tx]: List of transaction objects stored in the JSON string
+        """
+        data: List[TxData] = json.loads(json_string)
+
+        # For each transaction in the data add it to
+        for transaction in data:
+            unix_time: float = transaction["timestamp"]
+            objects: List[str] = transaction["objects"]
+            self.add(Tx(unix_time, objects))
+
+
+def shorten_id(id: str) -> str:
+    """Shortens an id string into the first 4 and last 4 characters.
 
     Args:
-        json_string (str): JSON holding information of transactions to be processed
+        id (str): id to shorten
 
     Returns:
-        List[Tx]: List of transaction objects stored in the JSON string
+        str: shortented id
     """
-    data: List[TxData] = json.loads(json_string)
-
-    transactions: TxHistory = TxHistory()
-
-    # For each transaction in the data add it to
-    for transaction in data:
-        unix_time: float = transaction["timestamp"]
-        objects: List[str] = transaction["objects"]
-        transactions.add(Tx(unix_time, objects))
-
-    return transactions
+    return f"{id[:4]}...{id[-4:]}"

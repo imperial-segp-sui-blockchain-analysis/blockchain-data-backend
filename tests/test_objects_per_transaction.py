@@ -1,7 +1,7 @@
 from src.transaction_history import TxHistory, Tx
 from src.objects_per_transaction import ObjectsPerTransaction
+from src.analysis import Result, BarChart, Analysis
 from datetime import datetime
-from pandas import DataFrame
 
 # Create a history to use
 history = TxHistory()
@@ -32,21 +32,8 @@ history.add(tx2)
 
 def test_objects_per_transaction() -> None:
     """Use the example history to make sure the analyser will correctly count the number of objects used per transaction"""
-    analyser: ObjectsPerTransaction = ObjectsPerTransaction()
-
-    # For Df comparison sort the results ascending by transaction id and then we do not care about indexes here so drop them
-    result: DataFrame = (
-        analyser(history)
-        .sort_values(by="transaction_id", ascending=True)
-        .reset_index(drop=True)
-    )
-
-    expected: DataFrame = DataFrame(
-        {"transaction_id": [1, 2], "object_count": [2, 3]}
-    ).reset_index(drop=True)
-
-    print(result)
-
-    print(expected)
-
-    assert result.equals(expected)
+    analyser: Analysis = ObjectsPerTransaction()
+    result: Result = analyser.analyse(history)
+    assert isinstance(result, BarChart)
+    assert result.x_data == ["1", "2"]
+    assert result.y_data == [2, 3]

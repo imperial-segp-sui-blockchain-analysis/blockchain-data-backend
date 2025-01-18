@@ -1,7 +1,7 @@
-from src.transaction_history import TxHistory, Tx
+from src.transaction_history import TxHistory, Tx, shorten_id
 from src.object_popularity import ObjectPopularity
+from src.analysis import Analysis, BarChart, Result
 from datetime import datetime
-from pandas import DataFrame
 
 # Create a history to use
 history = TxHistory()
@@ -27,26 +27,10 @@ history.add(tx2)
 history.add(tx3)
 
 
-def test_objects_per_transaction() -> None:
-    """Use the example history to make sure the analyser will correctly count the number of objects used per transaction"""
-    analyser: ObjectPopularity = ObjectPopularity()
-
-    # For Df comparison sort the results ascending by transaction id and then we do not care about indexes here so drop them
-    result: DataFrame = (
-        analyser(history)
-        .sort_values(by="frequency", ascending=True)
-        .reset_index(drop=True)
-    )
-
-    expected: DataFrame = DataFrame(
-        {
-            "object_id": [
-                bytes.fromhex(obj3),
-                bytes.fromhex(obj2),
-                bytes.fromhex(obj1),
-            ],
-            "frequency": [1, 2, 3],
-        }
-    ).reset_index(drop=True)
-
-    assert result.equals(expected)
+def test_object_popularity() -> None:
+    """Test the analyse method: object popularity"""
+    analyser: Analysis = ObjectPopularity()
+    result: Result = analyser.analyse(history)
+    assert isinstance(result, BarChart)
+    assert result.x_data == [shorten_id(obj1), shorten_id(obj2), shorten_id(obj3)]
+    assert result.y_data == [3, 2, 1]

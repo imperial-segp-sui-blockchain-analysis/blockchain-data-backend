@@ -8,9 +8,8 @@ from src.object_popularity import ObjectPopularity
 def main() -> None:
     # 1. Get Data
     # TODO: Connect to an injestor that polls the data from start/end datess
-    data: str = """
-    [
-        {
+    data: list[str] = [
+        """{
             "timestamp": 1736976402966, 
             "objects": [
                 "08aa68cf0d865924df66611635885686f420bde78d8eb8a9741bc97ff0c715ff", 
@@ -23,8 +22,8 @@ def main() -> None:
                 "d66adbdc2ec3b00066888ebf5c99d11e46ff6ce786d227acca8b0cb7bd477bab", 
                 "e05dafb5133bcffb8d59f4e12465dc0e9faeaa05e3e342a08fe135800e3e4407"
             ]
-        },
-        {
+        }""",
+        """{
             "timestamp": 1736976402966, 
             "objects": [
                 "03e77695ff24259707faf4ae061a6284f9a83351a0bce7fdb59bc628ba3f1de3", 
@@ -36,8 +35,8 @@ def main() -> None:
                 "d3293e25eec41adcb33c2327125af0b74beeef03506a97a2bb28fd34592c3b26", 
                 "e05dafb5133bcffb8d59f4e12465dc0e9faeaa05e3e342a08fe135800e3e4407"
             ]
-        },
-        {
+        }""",
+        """{
             "timestamp": 1736976402966, 
             "objects": [
                 "2426d724007a67c7e896c685f8c040e398a1dad49373a7aa5da7092f01b01582", 
@@ -48,9 +47,9 @@ def main() -> None:
                 "e9b614e548f9b5522ebbe8c6623da8b3edd3ba5c0752dac4ed38eb72dfee9c6d", 
                 "f948981b806057580f91622417534f491da5f61aeaf33d0ed8e69fd5691c95ce"
             ]
-        }
+        }"""
     ]
-    """
+
     # 2. Load into history
     history: TxHistory = TxHistory()
     history.json_to_history(data)

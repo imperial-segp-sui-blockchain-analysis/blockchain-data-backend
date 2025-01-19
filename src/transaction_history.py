@@ -4,7 +4,9 @@ import pandas as pd
 from pandas import DataFrame
 import json
 from typing import Generator
-from itertools import count
+from itertools import count, chain
+from abc import ABC, abstractmethod
+
 
 
 
@@ -59,6 +61,57 @@ def json_to_transactions(json_string: str) -> List[Tx]:
     return transactions
 
 
+
+class Extractor(ABC):
+    """
+    Abstract base class for transaction extractors.
+    """
+    @property
+    @abstractmethod
+    def columns(self):
+        """
+        Abstract property to define the columns required for extraction.
+        """
+        pass
+
+    @abstractmethod
+    def extract(self, tx):
+        """
+        Abstract method to extract data from a transaction.
+        Should return a list of dictionaries or other iterable structures
+        that conform to the defined columns.
+        """
+        pass
+
+
+class TransactionExtractor(Extractor):
+    """
+    Extractor for transaction time.
+    """
+    columns = ["transaction_id", "unix_time"]  # Define the required column for this extractor
+
+    def extract(self, tx):
+        """
+        Extract transaction time.
+        """
+        return [{TxHistory.unix_time_label: tx.unix_time}]  # Extraction logic
+
+
+class ObjectExtractor(Extractor):
+    """
+    Extractor for transaction objects.
+    """
+    columns = ['transaction_id', "object_id"]  # Define the required column for this extractor
+
+    def extract(self, tx):
+        """
+        Extract objects associated with the transaction.
+        """
+        return [{TxHistory.object_id_label: obj} for obj in tx.objects]  # Extraction logic
+
+
+
+
 class TxHistory:
     """Object that stores multiple transactions."""
 
@@ -88,24 +141,20 @@ class TxHistory:
         if self.transaction_list == []:
             self.transaction_list = [x for x in self.history_generator()]
 
-    @staticmethod
-    def extract_transaction_data(tx):
-        return [{TxHistory.unix_time_label : tx.unix_time}]
-    
-    @staticmethod
-    def extract_object_data(tx):
-        return [{TxHistory.object_id_label: obj} for obj in tx.objects]
-
-    def create_dataframe(self, extractor):
+    def create_dataframe(self, extractor: Extractor):
         self.fill_transaction_list()
-        rows = map(lambda d, id : {**d, TxHistory.transaction_id_label : id}, zip(map(extractor, self.transaction_list), count(1)))
-        return pd.concat([pd.DataFrame(rows)])
+        rows = (
+            {**row, TxHistory.transaction_id_label: tx_id}
+            for tx, tx_id in zip(self.transaction_list, count(1))
+            for row in extractor.extract(tx)
+        )
+        return pd.DataFrame(rows)
     
     def create_transaction_dataframe(self):
-        self.transactions = self.create_transaction_dataframe(self.extract_transaction_data)
+        self.transactions = self.create_dataframe(TransactionExtractor())
 
     def create_object_dataframe(self):
-        self.objects = self.create_dataframe(self.extract_object_data)
+        self.objects = self.create_dataframe(ObjectExtractor())
 
     def history_generator(self) -> Generator[Tx, None, None]:
         for transaction in self.network_iterable:  
@@ -124,6 +173,8 @@ class TxHistory:
             List[Tx]: List of transaction objects stored in the JSON string
         """
         self.network_iterable = network_iterable
+        self.create_object_dataframe()
+        self.create_transaction_dataframe()
 
 
 def shorten_id(id: str) -> str:

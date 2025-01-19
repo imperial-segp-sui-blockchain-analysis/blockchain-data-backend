@@ -1,8 +1,12 @@
 from datetime import datetime
-from typing import List, TypedDict
+from typing import Iterable, List, TypedDict
 import pandas as pd
 from pandas import DataFrame
 import json
+from typing import Generator
+from itertools import count
+
+
 
 
 class Tx:
@@ -58,6 +62,10 @@ def json_to_transactions(json_string: str) -> List[Tx]:
 class TxHistory:
     """Object that stores multiple transactions."""
 
+    transaction_id_label = "transaction_id"
+    unix_time_label = "unix_time"
+    object_id_label = "object_id"
+    
     def __init__(self) -> None:
         """A transaction history stores unique transactions with their corresponding unix timestamps and objects involved in that transaction"""
         # Distinct tables for transactions & objects
@@ -74,49 +82,39 @@ class TxHistory:
         )
         # Unique transaction ID
         self.next_id: int = 1
-        self.transaction_id_label = transaction_id_label
-        self.unix_time_label = unix_time_label
-        self.object_id_label = object_id_label
+        self.transaction_list = []
 
-    def add(self, tx: Tx) -> None:
-        """Adds a transactions data to the object
+    def fill_transaction_list(self):
+        if self.transaction_list == []:
+            self.transaction_list = [x for x in self.history_generator()]
 
-        Args:
-            tx (Tx): The transaction that needs to be added
-        """
-        # Take next unique transaction ID
-        tx_id: str = str(self.next_id)
-        # Add to timestamp table
-        self.transactions = pd.concat(
-            [
-                self.transactions,
-                pd.DataFrame(
-                    [
-                        {
-                            self.transaction_id_label: tx_id,
-                            self.unix_time_label: tx.unix_time,
-                        }
-                    ]
-                ),
-            ],
-            ignore_index=True,
-        )
-        # Add to objects table
-        self.objects = pd.concat(
-            [
-                self.objects,
-                pd.DataFrame(
-                    [
-                        {self.transaction_id_label: tx_id, self.object_id_label: obj}
-                        for obj in tx.objects
-                    ]
-                ),
-            ],
-            ignore_index=True,
-        )
-        self.next_id += 1
+    @staticmethod
+    def extract_transaction_data(tx):
+        return [{TxHistory.unix_time_label : tx.unix_time}]
+    
+    @staticmethod
+    def extract_object_data(tx):
+        return [{TxHistory.object_id_label: obj} for obj in tx.objects]
 
-    def json_to_history(self, json_string: str) -> None:
+    def create_dataframe(self, extractor):
+        self.fill_transaction_list()
+        rows = map(lambda d, id : {**d, TxHistory.transaction_id_label : id}, zip(map(extractor, self.transaction_list), count(1)))
+        return pd.concat([pd.DataFrame(rows)])
+    
+    def create_transaction_dataframe(self):
+        self.transactions = self.create_transaction_dataframe(self.extract_transaction_data)
+
+    def create_object_dataframe(self):
+        self.objects = self.create_dataframe(self.extract_object_data)
+
+    def history_generator(self) -> Generator[Tx, None, None]:
+        for transaction in self.network_iterable:  
+            data: TxData = json.loads(transaction)
+            unix_time: float = data["timestamp"]
+            objects: List[str] = data["objects"]
+            yield Tx(unix_time, objects)
+
+    def json_to_history(self, network_iterable: Iterable[str]) -> None:
         """Converts a JSON payload with the body defined by TxData type and converts it into a TxHistory
 
         Args:
@@ -125,13 +123,7 @@ class TxHistory:
         Returns:
             List[Tx]: List of transaction objects stored in the JSON string
         """
-        data: List[TxData] = json.loads(json_string)
-
-        # For each transaction in the data add it to
-        for transaction in data:
-            unix_time: float = transaction["timestamp"]
-            objects: List[str] = transaction["objects"]
-            self.add(Tx(unix_time, objects))
+        self.network_iterable = network_iterable
 
 
 def shorten_id(id: str) -> str:

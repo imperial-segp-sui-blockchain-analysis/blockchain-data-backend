@@ -47,7 +47,7 @@ def main() -> None:
                 "e9b614e548f9b5522ebbe8c6623da8b3edd3ba5c0752dac4ed38eb72dfee9c6d", 
                 "f948981b806057580f91622417534f491da5f61aeaf33d0ed8e69fd5691c95ce"
             ]
-        }"""
+        }""",
     ]
 
     # 2. Load into history

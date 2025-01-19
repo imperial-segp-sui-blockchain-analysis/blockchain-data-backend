@@ -1,14 +1,11 @@
 from datetime import datetime
-from typing import Iterable, List, TypedDict
+from typing import Any, Iterable, List, TypedDict
 import pandas as pd
 from pandas import DataFrame
 import json
 from typing import Generator
-from itertools import count, chain
+from itertools import count
 from abc import ABC, abstractmethod
-
-
-
 
 
 class Tx:
@@ -61,21 +58,21 @@ def json_to_transactions(json_string: str) -> List[Tx]:
     return transactions
 
 
-
 class Extractor(ABC):
     """
     Abstract base class for transaction extractors.
     """
+
     @property
     @abstractmethod
-    def columns(self):
+    def columns(self) -> list[str]:
         """
         Abstract property to define the columns required for extraction.
         """
         pass
 
     @abstractmethod
-    def extract(self, tx):
+    def extract(self, tx: Tx) -> list[dict[str, Any]]:
         """
         Abstract method to extract data from a transaction.
         Should return a list of dictionaries or other iterable structures
@@ -88,9 +85,13 @@ class TransactionExtractor(Extractor):
     """
     Extractor for transaction time.
     """
-    columns = ["transaction_id", "unix_time"]  # Define the required column for this extractor
 
-    def extract(self, tx):
+    columns: list[str] = [
+        "transaction_id",
+        "unix_time",
+    ]  # Define the required column for this extractor
+
+    def extract(self, tx: Tx) -> list[dict[str, Any]]:
         """
         Extract transaction time.
         """
@@ -101,15 +102,19 @@ class ObjectExtractor(Extractor):
     """
     Extractor for transaction objects.
     """
-    columns = ['transaction_id', "object_id"]  # Define the required column for this extractor
 
-    def extract(self, tx):
+    columns: list[str] = [
+        "transaction_id",
+        "object_id",
+    ]  # Define the required column for this extractor
+
+    def extract(self, tx: Tx) -> list[dict[str, Any]]:
         """
         Extract objects associated with the transaction.
         """
-        return [{TxHistory.object_id_label: obj} for obj in tx.objects]  # Extraction logic
-
-
+        return [
+            {TxHistory.object_id_label: obj} for obj in tx.objects
+        ]  # Extraction logic
 
 
 class TxHistory:
@@ -118,7 +123,7 @@ class TxHistory:
     transaction_id_label = "transaction_id"
     unix_time_label = "unix_time"
     object_id_label = "object_id"
-    
+
     def __init__(self) -> None:
         """A transaction history stores unique transactions with their corresponding unix timestamps and objects involved in that transaction"""
         # Distinct tables for transactions & objects
@@ -135,13 +140,13 @@ class TxHistory:
         )
         # Unique transaction ID
         self.next_id: int = 1
-        self.transaction_list = []
+        self.transaction_list: List[Tx] = []
 
-    def fill_transaction_list(self):
+    def fill_transaction_list(self) -> None:
         if self.transaction_list == []:
             self.transaction_list = [x for x in self.history_generator()]
 
-    def create_dataframe(self, extractor: Extractor):
+    def create_dataframe(self, extractor: Extractor) -> pd.DataFrame:
         self.fill_transaction_list()
         rows = (
             {**row, TxHistory.transaction_id_label: tx_id}
@@ -149,15 +154,15 @@ class TxHistory:
             for row in extractor.extract(tx)
         )
         return pd.DataFrame(rows)
-    
-    def create_transaction_dataframe(self):
+
+    def create_transaction_dataframe(self) -> None:
         self.transactions = self.create_dataframe(TransactionExtractor())
 
-    def create_object_dataframe(self):
+    def create_object_dataframe(self) -> None:
         self.objects = self.create_dataframe(ObjectExtractor())
 
     def history_generator(self) -> Generator[Tx, None, None]:
-        for transaction in self.network_iterable:  
+        for transaction in self.network_iterable:
             data: TxData = json.loads(transaction)
             unix_time: float = data["timestamp"]
             objects: List[str] = data["objects"]

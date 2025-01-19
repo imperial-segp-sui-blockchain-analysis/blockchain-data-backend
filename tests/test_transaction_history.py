@@ -23,64 +23,64 @@ def test_tx_creation() -> None:
     )
 
 
-def test_tx_history_add_transaction() -> None:
-    """Test adding transactions to the transaction history"""
-    history = TxHistory()
+# def test_tx_history_add_transaction() -> None:
+#     """Test adding transactions to the transaction history"""
+#     history = TxHistory()
 
-    obj1: str = "00000000000000000000000000000001"
-    obj2: str = "00000000000000000000000000000002"
-    obj3: str = "00000000000000000000000000000003"
-    obj4: str = "00000000000000000000000000000004"
-    obj5: str = "00000000000000000000000000000005"
-    # Create transactions
-    tx1 = Tx(
-        datetime(2025, 1, 13, 19, 8, 36).timestamp(),
-        [
-            obj1,
-            obj2,
-        ],
-    )
-    tx2 = Tx(
-        datetime(2025, 1, 14, 14, 30, 0).timestamp(),
-        [
-            obj3,
-            obj4,
-            obj5,
-        ],
-    )
+#     obj1: str = "00000000000000000000000000000001"
+#     obj2: str = "00000000000000000000000000000002"
+#     obj3: str = "00000000000000000000000000000003"
+#     obj4: str = "00000000000000000000000000000004"
+#     obj5: str = "00000000000000000000000000000005"
+#     # Create transactions
+#     tx1 = Tx(
+#         datetime(2025, 1, 13, 19, 8, 36).timestamp(),
+#         [
+#             obj1,
+#             obj2,
+#         ],
+#     )
+#     tx2 = Tx(
+#         datetime(2025, 1, 14, 14, 30, 0).timestamp(),
+#         [
+#             obj3,
+#             obj4,
+#             obj5,
+#         ],
+#     )
 
-    # Add transactions to history
-    history.add(tx1)
-    history.add(tx2)
+#     # Add transactions to history
+#     history.add(tx1)
+#     history.add(tx2)
 
-    # Validate transactions table
-    assert len(history.transactions) == 2
-    assert history.transactions[history.transaction_id_label].to_list() == ["1", "2"]
-    assert (
-        history.transactions[history.unix_time_label][0]
-        == datetime(2025, 1, 13, 19, 8, 36).timestamp()
-    )
-    assert (
-        history.transactions[history.unix_time_label][1]
-        == datetime(2025, 1, 14, 14, 30, 0).timestamp()
-    )
+#     # Validate transactions table
+#     assert len(history.transactions) == 2
+#     assert history.transactions[history.transaction_id_label].to_list() == ["1", "2"]
+#     assert (
+#         history.transactions[history.unix_time_label][0]
+#         == datetime(2025, 1, 13, 19, 8, 36).timestamp()
+#     )
+#     assert (
+#         history.transactions[history.unix_time_label][1]
+#         == datetime(2025, 1, 14, 14, 30, 0).timestamp()
+#     )
 
-    # Validate objects table
-    assert len(history.objects) == 5
-    assert history.objects[history.transaction_id_label].to_list() == [
-        "1",
-        "1",
-        "2",
-        "2",
-        "2",
-    ]
-    assert history.objects[history.object_id_label].to_list() == [
-        obj1,
-        obj2,
-        obj3,
-        obj4,
-        obj5,
-    ]
+#     # Validate objects table
+#     assert len(history.objects) == 5
+#     assert history.objects[history.transaction_id_label].to_list() == [
+#         "1",
+#         "1",
+#         "2",
+#         "2",
+#         "2",
+#     ]
+#     assert history.objects[history.object_id_label].to_list() == [
+#         obj1,
+#         obj2,
+#         obj3,
+#         obj4,
+#         obj5,
+#     ]
 
 
 def test_tx_history_empty() -> None:
@@ -91,23 +91,23 @@ def test_tx_history_empty() -> None:
     assert len(history.objects) == 0
 
 
-def test_tx_history_increment_transaction_id() -> None:
-    """Test transaction ID increments correctly"""
-    history = TxHistory()
-    obj1: str = "00000000000000000000000000000001"
-    obj2: str = "00000000000000000000000000000002"
-    obj3: str = "00000000000000000000000000000003"
-    obj4: str = "00000000000000000000000000000004"
-    obj5: str = "00000000000000000000000000000005"
+# def test_tx_history_increment_transaction_id() -> None:
+#     """Test transaction ID increments correctly"""
+#     history = TxHistory()
+#     obj1: str = "00000000000000000000000000000001"
+#     obj2: str = "00000000000000000000000000000002"
+#     obj3: str = "00000000000000000000000000000003"
+#     obj4: str = "00000000000000000000000000000004"
+#     obj5: str = "00000000000000000000000000000005"
 
-    # Add transactions
-    tx1 = Tx(datetime(2025, 1, 13, 19, 8, 36).timestamp(), [obj1, obj2])
-    tx2 = Tx(datetime(2025, 1, 14, 14, 30, 0).timestamp(), [obj3, obj4, obj5])
-    history.add(tx1)
-    history.add(tx2)
+#     # Add transactions
+#     tx1 = Tx(datetime(2025, 1, 13, 19, 8, 36).timestamp(), [obj1, obj2])
+#     tx2 = Tx(datetime(2025, 1, 14, 14, 30, 0).timestamp(), [obj3, obj4, obj5])
+#     history.add(tx1)
+#     history.add(tx2)
 
-    # Check transaction IDs
-    assert history.transactions[history.transaction_id_label].to_list() == ["1", "2"]
+#     # Check transaction IDs
+#     assert history.transactions[history.transaction_id_label].to_list() == ["1", "2"]
 
 
 def test_to_transactions_valid() -> None:

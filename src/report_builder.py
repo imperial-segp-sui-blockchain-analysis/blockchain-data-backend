@@ -11,7 +11,7 @@ class Report:
     """Generates a report based on a series of requirements"""
 
     def __init__(self) -> None:
-        """Creates an empty report"""
+        """Creates an empty latex report"""
 
         # save all files into a temporary location
         tmp_dir = "tmp"
@@ -34,7 +34,7 @@ class Report:
         self.doc.generate_pdf(clean_tex=True)
 
     def generate(self, results: List[Result]) -> None:
-        """Generate a report based on a list of analyses results
+        """Generate a report based on a list of analysis results
 
         Args:
             results (List[Result]): The list of results to add to the report
@@ -48,6 +48,7 @@ class Report:
         Args:
             res (Result): The result to add
         """
+        # Each new result has its own page with a title, description then visual
         self.doc.append(NewPage())
 
         with self.doc.create(Section(res.title)):
@@ -56,7 +57,7 @@ class Report:
         if isinstance(res, BarChart):
             self.__add_bar_chart(res)
         else:
-            print("Unknown result")
+            raise NotImplementedError
 
     def __add_bar_chart(self, data: BarChart) -> None:
         """Adds a section for analysis with a bar chart to the report
@@ -67,15 +68,17 @@ class Report:
             y_label (str): _description_
             title (str): _description_
         """
+        # Create the barchart
         plt.figure(figsize=(6, 4))
-        plt.bar(data.x_data, data.y_data, color="skyblue")
+        # Limit to 30 datapoints
+        plt.bar(data.x_data[:30], data.y_data[:30], color="skyblue")
         plt.title(data.title)
         plt.xlabel(data.x_label)
-        plt.xticks(rotation=45, ha="right", fontsize=10)
+        plt.xticks(rotation=45, ha="right", fontsize=7)
         plt.ylabel(data.y_label)
         plt.tight_layout()
 
-        # Generate a unique filename for the image
+        # Generate a unique filename for the image for latex compilation
         filename: str = f"temp_{uuid.uuid4().hex}.png"
         path: str = os.path.join(self.tmp_dir, filename)
 

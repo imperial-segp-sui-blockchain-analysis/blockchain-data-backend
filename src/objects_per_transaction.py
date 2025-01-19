@@ -17,6 +17,7 @@ class ObjectsPerTransaction(Analysis):
         Returns:
             Result: The result in the form of a BarChart object
         """
+        # define parameters needed for a bar chart result
         x_label = "transaction_id"
         y_label = "frequency"
         title: str = "Analysis: Objects per Transaction"
@@ -30,8 +31,6 @@ class ObjectsPerTransaction(Analysis):
             objects[history.transaction_id_label].value_counts().reset_index()
         )
         data.columns = pd.Index([x_label, y_label])
-        data.sort_values(by=x_label, ascending=True, inplace=True)
-
         x_data: List[str] = data[x_label].to_list()
         y_data: List[float] = data[y_label].to_list()
 

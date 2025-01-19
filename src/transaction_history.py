@@ -2,16 +2,49 @@ from datetime import datetime
 from typing import List, TypedDict
 import pandas as pd
 from pandas import DataFrame
-import json
+
+
+class ChainObject:
+    """Store general information on an object that is stored on-chain"""
+
+    def __init__(self, address: str) -> None:
+        """Creates a representation of an object on chain
+
+        Args:
+            address (str): address the object is stored at on chain
+        """
+        self.address: str = address
+
+    def __str__(self) -> str:
+        return f"Object Data//Address:{self.address}"
+
+    def __eq__(self, value: object) -> bool:
+        """Defines equality between two ChainObjects
+
+        Args:
+            value (object): comparison object
+
+        Returns:
+            bool: true iff. both ChainObjects are the same
+        """
+        # Equal iff. both addresses on-chain are the same
+        if not isinstance(value, ChainObject):
+            return False
+        return self.address == value.address
 
 
 class Tx:
     """Represents an on-chain transaction"""
 
-    def __init__(self, unix_time: float, objects: List[str]) -> None:
-        """Stores a timestamp and the objects associated with the transaction"""
+    def __init__(self, unix_time: float, objects: List[ChainObject]) -> None:
+        """Create the transaction object
+
+        Args:
+            unix_time (float): time the transaction occurred at
+            objects (List[ChainObject]): The objects involved in the transaction
+        """
         self.unix_time: float = unix_time
-        self.objects: List[str] = objects
+        self.objects: List[ChainObject] = objects
 
     def __str__(self) -> str:
         """Formats the transaction into a human readable string.
@@ -20,36 +53,49 @@ class Tx:
         Returns:
             str: Formatted transaction
         """
-        return f"Transaction:\nTimestamp: {datetime.fromtimestamp(self.unix_time).strftime('(%b %d, %Y %H:%M:%S +UTC)')}\nObjects involved: {', '.join(self.objects)}"
+        return f"Transaction:\nTimestamp: {datetime.fromtimestamp(self.unix_time).strftime('(%b %d, %Y %H:%M:%S +UTC)')}\nInformation on Objects: {', '.join(str(obj) for obj in self.objects)}"
 
 
-class TxData(TypedDict):
-    """Object that stores the JSON transaction object
+class ChainObjectJSON(TypedDict):
+    """Object that stores the JSON for an on-chain object
+
+    Args:
+        TypedDict: Strictly typed base class
+    """
+
+    address: str
+
+
+class TxJSON(TypedDict):
+    """Object that stores the JSON for a transaction object
 
     Args:
         TypedDict: Strictly typed base class
     """
 
     timestamp: float
-    objects: List[str]
+    objects: List[ChainObjectJSON]
 
 
-def json_to_transactions(json_string: str) -> List[Tx]:
-    """Converts a JSON payload with the body defined by TxData type and converts it into a list of Tx objects
+def json_to_transactions(json_data: List[TxJSON]) -> List[Tx]:
+    """Converts a JSON payload into a list of Tx objects
+
 
     Args:
-        json_string (str): JSON holding information of transactions to be processed
+        json_data (List[TxJSON]): Transactions in a JSON format
 
     Returns:
-        List[Tx]: List of transaction objects stored in the JSON string
+        List[Tx]: List of transactions
     """
-    data: List[TxData] = json.loads(json_string)
 
     transactions: List[Tx] = []
 
-    for transaction in data:
+    for transaction in json_data:
         unix_time: float = transaction["timestamp"]
-        objects: List[str] = transaction["objects"]
+        objects: List[ChainObject] = [
+            ChainObject(obj_json["address"]) for obj_json in transaction["objects"]
+        ]
+
         transactions.append(Tx(unix_time, objects))
 
     return transactions
@@ -107,7 +153,10 @@ class TxHistory:
                 self.objects,
                 pd.DataFrame(
                     [
-                        {self.transaction_id_label: tx_id, self.object_id_label: obj}
+                        {
+                            self.transaction_id_label: tx_id,
+                            self.object_id_label: obj.address,
+                        }
                         for obj in tx.objects
                     ]
                 ),
@@ -116,21 +165,23 @@ class TxHistory:
         )
         self.next_id += 1
 
-    def json_to_history(self, json_string: str) -> None:
-        """Converts a JSON payload with the body defined by TxData type and converts it into a TxHistory
+    def json_to_history(self, json_data: List[TxJSON]) -> None:
+        """Converts a JSON payload into a list of Tx objects
+
 
         Args:
-            json_string (str): JSON holding information of transactions to be processed
+            json_data (List[TxJSON]): Transactions in a JSON format
 
         Returns:
-            List[Tx]: List of transaction objects stored in the JSON string
+            List[Tx]: List of transactions
         """
-        data: List[TxData] = json.loads(json_string)
 
         # For each transaction in the data add it to
-        for transaction in data:
+        for transaction in json_data:
             unix_time: float = transaction["timestamp"]
-            objects: List[str] = transaction["objects"]
+            objects: List[ChainObject] = [
+                ChainObject(obj_json["address"]) for obj_json in transaction["objects"]
+            ]
             self.add(Tx(unix_time, objects))
 
 

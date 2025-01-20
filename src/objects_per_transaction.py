@@ -1,7 +1,7 @@
 from collections import defaultdict
 from src.transaction_history import Tx
 from src.analysis import Analysis, Result, BarChart
-from typing import Any, Generator
+from typing import Generator
 
 
 class ObjectsPerTransaction(Analysis):
@@ -27,8 +27,7 @@ class ObjectsPerTransaction(Analysis):
         description: str = (
             "The following plot describes the number of times that an object is changed across all transactions."
         )
-
-        x_data, y_data = zip(*self.d.items())
+        x_data, y_data = map(list, zip(*self.d.items()))
 
         res: BarChart = BarChart(title, x_label, y_label, x_data, y_data, description)
 

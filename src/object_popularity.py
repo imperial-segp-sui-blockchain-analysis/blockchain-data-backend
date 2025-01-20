@@ -1,7 +1,7 @@
 from collections import defaultdict
 from src.transaction_history import shorten_id, Tx
 from src.analysis import Analysis, Result, BarChart
-from typing import Any, Generator
+from typing import Generator
 
 
 class ObjectPopularity(Analysis):
@@ -32,7 +32,7 @@ class ObjectPopularity(Analysis):
             "The following plot describes the number of times that an object is changed across all transactions. The object IDs are shortened due to their length"
         )
 
-        x_data, y_data = zip(*self.d.items())
+        x_data, y_data = map(list, zip(*self.d.items()))
         x_data = [shorten_id(x) for x in x_data]
 
         res: BarChart = BarChart(title, x_label, y_label, x_data, y_data, description)

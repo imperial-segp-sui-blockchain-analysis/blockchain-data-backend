@@ -1,13 +1,13 @@
-from typing import Generator, List
 from pylatex import Document, Section, Figure, NewPage
 from pylatex.utils import NoEscape
 import matplotlib.pyplot as plt
 import uuid
 import os
 from src.analysis import BarChart, Result
+from src.result_consumer import ResultConsumer
 
 
-class Report:
+class Report(ResultConsumer):
     """Generates a report based on a series of requirements"""
 
     def __init__(self) -> None:
@@ -33,7 +33,7 @@ class Report:
         """saves the report"""
         self.doc.generate_pdf(clean_tex=True)
 
-    def add_result(self, res: Result) -> None:
+    def consume(self, res: Result) -> None:
         """Add a new analyses section to the report, based on the type of result
 
         Args:

@@ -1,7 +1,9 @@
 from abc import ABC, abstractmethod
 
-from typing import Generator, List
+from typing import Generator, List, Optional
 from src.transaction_history import Tx
+import threading
+import queue
 
 
 class Result(ABC):
@@ -18,7 +20,7 @@ class Result(ABC):
             title (str): The name of the analysis carried out
             description (str): A description of the analysis carried out
         """
-        super().__init__()
+        # super().__init__()
         self.title: str = title
         self.description: str = description
 
@@ -58,16 +60,45 @@ class BarChart(Result):
 
 class Analysis(ABC):
 
+    @staticmethod
+    def worker(analyser: "Analysis", q: queue.Queue[Optional[Tx]]) -> None:
+        while True:
+            # Poll queue with blocking behaviour (wait for something in queue)
+            task: Optional[Tx] = q.get(block=True)
+
+            # Termination signal
+            if task is None:
+                break
+
+            analyser.process(task)
+
+        analyser.result = analyser.gen_res()
 
     def __init__(self, res: Generator[None, Result, None]) -> None:
         self.res = res
+        self.result: Result
 
     # FP
     def analyse(self, mine: Generator[Tx, None, None]) -> Generator[Tx, None, None]:
+
+        # Initialise queue
+        q: queue.Queue[Optional[Tx]] = queue.Queue()
+        worker_thread = threading.Thread(
+            target=Analysis.worker, daemon=True, args=(self, q)
+        )
+        worker_thread.start()
+
         for data in mine:
-            self.process(data)
+            # Place into queue in non-blocking operation
+            q.put(data, block=False)
             yield data
-        self.res.send(self.gen_res())
+
+        # Wait for tasks to be done and join
+        q.put(None)
+        worker_thread.join()
+
+        # Create the results
+        self.res.send(self.result)
 
     @abstractmethod
     def gen_res(self) -> Result:

@@ -1,5 +1,9 @@
 from pylatex import Document, Section, Figure, NewPage
 from pylatex.utils import NoEscape
+import matplotlib
+
+# Configure matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import uuid
 import os

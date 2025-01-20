@@ -103,10 +103,11 @@ class ObjectExtractor(Extractor):
     Extractor for transaction objects.
     """
 
+    # Define the required column for this extractor
     columns: list[str] = [
         "transaction_id",
         "object_id",
-    ]  # Define the required column for this extractor
+    ]
 
     def extract(self, tx: Tx) -> list[dict[str, Any]]:
         """
@@ -143,10 +144,18 @@ class TxHistory:
         self.transaction_list: List[Tx] = []
 
     def fill_transaction_list(self) -> None:
+        """Helper function to fill the transaction list if it is not already filled"""
         if self.transaction_list == []:
             self.transaction_list = [x for x in self.history_generator()]
 
     def create_dataframe(self, extractor: Extractor) -> pd.DataFrame:
+        """Helper function to create dataframes
+
+        Args:
+            Takes an extractor: Extractor which extracts the data from each transaction
+
+        Returns:
+            pd.Dataframe: A dataframe with the data specified in the extractor"""
         self.fill_transaction_list()
         rows = (
             {**row, TxHistory.transaction_id_label: tx_id}
@@ -156,12 +165,18 @@ class TxHistory:
         return pd.DataFrame(rows)
 
     def create_transaction_dataframe(self) -> None:
+        """Creates a transaction dataframe"""
         self.transactions = self.create_dataframe(TransactionExtractor())
 
     def create_object_dataframe(self) -> None:
+        """ "Creates an object dataframe"""
         self.objects = self.create_dataframe(ObjectExtractor())
 
     def history_generator(self) -> Generator[Tx, None, None]:
+        """Generates transaction stream data
+
+        Returns:
+            Generator[Tx, None, None]: Stream of transactions"""
         for transaction in self.network_iterable:
             data: TxData = json.loads(transaction)
             unix_time: float = data["timestamp"]

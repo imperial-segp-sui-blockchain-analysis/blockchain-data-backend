@@ -1,14 +1,16 @@
-from src.transaction_history import TxHistory
+from collections import defaultdict
+from src.transaction_history import Tx
 from src.analysis import Analysis, Result, BarChart
-from pandas import DataFrame
-import pandas as pd
-from typing import List
+from typing import Any, Generator
 
 
 class ObjectsPerTransaction(Analysis):
     """Find the number of objects involved in each transaction"""
 
-    def analyse(self, history: TxHistory) -> Result:
+    def __init__(self) -> None:
+        self.d: defaultdict[str, float] = defaultdict(float)
+
+    def gen_res(self) -> Generator[Result, None, None]:
         """Take a history and report back the desired statistic of number of objects per transaction
 
         Args:
@@ -17,24 +19,20 @@ class ObjectsPerTransaction(Analysis):
         Returns:
             Result: The result in the form of a BarChart object
         """
-        x_label = "transaction_id"
-        y_label = "frequency"
-        title: str = "Analysis: Objects per Transaction"
+        # define parameters needed for the BarChart result
+        x_label = "object count"
+        y_label = "transaction count"
+        title: str = "Analysis: Objects popularity"
         description: str = (
-            "The following plot describes the number of times objects that are involved in each transaction"
+            "The following plot describes the number of times that an object is changed across all transactions."
         )
-        objects: DataFrame = history.objects
 
-        # Count occurrences of each transaction_id
-        data: DataFrame = (
-            objects[history.transaction_id_label].value_counts().reset_index()
-        )
-        data.columns = pd.Index([x_label, y_label])
-        data.sort_values(by=x_label, ascending=True, inplace=True)
-
-        x_data: List[str] = data[x_label].to_list()
-        y_data: List[float] = data[y_label].to_list()
+        t: Any = self.d.items()
+        x_data, y_data = t
 
         res: BarChart = BarChart(title, x_label, y_label, x_data, y_data, description)
 
-        return res
+        yield res
+
+    def process(self, tx: Tx) -> None:
+        self.d["{}".format(len(tx.objects))] += 1

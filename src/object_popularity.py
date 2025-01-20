@@ -1,8 +1,7 @@
-from src.transaction_history import TxHistory, shorten_id
+from collections import defaultdict
+from src.transaction_history import shorten_id, Tx
 from src.analysis import Analysis, Result, BarChart
-from pandas import DataFrame
-import pandas as pd
-from typing import List
+from typing import Any, Generator
 
 
 class ObjectPopularity(Analysis):
@@ -12,7 +11,10 @@ class ObjectPopularity(Analysis):
         Analysis: Extends the analysis abstract class
     """
 
-    def analyse(self, history: TxHistory) -> Result:
+    def __init__(self) -> None:
+        self.d: defaultdict[str, float] = defaultdict(float)
+
+    def gen_res(self) -> Generator[Result, None, None]:
         """Take a history and report back the desired statistic of number of times each object is referenced.
 
         Args:
@@ -29,16 +31,14 @@ class ObjectPopularity(Analysis):
             "The following plot describes the number of times that an object is changed across all transactions. The object IDs are shortened due to their length"
         )
 
-        # Count occurrences of each transaction_id
-        objects: DataFrame = history.objects
-
-        data: DataFrame = objects[history.object_id_label].value_counts().reset_index()
-        data.columns = pd.Index([x_label, y_label])
-
-        x_data: List[str] = data[x_label].to_list()
+        t: Any = self.d.items()
+        x_data, y_data = t
         x_data = [shorten_id(x) for x in x_data]
-        y_data: List[float] = data[y_label].to_list()
 
         res: BarChart = BarChart(title, x_label, y_label, x_data, y_data, description)
 
-        return res
+        yield res
+
+    def process(self, tx: Tx) -> None:
+        for object in tx.objects:
+            self.d[object] += 1

@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
-from typing import List
-from src.transaction_history import TxHistory
+from typing import Generator, List
+from src.transaction_history import Tx
 
 
 class Result(ABC):
@@ -29,9 +29,16 @@ class BarChart(Result):
 
 
 class Analysis(ABC):
-    def __call__(self, history: TxHistory) -> Result:
-        return self.analyse(history)
+    # FP
+    def analyse(self, mine: Generator[Tx, None, None]) -> Generator[Tx, None, None]:
+        for data in mine:
+            self.process(data)
+            yield data
 
     @abstractmethod
-    def analyse(self, history: TxHistory) -> Result:
+    def gen_res(self) -> Generator[Result, None, None]:
+        pass
+
+    @abstractmethod
+    def process(self, tx: Tx) -> None:
         pass

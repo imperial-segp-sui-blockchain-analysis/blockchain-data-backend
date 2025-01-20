@@ -28,15 +28,15 @@ def main() -> None:
     # 4. Build a report
     report = Report()
     def generator() -> Generator[None, Result, None]:
-        for i in range(len(anal_list) + 1):
+        for _ in range(len(anal_list)):
             res = yield
             report.add_result(res)
         report.save()
+        yield
 
     res_get = generator()
     next(res_get)
     
-
     anal_list: List[Analysis] = map(lambda x : x(res_get), anal_list)
 
     # 3. Complete analyses

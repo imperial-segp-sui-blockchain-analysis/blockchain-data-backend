@@ -7,10 +7,11 @@ from typing import Any, Generator
 class ObjectsPerTransaction(Analysis):
     """Find the number of objects involved in each transaction"""
 
-    def __init__(self) -> None:
+    def __init__(self, res: Generator[None, Result, None]) -> None:
+        super().__init__(res)
         self.d: defaultdict[str, float] = defaultdict(float)
 
-    def gen_res(self) -> Generator[Result, None, None]:
+    def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of objects per transaction
 
         Args:
@@ -27,12 +28,11 @@ class ObjectsPerTransaction(Analysis):
             "The following plot describes the number of times that an object is changed across all transactions."
         )
 
-        t: Any = self.d.items()
-        x_data, y_data = t
+        x_data, y_data = zip(*self.d.items())
 
         res: BarChart = BarChart(title, x_label, y_label, x_data, y_data, description)
 
-        yield res
+        return res
 
     def process(self, tx: Tx) -> None:
         self.d["{}".format(len(tx.objects))] += 1

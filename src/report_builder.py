@@ -1,3 +1,4 @@
+from typing import List
 from pylatex import Document, Section, Subsection, Figure, NewPage
 from pylatex.utils import NoEscape
 import matplotlib
@@ -32,10 +33,15 @@ class Report(ResultConsumer):
 
         self.doc: Document = doc
         self.tmp_dir = tmp_dir
+        self.figure_paths: List[str] = []
 
     def save(self) -> None:
         """saves the report"""
         self.doc.generate_pdf(clean_tex=True)
+
+        for image_path in self.figure_paths:
+            if os.path.exists(image_path):
+                os.remove(image_path)
 
     def consume(self, res: Result, section: bool = True) -> None:
         """Add a new analyses section to the report, based on the type of result
@@ -101,9 +107,14 @@ class Report(ResultConsumer):
         plt.savefig(path)
         plt.close()
 
+        self.__add_figure(filename, path)
+
+    def __add_figure(self, filename: str, path: str, position: str = "htbp") -> None:
         # Add the latex image
-        with self.doc.create(Figure(position="htbp")) as plot:
+        with self.doc.create(Figure(position=position)) as plot:
             plot.add_image(filename, width=NoEscape(r"0.8\textwidth"))
+
+        self.figure_paths.append(path)
 
     def __add_bar_chart(self, data: BarChart) -> None:
         """Adds a section for analysis with a bar chart to the report
@@ -131,6 +142,4 @@ class Report(ResultConsumer):
         plt.savefig(path)
         plt.close()
 
-        # Add the latex image
-        with self.doc.create(Figure(position="htbp")) as plot:
-            plot.add_image(filename, width=NoEscape(r"0.8\textwidth"))
+        self.__add_figure(filename, path)

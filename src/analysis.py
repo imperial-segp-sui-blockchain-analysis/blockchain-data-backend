@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from typing import Generator, List, Optional
+from typing import Generator, Iterable, List, Optional
 from src.transaction_history import Tx
 import threading
 import queue
@@ -23,6 +23,18 @@ class Result(ABC):
         # super().__init__()
         self.title: str = title
         self.description: str = description
+
+
+class MultipleResult(Result):
+    """An analyses that resulted that can be interpreted as a list of results
+
+    Args:
+        Result: Child of the result class
+    """
+
+    def __init__(self, title: str, description: str, results: Iterable[Result]) -> None:
+        super().__init__(title, description)
+        self.results = results
 
 
 class BarChart(Result):

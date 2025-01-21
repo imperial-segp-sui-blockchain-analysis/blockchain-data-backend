@@ -1,4 +1,4 @@
-from pylatex import Document, Section, Figure, NewPage
+from pylatex import Document, Section, Subsection, Figure, NewPage
 from pylatex.utils import NoEscape
 import matplotlib
 
@@ -7,7 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import uuid
 import os
-from src.analysis import BarChart, Result
+from src.analysis import BarChart, MultipleResult, Result
 from src.result_consumer import ResultConsumer
 
 
@@ -37,22 +37,37 @@ class Report(ResultConsumer):
         """saves the report"""
         self.doc.generate_pdf(clean_tex=True)
 
-    def consume(self, res: Result) -> None:
+    def consume(self, res: Result, section: bool = True) -> None:
         """Add a new analyses section to the report, based on the type of result
 
         Args:
             res (Result): The result to add
         """
         # Each new result has its own page with a title, description then visual
-        self.doc.append(NewPage())
+        title = Subsection(res.title)
+        if section:
+            self.doc.append(NewPage())
+            title = Section(res.title)
 
-        with self.doc.create(Section(res.title)):
+        with self.doc.create(title):
             self.doc.append(res.description)
 
         if isinstance(res, BarChart):
             self.__add_bar_chart(res)
+
+        elif isinstance(res, MultipleResult):
+            self.__add_multiple_results(res)
         else:
             raise NotImplementedError
+
+    def __add_multiple_results(self, data: MultipleResult) -> None:
+        """Adds sections for multiple results
+
+        Args:
+            data (MultipleResult): _description_
+        """
+        for res in data.results:
+            self.consume(res, False)
 
     def __add_bar_chart(self, data: BarChart) -> None:
         """Adds a section for analysis with a bar chart to the report

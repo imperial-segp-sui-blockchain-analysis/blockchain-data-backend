@@ -1,7 +1,22 @@
 from collections import defaultdict
 from src.transaction_history import ChainObject, Tx
-from src.analysis import Analysis, Result, BarChart
+from src.analysis import Analysis, MultipleResult, Result, BarChart
 from typing import Generator, Set
+
+
+class Cluster:
+
+    def __init__(self) -> None:
+        self.cluster: Set[ChainObject] = set()
+        self.merges: int = 0
+
+    def add_items(self, cluster: Set[ChainObject]) -> "Cluster":
+        self.cluster = cluster
+        return self
+
+    def union(self, other: "Cluster") -> None:
+        self.cluster.union(other.cluster)
+        self.merges += 1
 
 
 class ObjectClustering(Analysis):
@@ -13,9 +28,7 @@ class ObjectClustering(Analysis):
 
     def __init__(self, res: Generator[None, Result, None]) -> None:
         super().__init__(res)
-        self.clusters: defaultdict[ChainObject, Set[ChainObject]] = defaultdict(
-            Set[ChainObject]
-        )
+        self.clusters: defaultdict[ChainObject, Cluster] = defaultdict(Cluster)
 
     def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of times each object is referenced.
@@ -38,18 +51,22 @@ class ObjectClustering(Analysis):
         cluster_counts: defaultdict[int, float] = defaultdict(float)
 
         for cluster in unique_clusters:
-            cluster_counts[len(cluster)] += 1
+            cluster_counts[len(cluster.cluster)] += 1
 
         x_data, y_data = map(list, zip(*cluster_counts.items()))
         res: BarChart = BarChart(title, x_label, y_label, x_data, y_data, description)
 
-        return res
+        return MultipleResult(
+            "Multiple: Object clustering",
+            "Multiple results for object clustering",
+            [res],
+        )
 
     def process(self, tx: Tx) -> None:
-        our_set = set(tx.objects)
+        our_cluster = Cluster().add_items(set(tx.objects))
         for object in tx.objects:
             if object in self.clusters:
-                our_set.union(self.clusters[object])
+                our_cluster.union(self.clusters[object])
 
-        for x in our_set:
-            self.clusters[x] = our_set
+        for x in our_cluster.cluster:
+            self.clusters[x] = our_cluster

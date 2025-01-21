@@ -1,4 +1,5 @@
 from typing import Generator, List, Type
+from src.pipeline import Pipeline
 from src.report_builder import Report
 from src.result_generator import ResultGenerator
 from src.transaction_history import ChainObject, Tx, TxJSON
@@ -23,24 +24,15 @@ def main() -> None:
             ]
             yield Tx(unix_time, objects)
 
-    # 2. Load into history
+    # 2. setup pipeline data
     anal_list: List[Type[Analysis]] = [ObjectsPerTransaction, ObjectPopularity]
-
-    # 4. Build a report
     res_get = ResultGenerator(Report(), len(anal_list)).generator()
-
-    anal_instances = map(lambda x: x(res_get), anal_list)
-
-    # 3. Complete analyses
     input_stream: Generator[Tx, None, None] = get_input_stream(data)
 
-    # list(reduce(lambda curr, anal: anal.analyse(curr), anal_instances, input_stream))
-    curr = input_stream
-    for anal in anal_instances:
-        curr = anal.analyse(curr)
+    # 3. Run pipeline
+    pipeline: Pipeline = Pipeline(anal_list, input_stream, res_get)
 
-    for _ in curr:
-        pass
+    pipeline.run()
 
     res_get.close()
 

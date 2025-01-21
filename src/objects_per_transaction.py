@@ -29,7 +29,8 @@ class ObjectsPerTransaction(Analysis):
         )
         x_data, y_data = map(list, zip(*self.d.items()))
 
-        res: BarChart = BarChart(title, x_label, y_label, x_data, y_data, description)
+        res: BarChart = BarChart(title, x_label, y_label, description)
+        res.add_data(x_data, y_data)
 
         return res
 

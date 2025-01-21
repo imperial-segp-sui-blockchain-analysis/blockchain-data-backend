@@ -1,7 +1,7 @@
 from collections import defaultdict
 from src.transaction_history import ChainObject, Tx
-from src.analysis import Analysis, MultipleResult, Result, BarChart
-from typing import Generator, Set
+from src.analysis import Analysis, MultipleResult, Result, BarChart, ScatterPlot
+from typing import Generator, List, Set, Tuple
 
 
 class Cluster:
@@ -39,32 +39,28 @@ class ObjectClustering(Analysis):
             "The following plot describes the number of object clusters of a certain length. A cluster is defined as the equivalence relation where for every A, B in the cluster, there exists a path of transactions that links them."
         )
 
-        unique_clusters = self.clusters.values()
-        cluster_counts: defaultdict[int, float] = defaultdict(float)
-
-        for cluster in unique_clusters:
-            cluster_counts[len(cluster.cluster)] += 1
-
-        x_data, y_data = map(list, zip(*cluster_counts.items()))
-        return BarChart(title, x_label, y_label, x_data, y_data, description)
+        return BarChart(title, x_label, y_label, description)
 
     def __gen_merges_frequency(self) -> BarChart:
         # define parameters needed for the BarChart result
-        x_label = "merge size"
+        x_label = "number of merges"
         y_label = "frequency"
         title: str = "Analysis: Number of merges of cluster by Transaction"
         description: str = (
             "The following plot describes the frequency of merges a cluster goes through. A cluster is defined as the equivalence relation where for every A, B in the cluster, there exists a path of transactions that links them."
         )
 
-        unique_clusters = self.clusters.values()
-        merges_counts: defaultdict[int, float] = defaultdict(float)
+        return BarChart(title, x_label, y_label, description)
 
-        for cluster in unique_clusters:
-            merges_counts[cluster.merges] += 1
+    def __gen_merges_against_clustering_size(self) -> ScatterPlot:
+        x_label = "cluster size"
+        y_label = "number of merges"
+        title: str = "Analysis: Number of merges of cluster by cluster size"
+        description: str = (
+            "The following plot describes the number of merges against cluster size. A cluster is defined as the equivalence relation where for every A, B in the cluster, there exists a path of transactions that links them."
+        )
 
-        x_data, y_data = map(list, zip(*merges_counts.items()))
-        return BarChart(title, x_label, y_label, x_data, y_data, description)
+        return ScatterPlot(title, description, x_label, y_label)
 
     def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of times each object is referenced.
@@ -76,10 +72,35 @@ class ObjectClustering(Analysis):
             Result: In this case a barchart object is returned.
         """
 
+        merges_by_clusters: ScatterPlot = self.__gen_merges_against_clustering_size()
+        clustering_freq: BarChart = self.__gen_clustering_frequency()
+        merges_freq: BarChart = self.__gen_merges_frequency()
+
+        cluster_counts: defaultdict[int, float] = defaultdict(float)
+        merges_counts: defaultdict[int, float] = defaultdict(float)
+        data_points: List[Tuple[float, float]] = []
+
+        for cluster in self.clusters.values():
+            cluster_counts[len(cluster.cluster)] += 1
+            merges_counts[cluster.merges] += 1
+            data_points.append((len(cluster.cluster), cluster.merges))
+
+        merges_by_clusters.add_data_points(data_points)
+
+        cluster_size, cluster_data = map(list, zip(*cluster_counts.items()))
+        clustering_freq.add_data(cluster_size, cluster_data)
+
+        merges_size, merges_data = map(list, zip(*merges_counts.items()))
+        merges_freq.add_data(merges_size, merges_data)
+
         return MultipleResult(
             "Multiple: Object clustering",
             "Multiple results for object clustering",
-            [self.__gen_clustering_frequency(), self.__gen_merges_frequency()],
+            [
+                clustering_freq,
+                merges_freq,
+                merges_by_clusters,
+            ],
         )
 
     def process(self, tx: Tx) -> None:

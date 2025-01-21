@@ -7,7 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import uuid
 import os
-from src.analysis import BarChart, MultipleResult, Result
+from src.analysis import BarChart, MultipleResult, Result, ScatterPlot
 from src.result_consumer import ResultConsumer
 
 
@@ -57,6 +57,9 @@ class Report(ResultConsumer):
 
         elif isinstance(res, MultipleResult):
             self.__add_multiple_results(res)
+
+        elif isinstance(res, ScatterPlot):
+            self.__add_scatter_plot(res)
         else:
             raise NotImplementedError
 
@@ -68,6 +71,39 @@ class Report(ResultConsumer):
         """
         for res in data.results:
             self.consume(res, False)
+
+    def __add_scatter_plot(self, data: ScatterPlot) -> None:
+        """Adds a section for analysis with a scatter plot to the report
+
+        Args:
+            data (DataFrame): _description_
+            x_label (str): _description_
+            y_label (str): _description_
+            title (str): _description_
+        """
+        # Create the scatter plot
+        plt.figure(figsize=(6, 4))
+
+        x_data, y_data = zip(*data.data_points)
+
+        # Limit to 30 datapoints
+        plt.scatter(x_data, y_data, color="skyblue", marker=data.marker, s=50)
+        plt.title(data.title)
+        plt.xlabel(data.x_label)
+        plt.xticks(rotation=45, ha="right", fontsize=7)
+        plt.ylabel(data.y_label)
+        plt.tight_layout()
+
+        # Generate a unique filename for the image for latex compilation
+        filename: str = f"temp_{uuid.uuid4().hex}.png"
+        path: str = os.path.join(self.tmp_dir, filename)
+
+        plt.savefig(path)
+        plt.close()
+
+        # Add the latex image
+        with self.doc.create(Figure(position="htbp")) as plot:
+            plot.add_image(filename, width=NoEscape(r"0.8\textwidth"))
 
     def __add_bar_chart(self, data: BarChart) -> None:
         """Adds a section for analysis with a bar chart to the report

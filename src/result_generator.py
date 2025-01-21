@@ -22,3 +22,8 @@ class ResultGenerator:
             self.consumer.consume(res)
         self.consumer.save()
         yield
+
+
+def dummmy_res_generator() -> Generator[None, Result, None]:
+    if False:
+        yield

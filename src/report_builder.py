@@ -25,6 +25,9 @@ class Report(ResultConsumer):
 
         # set the preamble for the report
         doc = Document(f"{tmp_dir}/report")
+        # package used to make sure figures stay where we place them
+        doc.preamble.append(NoEscape(r"\usepackage{float}"))
+
         doc.preamble.append(NoEscape(r"\title{Analysis report}"))
         doc.preamble.append(NoEscape(r"\author{SEGP18}"))
         doc.preamble.append(NoEscape(r"\date{\today}"))
@@ -109,7 +112,7 @@ class Report(ResultConsumer):
 
         self.__add_figure(filename, path)
 
-    def __add_figure(self, filename: str, path: str, position: str = "htbp") -> None:
+    def __add_figure(self, filename: str, path: str, position: str = "H") -> None:
         # Add the latex image
         with self.doc.create(Figure(position=position)) as plot:
             plot.add_image(filename, width=NoEscape(r"0.8\textwidth"))

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from typing import Generator, Iterable, List, Optional, Tuple
+from typing import Generator, List, Optional, Tuple
 from src.transaction_history import Tx
 import threading
 import queue
@@ -32,7 +32,7 @@ class MultipleResult(Result):
         Result: Child of the result class
     """
 
-    def __init__(self, title: str, description: str, results: Iterable[Result]) -> None:
+    def __init__(self, title: str, description: str, results: List[Result]) -> None:
         super().__init__(title, description)
         self.results = results
 

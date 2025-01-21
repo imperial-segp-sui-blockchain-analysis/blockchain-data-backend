@@ -15,7 +15,7 @@ class Cluster:
         return self
 
     def union(self, other: "Cluster") -> None:
-        self.cluster.union(other.cluster)
+        self.cluster = self.cluster.union(other.cluster)
         self.merges += 1
 
 
@@ -80,7 +80,7 @@ class ObjectClustering(Analysis):
         merges_counts: defaultdict[int, float] = defaultdict(float)
         data_points: List[Tuple[float, float]] = []
 
-        for cluster in self.clusters.values():
+        for cluster in set(self.clusters.values()):
             cluster_counts[len(cluster.cluster)] += 1
             merges_counts[cluster.merges] += 1
             data_points.append((len(cluster.cluster), cluster.merges))

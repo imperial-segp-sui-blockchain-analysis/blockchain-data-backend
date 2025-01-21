@@ -1,4 +1,5 @@
-from pylatex import Document, Section, Figure, NewPage
+from typing import List
+from pylatex import Document, Section, Subsection, Figure, NewPage
 from pylatex.utils import NoEscape
 import matplotlib
 
@@ -7,7 +8,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import uuid
 import os
-from src.analysis import BarChart, Result
+from src.analysis import BarChart, MultipleResult, Result, ScatterPlot
 from src.result_consumer import ResultConsumer
 
 
@@ -24,6 +25,9 @@ class Report(ResultConsumer):
 
         # set the preamble for the report
         doc = Document(f"{tmp_dir}/report")
+        # package used to make sure figures stay where we place them
+        doc.preamble.append(NoEscape(r"\usepackage{float}"))
+
         doc.preamble.append(NoEscape(r"\title{Analysis report}"))
         doc.preamble.append(NoEscape(r"\author{SEGP18}"))
         doc.preamble.append(NoEscape(r"\date{\today}"))
@@ -32,27 +36,88 @@ class Report(ResultConsumer):
 
         self.doc: Document = doc
         self.tmp_dir = tmp_dir
+        self.figure_paths: List[str] = []
 
     def save(self) -> None:
         """saves the report"""
         self.doc.generate_pdf(clean_tex=True)
 
-    def consume(self, res: Result) -> None:
+        for image_path in self.figure_paths:
+            if os.path.exists(image_path):
+                os.remove(image_path)
+
+    def consume(self, res: Result, section: bool = True) -> None:
         """Add a new analyses section to the report, based on the type of result
 
         Args:
             res (Result): The result to add
         """
         # Each new result has its own page with a title, description then visual
-        self.doc.append(NewPage())
+        title = Subsection(res.title)
+        if section:
+            self.doc.append(NewPage())
+            title = Section(res.title)
 
-        with self.doc.create(Section(res.title)):
+        with self.doc.create(title):
             self.doc.append(res.description)
 
         if isinstance(res, BarChart):
             self.__add_bar_chart(res)
+
+        elif isinstance(res, MultipleResult):
+            self.__add_multiple_results(res)
+
+        elif isinstance(res, ScatterPlot):
+            self.__add_scatter_plot(res)
         else:
             raise NotImplementedError
+
+    def __add_multiple_results(self, data: MultipleResult) -> None:
+        """Adds sections for multiple results
+
+        Args:
+            data (MultipleResult): _description_
+        """
+        for res in data.results:
+            self.consume(res, False)
+
+    def __add_scatter_plot(self, data: ScatterPlot) -> None:
+        """Adds a section for analysis with a scatter plot to the report
+
+        Args:
+            data (DataFrame): _description_
+            x_label (str): _description_
+            y_label (str): _description_
+            title (str): _description_
+        """
+        # Create the scatter plot
+        plt.figure(figsize=(6, 4))
+
+        x_data, y_data = zip(*data.data_points)
+
+        # Limit to 30 datapoints
+        plt.scatter(x_data, y_data, color="skyblue", marker=data.marker, s=50)
+        plt.title(data.title)
+        plt.xlabel(data.x_label)
+        plt.xticks(rotation=45, ha="right", fontsize=7)
+        plt.ylabel(data.y_label)
+        plt.tight_layout()
+
+        # Generate a unique filename for the image for latex compilation
+        filename: str = f"temp_{uuid.uuid4().hex}.png"
+        path: str = os.path.join(self.tmp_dir, filename)
+
+        plt.savefig(path)
+        plt.close()
+
+        self.__add_figure(filename, path)
+
+    def __add_figure(self, filename: str, path: str, position: str = "H") -> None:
+        # Add the latex image
+        with self.doc.create(Figure(position=position)) as plot:
+            plot.add_image(filename, width=NoEscape(r"0.8\textwidth"))
+
+        self.figure_paths.append(path)
 
     def __add_bar_chart(self, data: BarChart) -> None:
         """Adds a section for analysis with a bar chart to the report
@@ -80,6 +145,4 @@ class Report(ResultConsumer):
         plt.savefig(path)
         plt.close()
 
-        # Add the latex image
-        with self.doc.create(Figure(position="htbp")) as plot:
-            plot.add_image(filename, width=NoEscape(r"0.8\textwidth"))
+        self.__add_figure(filename, path)

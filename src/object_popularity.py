@@ -35,7 +35,8 @@ class ObjectPopularity(Analysis):
         x_data, y_data = map(list, zip(*self.d.items()))
         x_data = [shorten_id(x) for x in x_data]
 
-        res: BarChart = BarChart(title, x_label, y_label, x_data, y_data, description)
+        res: BarChart = BarChart(title, x_label, y_label, description)
+        res.add_data(x_data, y_data)
 
         return res
 

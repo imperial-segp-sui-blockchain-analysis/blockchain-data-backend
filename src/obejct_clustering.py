@@ -30,15 +30,7 @@ class ObjectClustering(Analysis):
         super().__init__(res)
         self.clusters: defaultdict[ChainObject, Cluster] = defaultdict(Cluster)
 
-    def gen_res(self) -> Result:
-        """Take a history and report back the desired statistic of number of times each object is referenced.
-
-        Args:
-            history (TxHistory): Transaction history to process
-
-        Returns:
-            Result: In this case a barchart object is returned.
-        """
+    def __gen_clustering_frequency(self) -> BarChart:
         # define parameters needed for the BarChart result
         x_label = "cluster length"
         y_label = "frequency"
@@ -54,12 +46,40 @@ class ObjectClustering(Analysis):
             cluster_counts[len(cluster.cluster)] += 1
 
         x_data, y_data = map(list, zip(*cluster_counts.items()))
-        res: BarChart = BarChart(title, x_label, y_label, x_data, y_data, description)
+        return BarChart(title, x_label, y_label, x_data, y_data, description)
+
+    def __gen_merges_frequency(self) -> BarChart:
+        # define parameters needed for the BarChart result
+        x_label = "merge size"
+        y_label = "frequency"
+        title: str = "Analysis: Number of merges of cluster by Transaction"
+        description: str = (
+            "The following plot describes the frequency of merges a cluster goes through. A cluster is defined as the equivalence relation where for every A, B in the cluster, there exists a path of transactions that links them."
+        )
+
+        unique_clusters = self.clusters.values()
+        merges_counts: defaultdict[int, float] = defaultdict(float)
+
+        for cluster in unique_clusters:
+            merges_counts[cluster.merges] += 1
+
+        x_data, y_data = map(list, zip(*merges_counts.items()))
+        return BarChart(title, x_label, y_label, x_data, y_data, description)
+
+    def gen_res(self) -> Result:
+        """Take a history and report back the desired statistic of number of times each object is referenced.
+
+        Args:
+            history (TxHistory): Transaction history to process
+
+        Returns:
+            Result: In this case a barchart object is returned.
+        """
 
         return MultipleResult(
             "Multiple: Object clustering",
             "Multiple results for object clustering",
-            [res],
+            [self.__gen_clustering_frequency(), self.__gen_merges_frequency()],
         )
 
     def process(self, tx: Tx) -> None:

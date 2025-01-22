@@ -1,6 +1,6 @@
 from collections import defaultdict
 from src.transaction_history import Tx
-from src.analysis import Analysis, Result, ScatterPlot
+from src.analysis import Analysis, BarChart, Result
 from typing import Generator
 
 
@@ -22,14 +22,15 @@ class ObjectsPerTransaction(Analysis):
         """
         # define parameters needed for the BarChart result
         x_label = "Number of Txs"
-        y_label = "Objects involved in Tx"
+        y_label = "frequency"
         title: str = "Analysis: Objects Per Transaction"
         description: str = (
             "The following plot describes the number of objects associated with transactions in the timeframe."
         )
 
-        res: ScatterPlot = ScatterPlot(title, description, x_label, y_label)
-        res.add_data_points(list(self.d.items()))
+        res: BarChart = BarChart(title, x_label, y_label, description)
+        x_data, y_data = map(list, zip(*self.d.items()))
+        res.add_data(x_data, y_data)
 
         return res
 

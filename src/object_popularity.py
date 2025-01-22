@@ -1,6 +1,6 @@
 from collections import defaultdict
 from src.transaction_history import Tx
-from src.analysis import Analysis, Result, ScatterPlot
+from src.analysis import Analysis, BarChart, Result
 from typing import Generator
 
 
@@ -25,19 +25,20 @@ class ObjectPopularity(Analysis):
             Result: In this case a barchart object is returned.
         """
         # define parameters needed for the BarChart result
-        x_label = "popularity of an object"
-        y_label = "no. objects with that popularity"
+        x_label = "no. accesses for object"
+        y_label = "frequency"
         title: str = "Analysis: Objects popularity"
         description: str = (
-            "The following plot describes the number of times that an object is changed across all transactions. The object IDs are shortened due to their length"
+            "The following plot describes the number of times that an object is accessed across all transactions. The object IDs are shortened due to their length"
         )
 
         distribution: defaultdict[float, float] = defaultdict(float)
         for count in self.d.values():
             distribution[count] += 1
 
-        res: ScatterPlot = ScatterPlot(title, x_label, y_label, description)
-        res.add_data_points(list(distribution.items()))
+        res: BarChart = BarChart(title, x_label, y_label, description)
+        x_data, y_data = map(list, zip(*distribution.items()))
+        res.add_data(x_data, y_data)
 
         return res
 

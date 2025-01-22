@@ -1,7 +1,7 @@
 from src.result_generator import dummmy_res_generator
-from src.transaction_history import ChainObject, TxHistory, Tx, shorten_id
+from src.transaction_history import ChainObject, TxHistory, Tx
 from src.object_popularity import ObjectPopularity
-from src.analysis import BarChart, Result
+from src.analysis import Result, ScatterPlot
 from datetime import datetime
 
 # Create a history to use
@@ -12,7 +12,7 @@ obj3: ChainObject = ChainObject("00000000000000000000000000000003")
 
 tx1 = Tx(
     datetime(2025, 1, 13, 19, 8, 36).timestamp(),
-    [obj1, obj2, obj3],
+    [obj1, obj2],
 )
 tx2 = Tx(
     datetime(2025, 1, 14, 14, 30, 0).timestamp(),
@@ -35,6 +35,7 @@ def test_object_popularity() -> None:
     result: Result = analyser.gen_res()
 
     # Assertions
-    assert isinstance(result, BarChart)
-    assert result.x_data == [shorten_id(obj.address) for obj in (obj1, obj2, obj3)]
-    assert result.y_data == [3, 2, 1]
+
+    assert isinstance(result, ScatterPlot)
+    print(result.data_points)
+    assert result.data_points == [(3.0, 1.0), (2.0, 1.0)]

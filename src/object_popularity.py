@@ -32,8 +32,11 @@ class ObjectPopularity(Analysis):
             "The following plot describes the number of times that an object is changed across all transactions. The object IDs are shortened due to their length"
         )
 
-        x_data, y_data = map(list, zip(*self.d.items()))
-        x_data = [shorten_id(x) for x in x_data]
+        sorted_items = sorted(self.d.items(), key=lambda item: item[1], reverse=True)
+
+        # Extract x_data (keys) and y_data (values) from the sorted items
+        x_data = [shorten_id(item[0]) for item in sorted_items]
+        y_data = [item[1] for item in sorted_items]
 
         res: BarChart = BarChart(title, x_label, y_label, description)
         res.add_data(x_data, y_data)

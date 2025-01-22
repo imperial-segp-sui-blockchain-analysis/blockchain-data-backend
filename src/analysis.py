@@ -79,7 +79,7 @@ class BarChart(Result):
         Result: Child of the result class
     """
 
-    x_data: List[float]
+    x_data: List[str]
     y_data: List[float]
 
     def __init__(
@@ -101,7 +101,7 @@ class BarChart(Result):
         self.x_label: str = x_label
         self.y_label: str = y_label
 
-    def add_data(self, x_data: List[float], y_data: List[float]) -> None:
+    def add_data(self, x_data: List[str], y_data: List[float]) -> None:
         self.x_data = x_data
         self.y_data = y_data
 

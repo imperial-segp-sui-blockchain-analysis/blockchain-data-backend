@@ -36,5 +36,6 @@ def test_objects_per_transaction() -> None:
 
     # Assertions
     assert isinstance(result, BarChart)
-    assert result.x_data == ["3", "1"]
-    assert result.y_data == [2, 1]
+    actual = sorted(zip(result.x_data, result.y_data))
+    expected = sorted(zip([1.0, 3.0], [1.0, 2.0]))
+    assert actual == expected

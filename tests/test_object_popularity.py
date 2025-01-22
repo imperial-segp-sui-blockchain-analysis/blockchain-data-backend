@@ -1,7 +1,7 @@
 from src.result_generator import dummmy_res_generator
 from src.transaction_history import ChainObject, TxHistory, Tx
 from src.object_popularity import ObjectPopularity
-from src.analysis import Result, ScatterPlot
+from src.analysis import Result, BarChart
 from datetime import datetime
 
 # Create a history to use
@@ -36,6 +36,7 @@ def test_object_popularity() -> None:
 
     # Assertions
 
-    assert isinstance(result, ScatterPlot)
-    print(result.data_points)
-    assert result.data_points == [(3.0, 1.0), (2.0, 1.0)]
+    assert isinstance(result, BarChart)
+    actual = sorted(zip(result.x_data, result.y_data))
+    expected = sorted(zip([2.0, 3.0], [1.0, 1.0]))
+    assert actual == expected

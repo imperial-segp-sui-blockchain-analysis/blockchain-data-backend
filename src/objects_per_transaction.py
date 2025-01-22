@@ -21,15 +21,15 @@ class ObjectsPerTransaction(Analysis):
             Result: The result in the form of a BarChart object
         """
         # define parameters needed for the BarChart result
-        x_label = "Number of Txs"
-        y_label = "Objects involved in Tx"
+        y_label = "Number of Txs"
+        x_label = "Objects involved in Tx"
         title: str = "Analysis: Objects Per Transaction"
         description: str = (
             "The following plot describes the number of objects associated with transactions in the timeframe."
         )
 
         res: ScatterPlot = ScatterPlot(title, description, x_label, y_label)
-        res.add_data_points(list(self.d.items()))
+        res.add_data_points(list(((y, x) for (x, y) in self.d.items())))
 
         return res
 

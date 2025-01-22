@@ -5,27 +5,26 @@ from src.result_generator import ResultGenerator
 from src.transaction_history import ChainObject, Tx
 from src.analysis import Analysis
 from src.objects_per_transaction import ObjectsPerTransaction
-from src.object_popularity import ObjectPopularity
-from src.ingest import Ingestor
+from src.ingest import IngestorPool
 
 
 def main() -> None:
     # 1. Get Data
     def get_input_stream() -> Generator[Tx, None, None]:
         start = 1737373456000
-        end = 1737373906000
-        ingestor = Ingestor(1737373456000, 1737373906000)
+        end = start + 60 * 1000
+        ingestor = IngestorPool(3, start, end)
         json_data = ingestor.run()
         for transaction in json_data:
             unix_time: float = transaction["timestamp"]
-            print(round(((unix_time - start) / (end - start)) * 100))
+            # print(round(((unix_time - start) / (end - start)) * 100))
             objects: List[ChainObject] = [
                 ChainObject(obj_json["address"]) for obj_json in transaction["objects"]
             ]
             yield Tx(unix_time, objects)
 
     # 2. setup pipeline data
-    anal_list: List[Type[Analysis]] = [ObjectsPerTransaction, ObjectPopularity]
+    anal_list: List[Type[Analysis]] = [ObjectsPerTransaction]
     res_get = ResultGenerator(Report(), len(anal_list)).generator()
     input_stream: Generator[Tx, None, None] = get_input_stream()
 

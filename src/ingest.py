@@ -1,75 +1,95 @@
 import asyncio
-from typing import Any, AsyncGenerator, Dict, Generator
+import queue
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Dict, Generator
 from gql import Client, gql
 from gql.transport.websockets import WebsocketsTransport
 
 
 class Ingestor:
-
     def __init__(self, start: int, end: int):
         self.start = start
         self.end = end
+        self.transport = WebsocketsTransport(url="ws://localhost:8000/graphql/ws")
 
-    async def subscribe_to_transactions(self) -> AsyncGenerator[Dict[str, Any], None]:
-        # Define the GraphQL subscription query using variables
+    async def subscribe_to_transactions(self, q: queue.Queue[Dict[str, Any]]) -> None:
+        """
+        Subscribe to transactions and put the results into a queue.
+        """
         subscription_query = gql(
             """
-        subscription($startTimestampMs: Int!, $endTimestampMs: Int!) {
-            transactionStream(startTimestampMs: $startTimestampMs, endTimestampMs: $endTimestampMs) {
-                transactions {
-                    timestamp
-                    objects {
-                        address
+            subscription($startTimestampMs: Int!, $endTimestampMs: Int!) {
+                transactionStream(startTimestampMs: $startTimestampMs, endTimestampMs: $endTimestampMs) {
+                    transactions {
+                        timestamp
+                        objects {
+                            address
+                        }
                     }
                 }
             }
-        }
-        """
+            """
         )
 
-        # Set up the WebSocket transport
-        transport = WebsocketsTransport(url="ws://localhost:8000/graphql/ws")
+        try:
+            async with Client(
+                transport=self.transport, fetch_schema_from_transport=False
+            ) as session:
+                print(f"[DEBUG] Ingestor started for range {self.start} - {self.end}")
+                async for result in session.subscribe(
+                    subscription_query,
+                    variable_values={
+                        "startTimestampMs": self.start,
+                        "endTimestampMs": self.end,
+                    },
+                ):
+                    q.put(result)  # Place result in the queue
+        except Exception as e:
+            print(f"[ERROR] Exception in subscription: {e}")
 
-        # Create a GraphQL client
-        async with Client(
-            transport=transport, fetch_schema_from_transport=False
-        ) as session:
-            # Execute the subscription with variables
-            async for result in session.subscribe(
-                subscription_query,
-                variable_values={
-                    "startTimestampMs": self.start,
-                    "endTimestampMs": self.end,
-                },
-            ):
-                # Yield each result
-                yield result
 
-    @staticmethod
-    def sync_generator_from_async(
-        async_gen: AsyncGenerator[Any, None]
-    ) -> Generator[Any, None, None]:
-        loop = asyncio.get_event_loop()
-        async_gen_iter = async_gen.__aiter__()
-
-        while True:
-            try:
-                # Advance the async generator and yield the result
-                yield loop.run_until_complete(async_gen_iter.__anext__())
-            except StopAsyncIteration:
-                break
+class IngestorPool:
+    def __init__(self, threads: int, start: int, end: int):
+        self.ingestors = []
+        self.threads = threads
+        diff: int = (end - start) // threads
+        curr = start
+        while curr < end:
+            self.ingestors.append(Ingestor(curr, min(curr + diff, end)))
+            curr += diff
 
     def run(self) -> Generator[Dict[str, Any], None, None]:
-        # Asynchronous generator to fetch transactions
-        for data in self.sync_generator_from_async(self.subscribe_to_transactions()):
-            for transaction in data["transactionStream"]["transactions"]:
-                yield transaction
+        """
+        Run ingestors concurrently using threads and a shared queue.
+        """
+        q: queue.Queue[Dict[str, Any]] = queue.Queue()
+
+        # Thread function to run each ingestor's subscription
+        def thread_function(ingestor: Ingestor) -> None:
+            asyncio.run(ingestor.subscribe_to_transactions(q))
+
+        # Use ThreadPoolExecutor for concurrent execution
+        with ThreadPoolExecutor(max_workers=self.threads) as executor:
+            futures = [
+                executor.submit(thread_function, ingestor)
+                for ingestor in self.ingestors
+            ]
+
+            try:
+                while any(future.running() for future in futures):
+                    while not q.empty():
+                        for transaction in q.get()["transactionStream"]["transactions"]:
+                            yield transaction
+            except KeyboardInterrupt:
+                print("[INFO] Stopping ingestion pool.")
+            finally:
+                for future in futures:
+                    future.cancel()
 
 
-# # Entry point
-# if __name__ == "__main__":
-#     ingestor = Ingestor(1737373456000, 1737373506000)
-
-
-#     for transaction in ingestor.run():
-#         print(transaction)
+if __name__ == "__main__":
+    start = 1737373456000
+    end = start + 1000 * 60 * 10
+    ingestor_pool = IngestorPool(threads=4, start=start, end=end)
+    for data in ingestor_pool.run():
+        curr = data

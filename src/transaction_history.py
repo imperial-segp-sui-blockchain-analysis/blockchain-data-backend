@@ -41,11 +41,16 @@ class Tx:
         Returns:
             str: Formatted transaction
         """
-        return f"Transaction:\nTimestamp: {datetime.fromtimestamp(self.unix_time).strftime('(%b %d, %Y %H:%M:%S +UTC)')}\nInformation on Objects:\n{'\n'.join(str(obj) for obj in self.objects)}"
+        return "Transaction:\nTimestamp: {}\nInformation on Objects:\n{}".format(
+            datetime.fromtimestamp(self.unix_time).strftime(
+                "(%b %d, %Y %H:%M:%S +UTC)"
+            ),
+            "\n".join(str(obj) for obj in self.objects),
+        )
 
 
 class ChainObjectJSON(TypedDict):
-    """Object that storefor transaction in json_data:
+    """Object that storefor transaction in json_data:{
             #     unix_time: float = transaction["timestamp"]
             #     objects: List[ChainObject] = [
             #         ChainObject(obj_json["address"]) for obj_json in transaction["objects"]

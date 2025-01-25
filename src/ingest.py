@@ -10,7 +10,7 @@ class Ingestor:
     def __init__(self, start: int, end: int):
         self.start = start
         self.end = end
-        self.transport = WebsocketsTransport(url="ws://localhost:8000/graphql/ws")
+        self.transport = WebsocketsTransport(url="ws://localhost:8000/graphql/ws/")
 
     async def subscribe_to_transactions(self, q: queue.Queue[Dict[str, Any]]) -> None:
         """
@@ -55,7 +55,8 @@ class IngestorPool:
         diff: int = (end - start) // threads
         curr = start
         while curr < end:
-            self.ingestors.append(Ingestor(curr, min(curr + diff, end)))
+            ingestor = Ingestor(curr, min(curr + diff, end))
+            self.ingestors.append(ingestor)
             curr += diff
 
     def run(self) -> Generator[Dict[str, Any], None, None]:
@@ -89,7 +90,7 @@ class IngestorPool:
 
 if __name__ == "__main__":
     start = 1737373456000
-    end = start + 1000 * 60 * 10
-    ingestor_pool = IngestorPool(threads=4, start=start, end=end)
+    end = start + 60 * 1000 * 60 * 24
+    ingestor_pool = IngestorPool(threads=8, start=start, end=end)
     for data in ingestor_pool.run():
-        curr = data
+        print(data)

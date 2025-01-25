@@ -1,8 +1,9 @@
 import argparse
 import json
 from typing import Generator, List, Type
+from src.chain_load import ChainLoad
 from src.ingest import IngestorPool
-from src.obejct_clustering import ObjectClustering
+from src.object_periodicity import ObjectPeriodicity
 from src.object_popularity import ObjectPopularity
 from src.pipeline import Pipeline
 from src.report_builder import Report
@@ -27,16 +28,26 @@ def get_online_input_stream() -> Generator[Tx, None, None]:
 
 
 def get_offline_input_stream() -> Generator[Tx, None, None]:
+    print("FILE PROCESSING STARTED")
     with open("./tmp/snap3.json", "r") as file:
-        # unpack the object to be in the correct form
-        data: List[TxJSON] = json.load(file)["data"]["snapshot"]["transactions"]
+        for line in file:
+            line = line.strip()
+            if not line:
+                continue
 
-    for transaction in data:
-        unix_time: float = transaction["timestamp"]
-        objects: List[ChainObject] = [
-            ChainObject(obj_json["address"]) for obj_json in transaction["objects"]
-        ]
-        yield Tx(unix_time, objects)
+            # Parse the JSON object
+            line = line.replace("'", '"')
+            transaction: TxJSON = json.loads(line)
+
+            # Extract timestamp and objects
+            unix_time: float = transaction["timestamp"]
+            objects: List[ChainObject] = [
+                ChainObject(obj_json["address"]) for obj_json in transaction["objects"]
+            ]
+
+            # Yield a Tx object
+            yield Tx(unix_time, objects)
+        print("FILE PROCESSING ENDED")
 
 
 def main() -> None:
@@ -61,7 +72,8 @@ def main() -> None:
     anal_list: List[Type[Analysis]] = [
         ObjectsPerTransaction,
         ObjectPopularity,
-        ObjectClustering,
+        ObjectPeriodicity,
+        ChainLoad,
     ]
     res_get = ResultGenerator(Report(), len(anal_list)).generator()
 

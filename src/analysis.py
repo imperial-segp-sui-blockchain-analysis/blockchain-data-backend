@@ -72,6 +72,28 @@ class ScatterPlot(Result):
         self.data_points = data_points
 
 
+class LineChart(Result):
+    """A result object represented by a linechart
+
+    Args:
+        Result: Extend the result object
+    """
+
+    x_data: List[float]
+    y_data: List[float]
+
+    def __init__(
+        self, title: str, description: str, x_label: str, y_label: str
+    ) -> None:
+        super().__init__(title, description)
+        self.x_label: str = x_label
+        self.y_label: str = y_label
+
+    def add_data(self, x_data: List[float], y_data: List[float]) -> None:
+        self.x_data: List[float] = x_data
+        self.y_data: List[float] = y_data
+
+
 class BarChart(Result):
     """An analysis result that can be interpreted as a bar chart
 

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from typing import Generator, List, Optional
+from typing import Generator, List, Optional, Tuple
 from src.transaction_history import Tx
 import threading
 import queue
@@ -25,20 +25,68 @@ class Result(ABC):
         self.description: str = description
 
 
-class BarChart(Result):
-    """An analyses that resulted that can be interpreted as a bar chart
+class MultipleResult(Result):
+    """An analysis result that can be interpreted as a list of results
 
     Args:
         Result: Child of the result class
     """
+
+    def __init__(self, title: str, description: str, results: List[Result]) -> None:
+        super().__init__(title, description)
+        self.results = results
+
+
+class ScatterPlot(Result):
+    """An analysis result that can be interpreted as a scatter plot
+
+    Args:
+        Result: Child of the result class
+    """
+
+    data_points: List[Tuple[float, float]]
+
+    def __init__(
+        self,
+        title: str,
+        description: str,
+        x_label: str,
+        y_label: str,
+        marker: str = "x",
+    ) -> None:
+        """Contains all data needed to visualise a bar chart object
+
+        Args:
+            title (str): title of the analysis carried out
+            description (str): description of the analysis carried out
+            x_label (str): label for the x axis
+            y_label (str): label for the y axis
+            marker (str): the marker for the scatter plot
+        """
+        super().__init__(title, description)
+        self.x_label: str = x_label
+        self.y_label: str = y_label
+        self.marker: str = marker
+
+    def add_data_points(self, data_points: List[Tuple[float, float]]) -> None:
+        self.data_points = data_points
+
+
+class BarChart(Result):
+    """An analysis result that can be interpreted as a bar chart
+
+    Args:
+        Result: Child of the result class
+    """
+
+    x_data: List[str]
+    y_data: List[float]
 
     def __init__(
         self,
         title: str,
         x_label: str,
         y_label: str,
-        x_data: List[str],
-        y_data: List[float],
         description: str,
     ) -> None:
         """Contains all data needed to visualise a bar chart object
@@ -47,15 +95,15 @@ class BarChart(Result):
             title (str): title of the analysis carried out
             x_label (str): label for the x axis
             y_label (str): label for the y axis
-            x_data (List[str]): data points for the x axis
-            y_data (List[float]): data points for the y axis
             description (str): description of the analysis carried out
         """
         super().__init__(title, description)
         self.x_label: str = x_label
         self.y_label: str = y_label
-        self.x_data: List[str] = x_data
-        self.y_data: List[float] = y_data
+
+    def add_data(self, x_data: List[str], y_data: List[float]) -> None:
+        self.x_data = x_data
+        self.y_data = y_data
 
 
 class Analysis(ABC):

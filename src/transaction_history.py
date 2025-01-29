@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Iterable, List, TypedDict
 import pandas as pd
@@ -5,33 +6,19 @@ from pandas import DataFrame
 from typing import Generator
 
 
+@dataclass(frozen=True)
 class ChainObject:
     """Store general information on an object that is stored on-chain"""
 
-    def __init__(self, address: str) -> None:
-        """Creates a representation of an object on chain
+    """Creates a representation of an object on chain
 
         Args:
-            address (str): address the object is stored at on chain
-        """
-        self.address: str = address
+    address (str): address the object is stored at on chain
+    """
+    address: str
 
     def __str__(self) -> str:
         return f"Object Data//Address:{self.address}"
-
-    def __eq__(self, value: object) -> bool:
-        """Defines equality between two ChainObjects
-
-        Args:
-            value (object): comparison object
-
-        Returns:
-            bool: true iff. both ChainObjects are the same
-        """
-        # Equal iff. both addresses on-chain are the same
-        if not isinstance(value, ChainObject):
-            return False
-        return self.address == value.address
 
 
 class Tx:
@@ -54,11 +41,16 @@ class Tx:
         Returns:
             str: Formatted transaction
         """
-        return f"Transaction:\nTimestamp: {datetime.fromtimestamp(self.unix_time).strftime('(%b %d, %Y %H:%M:%S +UTC)')}\nInformation on Objects: {', '.join(str(obj) for obj in self.objects)}"
+        return "Transaction:\nTimestamp: {}\nInformation on Objects:\n{}".format(
+            datetime.fromtimestamp(self.unix_time).strftime(
+                "(%b %d, %Y %H:%M:%S +UTC)"
+            ),
+            "\n".join(str(obj) for obj in self.objects),
+        )
 
 
 class ChainObjectJSON(TypedDict):
-    """Object that storefor transaction in json_data:
+    """Object that storefor transaction in json_data:{
             #     unix_time: float = transaction["timestamp"]
             #     objects: List[ChainObject] = [
             #         ChainObject(obj_json["address"]) for obj_json in transaction["objects"]

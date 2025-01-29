@@ -9,9 +9,10 @@ class Cluster:
 
     def __init__(self) -> None:
         self.cluster: Set[ChainObject] = set()
-        self.merges: int = 0
         self.number: int = Cluster.init_number
         Cluster.init_number += 1
+        self.leader: Cluster = self
+        self.merged_with: List[Cluster] = []
 
     def add_items(self, cluster: Set[ChainObject]) -> "Cluster":
         self.cluster = cluster
@@ -19,9 +20,12 @@ class Cluster:
 
     def union(self, other: "Cluster") -> None:
         # self.cluster = self.cluster.union(other.cluster)
-        self.number = min(self.number, other.number)
-        other.number = self.number
-        self.merges += 1
+        # Find leader of self
+        # Get elems from other leader
+        self.merged_with.extend(other.leader.merged_with)
+        for cluster in other.leader.merged_with:
+            cluster.leader = self.leader
+        other.merged_with = []
 
 
 class ClusterUnioned:
@@ -94,7 +98,7 @@ class ObjectClustering(Analysis):
         # Setup hashmap
         clusters = defaultdict(list)
         for data in self.clusters.values():
-            clusters[data.number].append(data.cluster)
+            clusters[data.leader.number].append(data.cluster)
 
         # Perform unions
         cluster_unions = []

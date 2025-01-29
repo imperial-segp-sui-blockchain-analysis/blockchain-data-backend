@@ -22,10 +22,11 @@ class Cluster:
         # self.cluster = self.cluster.union(other.cluster)
         # Find leader of self
         # Get elems from other leader
-        self.merged_with.extend(other.leader.merged_with)
-        for cluster in other.leader.merged_with:
-            cluster.leader = self.leader
-        other.leader.merged_with = []
+        if self.leader != other.leader:
+            self.merged_with.extend(other.leader.merged_with)
+            for cluster in other.leader.merged_with:
+                cluster.leader = self.leader
+            other.leader.merged_with = []
 
 
 class ClusterUnioned:

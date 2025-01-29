@@ -5,18 +5,29 @@ from typing import Generator, List, Set, Tuple
 
 
 class Cluster:
+    init_number: int = 0
 
     def __init__(self) -> None:
         self.cluster: Set[ChainObject] = set()
         self.merges: int = 0
+        self.number: int = Cluster.init_number
+        Cluster.init_number += 1
 
     def add_items(self, cluster: Set[ChainObject]) -> "Cluster":
         self.cluster = cluster
         return self
 
     def union(self, other: "Cluster") -> None:
-        self.cluster = self.cluster.union(other.cluster)
+        # self.cluster = self.cluster.union(other.cluster)
+        self.number = min(self.number, other.number)
+        other.number = self.number
         self.merges += 1
+
+
+class ClusterUnioned:
+    def __init__(self, cluster: Set[ChainObject], merges: int) -> None:
+        self.cluster = cluster
+        self.merges = merges
 
 
 class ObjectClustering(Analysis):
@@ -80,7 +91,17 @@ class ObjectClustering(Analysis):
         merges_counts: defaultdict[int, float] = defaultdict(float)
         data_points: List[Tuple[float, float]] = []
 
-        for cluster in set(self.clusters.values()):
+        # Setup hashmap
+        clusters = defaultdict(list)
+        for data in self.clusters.values():
+            clusters[data.number].append(data.cluster)
+
+        # Perform unions
+        cluster_unions = []
+        for v in clusters.values():
+            cluster_unions.append(ClusterUnioned(set.union(*v), len(v)))
+
+        for cluster in cluster_unions:
             cluster_counts[len(cluster.cluster)] += 1
             merges_counts[cluster.merges] += 1
             data_points.append((len(cluster.cluster), cluster.merges))

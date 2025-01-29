@@ -1,22 +1,27 @@
-import typing
+from typing import List, Optional
 import strawberry
 
-def get_books():
-    return [
-        Book(
-            title="The Great Gatsby",
-            author="F. Scott Fitzgerald",
-        ),
-    ]
 
 @strawberry.type
-class Book:
-    title: str
-    author: str
+class Pair:
+    x: int
+    y: int
+
+
+@strawberry.type
+class PairData:
+    points: List[Pair]
+    label: Optional[str]
+    color: Optional[str]
+
+
+def get_pair_data() -> PairData:
+    return PairData(points=[Pair(x=1, y=2), Pair(x=3, y=4)], label="First", color="red")
 
 
 @strawberry.type
 class Query:
-    books: typing.List[Book] = strawberry.field(resolver=get_books)
+    data: PairData = strawberry.field(resolver=get_pair_data)
+
 
 schema = strawberry.Schema(query=Query)

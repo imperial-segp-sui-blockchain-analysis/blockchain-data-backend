@@ -25,7 +25,7 @@ class Cluster:
         self.merged_with.extend(other.leader.merged_with)
         for cluster in other.leader.merged_with:
             cluster.leader = self.leader
-        other.merged_with = []
+        other.leader.merged_with = []
 
 
 class ClusterUnioned:

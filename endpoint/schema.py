@@ -16,6 +16,7 @@ class PairData:
 
 
 def get_pair_data() -> PairData:
+    # Run pipeline to output Analysis data
     return PairData(points=[Pair(x=1, y=2), Pair(x=3, y=4)], label="First", color="red")
 
 

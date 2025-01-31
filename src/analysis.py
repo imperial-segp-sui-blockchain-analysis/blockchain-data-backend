@@ -1,9 +1,13 @@
 from abc import ABC, abstractmethod
 
-from typing import Generator, List, Optional, Tuple
-from src.transaction_history import Tx
+from collections import defaultdict
+from typing import Generator, Iterable, List, Optional, Set, Tuple
+
+import pygraphviz  # type: ignore
+from src.transaction_history import ChainObject, Tx
 import threading
 import queue
+from pyvis.network import Network  # type: ignore
 
 
 class Result(ABC):
@@ -104,6 +108,69 @@ class BarChart(Result):
     def add_data(self, x_data: List[str], y_data: List[float]) -> None:
         self.x_data = x_data
         self.y_data = y_data
+
+
+class NodeGraph(Result):
+
+    @staticmethod
+    def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
+        return sum(map(lambda x: hash(x.address), cs))
+
+    def __init__(
+        self,
+        title: str,
+        description: str,
+        clusters: defaultdict[int, List[Set[ChainObject]]],
+    ) -> None:
+        super().__init__(title, description)
+        net = Network(notebook=False)
+        print("[DEBUG] adding to pygraphviz")
+        G = pygraphviz.AGraph(strict=False, directed=False)
+
+        for elements in clusters.values():
+            # small_or_large = sum(map(len, elements))
+            # if small_or_large > 1000 or small_or_large < 5:
+            #     continue
+            # u = set().union(*elements)
+            # v = set().intersection(*elements)
+
+            # Filter for sparse graphs
+            # if len(v) / len(u) > 0.4:
+            #     continue
+            mi = min(map(len, elements))
+            ma = max(map(len, elements))
+            if len(elements) == 1 or mi / ma >= 0.1:
+                continue
+
+            names = {}
+            for elems in elements:
+                name = self.hashChainObjectList(elems)
+                G.add_node(name, label="")
+                names[name] = elems
+
+            for n1, s1 in names.items():
+                for n2, s2 in names.items():
+                    if n1 != n2 and not s1.isdisjoint(s2):
+                        G.add_edge(n1, n2)
+            # for edge in itertools.combinations(names, 2):
+            #     G.add_edge(edge[0], edge[1])
+
+        # Compute layout using Graphviz (Options: "dot", "neato", "twopi", "fdp", "sfdp", "circo")
+        print("[DEBUG] changing layout style")
+        G.layout(prog="neato")
+        print("[DEBUG] adding to pyvis")
+        G.draw("graph.png")  # Save as PNG
+        # Apply Graphviz positions to Pyvis
+        for node in G.nodes():
+            pos = node.attr["pos"]
+            if pos:
+                x, y = map(float, pos.split(","))
+                net.add_node(node.name, x=x, y=-y, label="", size=5)
+
+        for edge in G.edges():
+            net.add_edge(edge[0], edge[1])
+
+        self.graph = net
 
 
 class Analysis(ABC):

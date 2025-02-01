@@ -1,4 +1,4 @@
-from src.obejct_clustering import ObjectClustering
+from src.object_clustering import ObjectClustering
 from src.result_generator import dummmy_res_generator
 from src.transaction_history import ChainObject, TxHistory, Tx
 from src.analysis import BarChart, MultipleResult, Result, ScatterPlot

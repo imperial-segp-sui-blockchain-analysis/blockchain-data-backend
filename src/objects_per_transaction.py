@@ -28,7 +28,9 @@ class ObjectsPerTransaction(Analysis):
             "The following plot describes the number of objects associated with transactions in the timeframe."
         )
 
-        res: BarChart = BarChart(title, x_label, y_label, description)
+        res: BarChart = BarChart(
+            self.__class__.__name__, title, x_label, y_label, description
+        )
         x_data, y_data = map(list, zip(*self.d.items()))
         res.add_data(x_data, y_data)
 

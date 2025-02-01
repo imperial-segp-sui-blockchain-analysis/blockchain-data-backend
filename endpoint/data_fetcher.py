@@ -7,7 +7,7 @@ from src.transaction_history import Tx
 
 from main import get_offline_input_stream
 
-from primitives import PairFloatData, PairStrData, PairData
+from primitives import PairFloatData, PairStrData, PairData, FloatPoint, StrPoint
 
 
 class CollectResultConsumer(ResultConsumer):
@@ -61,14 +61,25 @@ class OfflineAnalysisCollector:
     def __map__(self, res: Dict[str, Result]) -> Dict[str, PairData]:
         res_new: Dict[str, PairData] = {}
         for key, value in res.items():
+            # BarChart represents [(str, float)] data
             if isinstance(value, BarChart):
+                points_tuple = list(zip(value.x_data, value.y_data))
+                # Convert points into correct data type
+                points_str: List[StrPoint] = [
+                    StrPoint(id=str(x), value=y) for x, y in points_tuple
+                ]
                 res_new[key] = PairStrData(
-                    points=list(zip(value.x_data, value.y_data)),
+                    points=points_str,
                     label=value.description,
                 )
+
+            # ScatterPlot represents [(float, float)] data
             elif isinstance(value, ScatterPlot):
+                points_float: List[FloatPoint] = [
+                    FloatPoint(x=x, y=y) for x, y in value.data_points
+                ]
                 res_new[key] = PairFloatData(
-                    points=value.data_points, label=value.description
+                    points=points_float, label=value.description
                 )
             else:
                 raise ValueError("Unknown result type")

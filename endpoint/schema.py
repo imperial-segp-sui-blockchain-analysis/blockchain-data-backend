@@ -24,11 +24,11 @@ class AnalysisResolver:
 
     @strawberry.field
     def object_per_transaction(self) -> PairData:
-        return self.fetch_data()["ObjectsPerTransaction"]
+        return self.fetch_data()[ObjectsPerTransaction.__name__]
 
     @strawberry.field
     def object_popularity(self) -> PairData:
-        return self.fetch_data()["ObjectPopularity"]
+        return self.fetch_data()[ObjectPopularity.__name__]
 
 
 @strawberry.type

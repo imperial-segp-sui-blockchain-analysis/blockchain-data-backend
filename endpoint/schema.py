@@ -2,6 +2,7 @@ import strawberry
 from strawberry.types.nodes import InlineFragment
 
 from typing import Optional, Dict, Set, List
+import datetime
 from data_fetcher import OnlineEndpoint
 
 from src.objects_per_transaction import ObjectsPerTransaction
@@ -13,23 +14,27 @@ from primitives import PairData
 
 @strawberry.type
 class AnalysisResolver:
-    def __init__(self, start: int, end: int, field_list: Set[str]):
-        self.start = start
-        self.end = end
+    def __init__(
+        self, start: datetime.datetime, end: datetime.datetime, field_list: Set[str]
+    ):
+        self.start = int(start.timestamp() * 1000)
+        self.end = int(end.timestamp() * 1000)
         self._data: Optional[Dict[str, List[PairData]]] = None
 
-        self.__analysis__ = {
-            "objectPerTransaction": ObjectsPerTransaction,
-            "objectPopularity": ObjectPopularity,
-            "objectClustering": ObjectClustering,
-        }
-
-        self.field_list = [self.__analysis__[field] for field in field_list]
+        self.field_list = field_list
 
     def fetch_data(self) -> Dict[str, List[PairData]]:
         if self._data is None:
             # Cache data across multiple fields
-            self._data = OnlineEndpoint(self.field_list, self.start, self.end).run()
+            analysis = {
+                "objectPerTransaction": ObjectsPerTransaction,
+                "objectPopularity": ObjectPopularity,
+                "objectClustering": ObjectClustering,
+            }
+
+            field_list = [analysis[field] for field in self.field_list]
+
+            self._data = OnlineEndpoint(field_list, self.start, self.end).run()
         return self._data
 
     @strawberry.field
@@ -49,7 +54,10 @@ class AnalysisResolver:
 class Query:
     @strawberry.field
     def data(
-        self, start: int, end: int, info: strawberry.Info[str, str]
+        self,
+        start: datetime.datetime,
+        end: datetime.datetime,
+        info: strawberry.Info[str, str],
     ) -> AnalysisResolver:
         analysis_names: Set[str] = set()
 

@@ -1,18 +1,11 @@
 import strawberry
-from typing import List, Optional, Dict
+from typing import Optional, Dict
+from data_fetcher import OfflineAnalysisCollector
 
+from src.objects_per_transaction import ObjectsPerTransaction
+from src.object_popularity import ObjectPopularity
 
-@strawberry.type
-class Pair:
-    x: int
-    y: int
-
-
-@strawberry.type
-class PairData:
-    points: List[Pair]
-    label: Optional[str]
-    color: Optional[str]
+from primitives import PairData
 
 
 @strawberry.type
@@ -24,29 +17,18 @@ class AnalysisResolver:
 
     def fetch_data(self) -> Dict[str, PairData]:
         if self._data is None:
-            import time
-
-            print("Fetching data!")
-            time.sleep(1)
-            self._data = {
-                "object_per_transaction": PairData(
-                    points=[Pair(x=1, y=2), Pair(x=3, y=4)], label="First", color="red"
-                ),
-                "object_popularity": PairData(
-                    points=[Pair(x=4, y=5), Pair(x=7, y=8)],
-                    label="Second",
-                    color="blue",
-                ),
-            }
+            self._data = OfflineAnalysisCollector(
+                [ObjectsPerTransaction, ObjectPopularity]
+            ).run()
         return self._data
 
     @strawberry.field
     def object_per_transaction(self) -> PairData:
-        return self.fetch_data()["object_per_transaction"]
+        return self.fetch_data()["ObjectsPerTransaction"]
 
     @strawberry.field
     def object_popularity(self) -> PairData:
-        return self.fetch_data()["object_popularity"]
+        return self.fetch_data()["ObjectPopularity"]
 
 
 @strawberry.type

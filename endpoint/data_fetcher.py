@@ -1,9 +1,13 @@
 from typing import Generator, List, Type, Dict
-from src.analysis import Analysis, Result
+from src.analysis import Analysis, Result, BarChart, ScatterPlot
 from src.pipeline import Pipeline
 from src.result_consumer import ResultConsumer
 from src.result_generator import ResultGenerator
 from src.transaction_history import Tx
+
+from main import get_offline_input_stream
+
+from primitives import PairFloatData, PairStrData, PairData
 
 
 class CollectResultConsumer(ResultConsumer):
@@ -16,7 +20,7 @@ class CollectResultConsumer(ResultConsumer):
 
     # Collect stream
     def consume(self, res: Result) -> None:
-        self.res_list[res.title] = res
+        self.res_list[res.id] = res
 
 
 class AnalysisCollector:
@@ -42,6 +46,36 @@ class AnalysisCollector:
         return consumer.res_list
 
 
+class OfflineAnalysisCollector:
+    def __init__(self, anal_list: List[Type[Analysis]]):
+        self.anal_list = anal_list
+
+    def run(self) -> Dict[str, PairData]:
+        # Ingest data using offline .json file
+        input_stream: Generator[Tx, None, None] = get_offline_input_stream()
+
+        resolver = AnalysisCollector(input_stream, self.anal_list)
+        return self.__map__(resolver.run())
+
+    # Convert internal Result format into Strawberry data format
+    def __map__(self, res: Dict[str, Result]) -> Dict[str, PairData]:
+        res_new: Dict[str, PairData] = {}
+        for key, value in res.items():
+            if isinstance(value, BarChart):
+                res_new[key] = PairStrData(
+                    points=list(zip(value.x_data, value.y_data)),
+                    label=value.description,
+                )
+            elif isinstance(value, ScatterPlot):
+                res_new[key] = PairFloatData(
+                    points=value.data_points, label=value.description
+                )
+            else:
+                raise ValueError("Unknown result type")
+
+        return res_new
+
+
 if __name__ == "__main__":
     from main import get_offline_input_stream
 
@@ -49,8 +83,9 @@ if __name__ == "__main__":
 
     # Setup analysis list
     from src.objects_per_transaction import ObjectsPerTransaction
+    from src.object_popularity import ObjectPopularity
 
-    anal_list: List[Type[Analysis]] = [ObjectsPerTransaction]
+    anal_list: List[Type[Analysis]] = [ObjectsPerTransaction, ObjectPopularity]
 
     resolver = AnalysisCollector(input_stream, anal_list)
     print(resolver.run())

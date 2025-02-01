@@ -13,7 +13,7 @@ class Result(ABC):
         ABC: An abstract base class
     """
 
-    def __init__(self, title: str, description: str) -> None:
+    def __init__(self, identifier: str, title: str, description: str) -> None:
         """Creates a result object with a title and description
 
         Args:
@@ -21,6 +21,7 @@ class Result(ABC):
             description (str): A description of the analysis carried out
         """
         # super().__init__()
+        self.id: str = identifier
         self.title: str = title
         self.description: str = description
 
@@ -32,8 +33,10 @@ class MultipleResult(Result):
         Result: Child of the result class
     """
 
-    def __init__(self, title: str, description: str, results: List[Result]) -> None:
-        super().__init__(title, description)
+    def __init__(
+        self, identifier: str, title: str, description: str, results: List[Result]
+    ) -> None:
+        super().__init__(identifier, title, description)
         self.results = results
 
 
@@ -48,6 +51,7 @@ class ScatterPlot(Result):
 
     def __init__(
         self,
+        identifier: str,
         title: str,
         description: str,
         x_label: str,
@@ -63,7 +67,7 @@ class ScatterPlot(Result):
             y_label (str): label for the y axis
             marker (str): the marker for the scatter plot
         """
-        super().__init__(title, description)
+        super().__init__(identifier, title, description)
         self.x_label: str = x_label
         self.y_label: str = y_label
         self.marker: str = marker
@@ -84,6 +88,7 @@ class BarChart(Result):
 
     def __init__(
         self,
+        identifier: str,
         title: str,
         x_label: str,
         y_label: str,
@@ -97,7 +102,7 @@ class BarChart(Result):
             y_label (str): label for the y axis
             description (str): description of the analysis carried out
         """
-        super().__init__(title, description)
+        super().__init__(identifier, title, description)
         self.x_label: str = x_label
         self.y_label: str = y_label
 

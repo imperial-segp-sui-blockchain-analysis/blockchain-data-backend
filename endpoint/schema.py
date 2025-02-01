@@ -2,7 +2,7 @@ import strawberry
 from strawberry.types.nodes import InlineFragment
 
 from typing import Optional, Dict, Set, List
-from data_fetcher import OfflineEndpoint
+from data_fetcher import OnlineEndpoint
 
 from src.objects_per_transaction import ObjectsPerTransaction
 from src.object_popularity import ObjectPopularity
@@ -29,7 +29,7 @@ class AnalysisResolver:
     def fetch_data(self) -> Dict[str, List[PairData]]:
         if self._data is None:
             # Cache data across multiple fields
-            self._data = OfflineEndpoint(self.field_list).run()
+            self._data = OnlineEndpoint(self.field_list, self.start, self.end).run()
         return self._data
 
     @strawberry.field

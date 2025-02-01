@@ -31,7 +31,13 @@ class Ingestor:
                         }
                         deletedObjects {
                             address
-                        }   
+                        }
+                        newObjects {
+                            address
+                        }
+                        wrappedObjects {
+                            address
+                        }
                     }
                     }
                     

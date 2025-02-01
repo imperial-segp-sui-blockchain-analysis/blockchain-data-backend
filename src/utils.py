@@ -13,8 +13,26 @@ def get_online_input_stream(start: int, end: int) -> Generator[Tx, None, None]:
     for transaction in json_data:
         unix_time: float = transaction["timestamp"]
         # print(round(((unix_time - start) / (end - start)) * 100))
+
+        # Unpack and concatenate the objects
+        # TODO: Separate wrapped, unwrapped, created, ... objects
+
+        unwrapped_objects = transaction["objects"]["unwrappedObjects"]
+        mutated_objects = transaction["objects"]["mutatedObjects"]
+        deleted_objects = transaction["objects"]["deletedObjects"]
+        new_objects = transaction["objects"]["newObjects"]
+        wrapped_objects = transaction["objects"]["wrappedObjects"]
+
+        all_objects = (
+            unwrapped_objects
+            + mutated_objects
+            + deleted_objects
+            + new_objects
+            + wrapped_objects
+        )
+
         objects: List[ChainObject] = [
-            ChainObject(obj_json["address"]) for obj_json in transaction["objects"]
+            ChainObject(obj_json["address"]) for obj_json in all_objects
         ]
         yield Tx(unix_time, objects)
 

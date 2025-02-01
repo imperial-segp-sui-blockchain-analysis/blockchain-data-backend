@@ -40,6 +40,14 @@ public:
 
         return oss.str();
     }
+
+    time_t getTimestamp() const {
+        return unix_time;
+    }
+
+    std::vector<ChainObject> getObjects() const {
+        return objects;
+    }
 };
 
 #endif // TRANSACTION_HISTORY_H

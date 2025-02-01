@@ -9,3 +9,4 @@ blockchain-analysis-backend/*
 setup.cfg
 cpp_extensions/build/*
 .DS_Store
+*.so

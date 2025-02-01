@@ -2,6 +2,10 @@
 #define ANALYSIS_H
 
 #include <string>
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+
+namespace py = pybind11;
 
 class Tx;
 
@@ -10,7 +14,7 @@ public:
     // Virtual destructor to ensure proper cleanup
     virtual ~Analysis() = default;
     
-    virtual std::string gen_res() = 0; // generate the result when called
+    virtual py::dict gen_res() = 0; // generate the result when called
     virtual void process(const Tx& tx) = 0; // process a transaction
 };
 

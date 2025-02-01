@@ -2,7 +2,7 @@
 #include <pybind11/stl.h>  // Required for std::vector conversion
 #include "transaction_history.h"  // Assuming Tx is defined here
 #include "analysis.h"
-#include "test_analysis.h"
+#include "object_popularity.h"
 
 namespace py = pybind11;
 
@@ -28,15 +28,15 @@ Tx python_tx_to_cpp_tx(const py::object& py_tx) {
 
 // Pybind11 module definition
 PYBIND11_MODULE(analysis_cpp, m) {
-    // // Bind ChainObject class to Python
-    // py::class_<ChainObject>(m, "ChainObject")
-    //     .def(py::init<std::string>())  // Constructor
-    //     .def("get_address", [](const ChainObject& obj) { return obj.address; });
+    // Bind ChainObject class to Python
+    py::class_<ChainObject>(m, "ChainObject")
+        .def(py::init<std::string>())  // Constructor
+        .def("get_address", [](const ChainObject& obj) { return obj.address; });
 
-    // // Bind Tx class to Python
-    // py::class_<Tx>(m, "Tx")
-    //     .def(py::init<std::time_t, std::vector<ChainObject>>())  // Match constructor
-    //     .def("to_string", &Tx::to_string);
+    // Bind Tx class to Python
+    py::class_<Tx>(m, "Tx")
+        .def(py::init<std::time_t, std::vector<ChainObject>>())  // Match constructor
+        .def("to_string", &Tx::to_string);
 
     // Bind Analysis class to python
     py::class_<Analysis, std::shared_ptr<Analysis>>(m, "Analysis")
@@ -44,10 +44,10 @@ PYBIND11_MODULE(analysis_cpp, m) {
         .def("gen_res", &Analysis::gen_res);
     
     // block below must be repeated for every analysis created in cpp, replace TestAnalysis with the class name
-    py::class_<TestAnalysis, Analysis, std::shared_ptr<TestAnalysis>>(m, "TestAnalysis")
+    py::class_<ObjectPopularity, Analysis, std::shared_ptr<ObjectPopularity>>(m, "ObjectPopularity")
         .def(py::init<>())  // Default constructor
-        .def("process", [](TestAnalysis &self, const py::object &py_tx) {
+        .def("process", [](ObjectPopularity &self, const py::object &py_tx) {
             self.process(python_tx_to_cpp_tx(py_tx));  // Convert and call process()
         })
-        .def("gen_res", &TestAnalysis::gen_res);
+        .def("gen_res", &ObjectPopularity::gen_res);
 }

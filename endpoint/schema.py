@@ -1,5 +1,7 @@
 import strawberry
-from typing import Optional, Dict
+from strawberry.types.nodes import InlineFragment
+
+from typing import Optional, Dict, Set
 from data_fetcher import OfflineAnalysisCollector
 
 from src.objects_per_transaction import ObjectsPerTransaction
@@ -10,16 +12,22 @@ from primitives import PairData
 
 @strawberry.type
 class AnalysisResolver:
-    def __init__(self, start: int, end: int):
+    def __init__(self, start: int, end: int, field_list: Set[str]):
         self.start = start
         self.end = end
         self._data: Optional[Dict[str, PairData]] = None
 
+        self.__analysis__ = {
+            "objectPerTransaction": ObjectsPerTransaction,
+            "objectPopularity": ObjectPopularity,
+        }
+
+        self.field_list = [self.__analysis__[field] for field in field_list]
+
     def fetch_data(self) -> Dict[str, PairData]:
         if self._data is None:
-            self._data = OfflineAnalysisCollector(
-                [ObjectsPerTransaction, ObjectPopularity]
-            ).run()
+            # Cache data across multiple fields
+            self._data = OfflineAnalysisCollector(self.field_list).run()
         return self._data
 
     @strawberry.field
@@ -34,8 +42,20 @@ class AnalysisResolver:
 @strawberry.type
 class Query:
     @strawberry.field
-    def data(self, start: int, end: int) -> AnalysisResolver:
-        return AnalysisResolver(start, end)
+    def data(
+        self, start: int, end: int, info: strawberry.Info[str, str]
+    ) -> AnalysisResolver:
+        analysis_names: Set[str] = set()
+
+        for field in info.selected_fields:
+            for selection in field.selections:
+                # Check whether we have an InlineFragment
+                if isinstance(selection, InlineFragment):
+                    raise ValueError("Inline fragments are not supported data field")
+                else:
+                    analysis_names.add(selection.name)
+
+        return AnalysisResolver(start, end, analysis_names)
 
 
 schema = strawberry.Schema(query=Query)

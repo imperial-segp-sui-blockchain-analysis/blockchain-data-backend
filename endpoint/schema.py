@@ -1,11 +1,12 @@
 import strawberry
 from strawberry.types.nodes import InlineFragment
 
-from typing import Optional, Dict, Set
+from typing import Optional, Dict, Set, List
 from data_fetcher import OfflineAnalysisCollector
 
 from src.objects_per_transaction import ObjectsPerTransaction
 from src.object_popularity import ObjectPopularity
+from src.object_clustering import ObjectClustering
 
 from primitives import PairData
 
@@ -15,28 +16,33 @@ class AnalysisResolver:
     def __init__(self, start: int, end: int, field_list: Set[str]):
         self.start = start
         self.end = end
-        self._data: Optional[Dict[str, PairData]] = None
+        self._data: Optional[Dict[str, List[PairData]]] = None
 
         self.__analysis__ = {
             "objectPerTransaction": ObjectsPerTransaction,
             "objectPopularity": ObjectPopularity,
+            "objectClustering": ObjectClustering,
         }
 
         self.field_list = [self.__analysis__[field] for field in field_list]
 
-    def fetch_data(self) -> Dict[str, PairData]:
+    def fetch_data(self) -> Dict[str, List[PairData]]:
         if self._data is None:
             # Cache data across multiple fields
             self._data = OfflineAnalysisCollector(self.field_list).run()
         return self._data
 
     @strawberry.field
-    def object_per_transaction(self) -> PairData:
+    def object_per_transaction(self) -> List[PairData]:
         return self.fetch_data()[ObjectsPerTransaction.__name__]
 
     @strawberry.field
-    def object_popularity(self) -> PairData:
+    def object_popularity(self) -> List[PairData]:
         return self.fetch_data()[ObjectPopularity.__name__]
+
+    @strawberry.field
+    def object_clustering(self) -> List[PairData]:
+        return self.fetch_data()[ObjectClustering.__name__]
 
 
 @strawberry.type

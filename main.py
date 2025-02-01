@@ -2,7 +2,7 @@ import argparse
 import json
 from typing import Generator, List, Type
 from src.ingest import IngestorPool
-from src.obejct_clustering import ObjectClustering
+from src.object_clustering import ObjectClustering
 from src.object_popularity import ObjectPopularity
 from src.pipeline import Pipeline
 from src.report_builder import Report

@@ -1,5 +1,5 @@
 from typing import Generator, List, Type, Dict
-from src.analysis import Analysis, Result, BarChart, ScatterPlot
+from src.analysis import Analysis, Result, BarChart, ScatterPlot, MultipleResult
 from src.pipeline import Pipeline
 from src.result_consumer import ResultConsumer
 from src.result_generator import ResultGenerator
@@ -50,7 +50,7 @@ class OfflineAnalysisCollector:
     def __init__(self, anal_list: List[Type[Analysis]]):
         self.anal_list = anal_list
 
-    def run(self) -> Dict[str, PairData]:
+    def run(self) -> Dict[str, List[PairData]]:
         # Ingest data using offline .json file
         input_stream: Generator[Tx, None, None] = get_offline_input_stream()
 
@@ -58,33 +58,44 @@ class OfflineAnalysisCollector:
         return self.__map__(resolver.run())
 
     # Convert internal Result format into Strawberry data format
-    def __map__(self, res: Dict[str, Result]) -> Dict[str, PairData]:
-        res_new: Dict[str, PairData] = {}
+    def __map__(self, res: Dict[str, Result]) -> Dict[str, List[PairData]]:
+        res_new: Dict[str, List[PairData]] = {}
         for key, value in res.items():
             # BarChart represents [(str, float)] data
-            if isinstance(value, BarChart):
-                points_tuple = list(zip(value.x_data, value.y_data))
-                # Convert points into correct data type
-                points_str: List[StrPoint] = [
-                    StrPoint(id=str(x), value=y) for x, y in points_tuple
-                ]
-                res_new[key] = PairStrData(
+            res_new[key] = self.__maptype__(value)
+
+        return res_new
+
+    def __maptype__(self, value: Result) -> List[PairData]:
+        if isinstance(value, BarChart):
+            points_tuple = list(zip(value.x_data, value.y_data))
+            # Convert points into correct data type
+            points_str: List[StrPoint] = [
+                StrPoint(id=str(x), value=y) for x, y in points_tuple
+            ]
+            return [
+                PairStrData(
                     points=points_str,
                     label=value.description,
                 )
+            ]
 
-            # ScatterPlot represents [(float, float)] data
-            elif isinstance(value, ScatterPlot):
-                points_float: List[FloatPoint] = [
-                    FloatPoint(x=x, y=y) for x, y in value.data_points
-                ]
-                res_new[key] = PairFloatData(
-                    points=points_float, label=value.description
-                )
-            else:
-                raise ValueError("Unknown result type")
+        # ScatterPlot represents [(float, float)] data
+        elif isinstance(value, ScatterPlot):
+            points_float: List[FloatPoint] = [
+                FloatPoint(x=x, y=y) for x, y in value.data_points
+            ]
+            return [PairFloatData(points=points_float, label=value.description)]
+        elif isinstance(value, MultipleResult):
+            # Loop through each result and map them
+            aggregate: List[PairData] = []
+            for res in value.results:
+                aggregate.extend(self.__maptype__(res))
 
-        return res_new
+            return aggregate
+
+        else:
+            raise ValueError("Unknown result type")
 
 
 if __name__ == "__main__":

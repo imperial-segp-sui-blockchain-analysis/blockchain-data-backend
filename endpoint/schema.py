@@ -2,7 +2,8 @@ import strawberry
 from strawberry.types.nodes import InlineFragment
 
 from typing import Optional, Dict, Set, List
-from data_fetcher import OfflineAnalysisCollector
+import datetime
+from data_fetcher import OnlineEndpoint
 
 from src.objects_per_transaction import ObjectsPerTransaction
 from src.object_popularity import ObjectPopularity
@@ -13,23 +14,31 @@ from primitives import PairData
 
 @strawberry.type
 class AnalysisResolver:
-    def __init__(self, start: int, end: int, field_list: Set[str]):
-        self.start = start
-        self.end = end
+    def __init__(
+        self, start: datetime.datetime, end: datetime.datetime, field_list: Set[str]
+    ):
+        self.start = int(start.timestamp() * 1000)
+        self.end = int(end.timestamp() * 1000)
         self._data: Optional[Dict[str, List[PairData]]] = None
 
-        self.__analysis__ = {
-            "objectPerTransaction": ObjectsPerTransaction,
-            "objectPopularity": ObjectPopularity,
-            "objectClustering": ObjectClustering,
-        }
-
-        self.field_list = [self.__analysis__[field] for field in field_list]
+        self.field_list = field_list
 
     def fetch_data(self) -> Dict[str, List[PairData]]:
         if self._data is None:
             # Cache data across multiple fields
-            self._data = OfflineAnalysisCollector(self.field_list).run()
+            analysis = {
+                "objectPerTransaction": ObjectsPerTransaction,
+                "objectPopularity": ObjectPopularity,
+                "objectClustering": ObjectClustering,
+            }
+
+            print(self.field_list)
+
+            field_list = [
+                analysis[field] for field in self.field_list if field in analysis.keys()
+            ]
+
+            self._data = OnlineEndpoint(field_list, self.start, self.end).run()
         return self._data
 
     @strawberry.field
@@ -49,9 +58,16 @@ class AnalysisResolver:
 class Query:
     @strawberry.field
     def data(
-        self, start: int, end: int, info: strawberry.Info[str, str]
+        self,
+        start: str,
+        end: str,
+        info: strawberry.Info[str, str],
     ) -> AnalysisResolver:
         analysis_names: Set[str] = set()
+
+        # Convert strings into datetime
+        start_date: datetime.datetime = datetime.datetime.fromisoformat(start)
+        end_date: datetime.datetime = datetime.datetime.fromisoformat(end)
 
         for field in info.selected_fields:
             for selection in field.selections:
@@ -61,7 +77,7 @@ class Query:
                 else:
                     analysis_names.add(selection.name)
 
-        return AnalysisResolver(start, end, analysis_names)
+        return AnalysisResolver(start_date, end_date, analysis_names)
 
 
 schema = strawberry.Schema(query=Query)

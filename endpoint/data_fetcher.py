@@ -1,72 +1,61 @@
 from typing import Generator, List, Type, Dict
-from src.analysis import Analysis, Result, BarChart, ScatterPlot, MultipleResult
-from src.pipeline import Pipeline
-from src.result_consumer import ResultConsumer
-from src.result_generator import ResultGenerator
-from src.transaction_history import Tx
 
-from main import get_offline_input_stream
+from src.analysis import Analysis, Result, BarChart, ScatterPlot, MultipleResult
+from src.transaction_history import Tx
+from src.utils import get_offline_input_stream, get_online_input_stream
 
 from primitives import PairFloatData, PairStrData, PairData, FloatPoint, StrPoint
 
+from collector import AnalysisCollector
 
-class CollectResultConsumer(ResultConsumer):
-    def __init__(self) -> None:
-        self.res_list: Dict[str, Result] = {}
-        self.finished: bool = False
-
-    def save(self) -> None:
-        self.finished = True
-
-    # Collect stream
-    def consume(self, res: Result) -> None:
-        self.res_list[res.id] = res
+from abc import ABC, abstractmethod
 
 
-class AnalysisCollector:
-    def __init__(
-        self, input_stream: Generator[Tx, None, None], anal_list: List[Type[Analysis]]
-    ):
-        self.input_stream = input_stream
+class Endpoint(ABC):
+    """Fetches the information from the data source
+
+    Args:
+        ABC: An abstract base class
+    """
+
+    def __init__(self, anal_list: List[Type[Analysis]]) -> None:
         self.anal_list = anal_list
 
-    def run(self) -> Dict[str, Result]:
-        # Setup pipeline data
-        consumer = CollectResultConsumer()
-        res_get = ResultGenerator(consumer, len(self.anal_list)).generator()
-
-        pipeline = Pipeline(self.anal_list, self.input_stream, res_get)
-        pipeline.run()
-
-        # Busy wait for job to finish
-        while not consumer.finished:
-            pass
-
-        # Job done!
-        return consumer.res_list
-
-
-class OfflineAnalysisCollector:
-    def __init__(self, anal_list: List[Type[Analysis]]):
-        self.anal_list = anal_list
-
+    @abstractmethod
     def run(self) -> Dict[str, List[PairData]]:
-        # Ingest data using offline .json file
-        input_stream: Generator[Tx, None, None] = get_offline_input_stream()
+        """Fetches the data from the data source
 
-        resolver = AnalysisCollector(input_stream, self.anal_list)
-        return self.__map__(resolver.run())
+        Returns:
+            Dict[str, List[PairData]]: A dictionary of the data fetched
+        """
+        pass
 
     # Convert internal Result format into Strawberry data format
     def __map__(self, res: Dict[str, Result]) -> Dict[str, List[PairData]]:
+        """Maps a dictionary of Results into PairData
+
+        Args:
+            res (Dict[str, Result]): A dictionary of results
+
+        Returns:
+            Dict[str, List[PairData]]: A dictionary of PairData
+        """
         res_new: Dict[str, List[PairData]] = {}
         for key, value in res.items():
-            # BarChart represents [(str, float)] data
             res_new[key] = self.__maptype__(value)
 
         return res_new
 
     def __maptype__(self, value: Result) -> List[PairData]:
+        """Maps individual Result objects into PairData
+
+        Args:
+            value (Result): A Result object
+
+        Returns:
+            List[PairData]: A list of PairData objects
+        """
+        # BarChart represents [(str, float)] data
         if isinstance(value, BarChart):
             points_tuple = list(zip(value.x_data, value.y_data))
             # Convert points into correct data type
@@ -98,16 +87,28 @@ class OfflineAnalysisCollector:
             raise ValueError("Unknown result type")
 
 
-if __name__ == "__main__":
-    from main import get_offline_input_stream
+class OfflineEndpoint(Endpoint):
+    def __init__(self, anal_list: List[Type[Analysis]]):
+        super().__init__(anal_list)
 
-    input_stream: Generator[Tx, None, None] = get_offline_input_stream()
+    def run(self) -> Dict[str, List[PairData]]:
+        # Ingest data using offline .json file
+        input_stream: Generator[Tx, None, None] = get_offline_input_stream()
 
-    # Setup analysis list
-    from src.objects_per_transaction import ObjectsPerTransaction
-    from src.object_popularity import ObjectPopularity
+        resolver = AnalysisCollector(input_stream, self.anal_list)
+        return self.__map__(resolver.run())
 
-    anal_list: List[Type[Analysis]] = [ObjectsPerTransaction, ObjectPopularity]
 
-    resolver = AnalysisCollector(input_stream, anal_list)
-    print(resolver.run())
+class OnlineEndpoint(Endpoint):
+    def __init__(self, anal_list: List[Type[Analysis]], start: int, end: int):
+        super().__init__(anal_list)
+        self.start = start
+        self.end = end
+
+    def run(self) -> Dict[str, List[PairData]]:
+        input_stream: Generator[Tx, None, None] = get_online_input_stream(
+            self.start, self.end
+        )
+
+        resolver = AnalysisCollector(input_stream, self.anal_list)
+        return self.__map__(resolver.run())

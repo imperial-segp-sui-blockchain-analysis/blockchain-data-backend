@@ -1,7 +1,9 @@
 anyio==4.8.0
+asgiref==3.8.1
 attrs==24.3.0
 backoff==2.2.1
 black==24.10.0
+blinker==1.9.0
 chardet==5.2.0
 click==8.1.8
 contourpy==1.3.1
@@ -16,9 +18,12 @@ graphql-relay==3.2.0
 h11==0.14.0
 idna==3.10
 iniconfig==2.0.0
+itsdangerous==2.2.0
+Jinja2==3.1.5
 kiwisolver==1.4.8
 libcst==1.6.0
 markdown-it-py==3.0.0
+MarkupSafe==3.0.2
 matplotlib==3.10.0
 mccabe==0.7.0
 mdurl==0.1.2
@@ -35,6 +40,7 @@ pathspec==0.12.1
 pillow==11.1.0
 platformdirs==4.3.6
 pluggy==1.5.0
+promise==2.3
 propcache==0.2.1
 pycodestyle==2.12.1
 pyflakes==3.2.0
@@ -55,8 +61,10 @@ shellingham==1.5.4
 six==1.17.0
 snakeviz==2.2.2
 sniffio==1.3.1
+sqlparse==0.5.3
 starlette==0.45.3
 strawberry-graphql==0.258.0
+text-unidecode==1.3
 tornado==6.4.2
 typer==0.15.1
 types-pytz==2024.2.0.20241221
@@ -64,4 +72,5 @@ typing_extensions==4.12.2
 tzdata==2024.2
 uvicorn==0.34.0
 websockets==14.2
+Werkzeug==3.1.3
 yarl==1.18.3

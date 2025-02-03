@@ -25,6 +25,9 @@ class Ingestor:
                         objects {
                             address
                         }
+                        sender {
+                            address
+                        }
                     }
                 }
             }

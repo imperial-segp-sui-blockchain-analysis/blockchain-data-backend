@@ -1,6 +1,7 @@
 import argparse
 from typing import Generator, List, Type
-from src.object_clustering import ObjectClustering
+from src.chain_load import ChainLoad
+from src.object_periodicity import ObjectPeriodicity
 from src.object_popularity import ObjectPopularity
 from src.pipeline import Pipeline
 from src.report_builder import Report
@@ -33,9 +34,10 @@ def main() -> None:
 
     # 2. setup pipeline data
     anal_list: List[Type[Analysis]] = [
-        ObjectsPerTransaction,
         ObjectPopularity,
-        ObjectClustering,
+        ObjectsPerTransaction,
+        ObjectPeriodicity,
+        ChainLoad,
     ]
     res_get = ResultGenerator(Report(), len(anal_list)).generator()
 

@@ -32,7 +32,10 @@ class ChainLoad(Analysis):
         obj_load: Result = self.__gen_obj_load()
         obj_load_fft = self.__gen_obj_load_fft()
         res = MultipleResult(
-            title, description, [tx_load, tx_load_fft, obj_load, obj_load_fft]
+            self.__class__.__name__,
+            title,
+            description,
+            [tx_load, tx_load_fft, obj_load, obj_load_fft],
         )
         print("[DEBUG] Finished creating result for ObjsPop")
         return res

@@ -5,18 +5,34 @@ from typing import Generator, List, Set, Tuple
 
 
 class Cluster:
+    init_number: int = 0
 
     def __init__(self) -> None:
         self.cluster: Set[ChainObject] = set()
-        self.merges: int = 0
+        self.number: int = Cluster.init_number
+        Cluster.init_number += 1
+        self.leader: Cluster = self
+        self.merged_with: List[Cluster] = []
 
     def add_items(self, cluster: Set[ChainObject]) -> "Cluster":
         self.cluster = cluster
         return self
 
     def union(self, other: "Cluster") -> None:
-        self.cluster = self.cluster.union(other.cluster)
-        self.merges += 1
+        # self.cluster = self.cluster.union(other.cluster)
+        # Find leader of self
+        # Get elems from other leader
+        if self.leader != other.leader:
+            self.merged_with.extend(other.leader.merged_with)
+            for cluster in other.leader.merged_with:
+                cluster.leader = self.leader
+            other.leader.merged_with = []
+
+
+class ClusterUnioned:
+    def __init__(self, cluster: Set[ChainObject], merges: int) -> None:
+        self.cluster = cluster
+        self.merges = merges
 
 
 class ObjectClustering(Analysis):
@@ -39,7 +55,7 @@ class ObjectClustering(Analysis):
             "The following plot describes the number of object clusters of a certain length. A cluster is defined as the equivalence relation where for every A, B in the cluster, there exists a path of transactions that links them."
         )
 
-        return BarChart(title, x_label, y_label, description)
+        return BarChart(self.__class__.__name__, title, x_label, y_label, description)
 
     def __gen_merges_frequency(self) -> BarChart:
         # define parameters needed for the BarChart result
@@ -50,7 +66,7 @@ class ObjectClustering(Analysis):
             "The following plot describes the frequency of merges a cluster goes through. A cluster is defined as the equivalence relation where for every A, B in the cluster, there exists a path of transactions that links them."
         )
 
-        return BarChart(title, x_label, y_label, description)
+        return BarChart(self.__class__.__name__, title, x_label, y_label, description)
 
     def __gen_merges_against_clustering_size(self) -> ScatterPlot:
         x_label = "cluster size"
@@ -60,7 +76,9 @@ class ObjectClustering(Analysis):
             "The following plot describes the number of merges against cluster size. A cluster is defined as the equivalence relation where for every A, B in the cluster, there exists a path of transactions that links them."
         )
 
-        return ScatterPlot(title, description, x_label, y_label)
+        return ScatterPlot(
+            self.__class__.__name__, title, description, x_label, y_label
+        )
 
     def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of times each object is referenced.
@@ -80,7 +98,17 @@ class ObjectClustering(Analysis):
         merges_counts: defaultdict[int, float] = defaultdict(float)
         data_points: List[Tuple[float, float]] = []
 
-        for cluster in set(self.clusters.values()):
+        # Setup hashmap
+        clusters = defaultdict(list)
+        for data in self.clusters.values():
+            clusters[data.leader.number].append(data.cluster)
+
+        # Perform unions
+        cluster_unions = []
+        for v in clusters.values():
+            cluster_unions.append(ClusterUnioned(set.union(*v), len(v)))
+
+        for cluster in cluster_unions:
             cluster_counts[len(cluster.cluster)] += 1
             merges_counts[cluster.merges] += 1
             data_points.append((len(cluster.cluster), cluster.merges))
@@ -94,6 +122,7 @@ class ObjectClustering(Analysis):
         merges_freq.add_data(merges_size, merges_data)
 
         return MultipleResult(
+            self.__class__.__name__,
             "Multiple: Object clustering",
             "Multiple results for object clustering",
             [

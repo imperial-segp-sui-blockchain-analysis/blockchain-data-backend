@@ -1,11 +1,13 @@
 from collections import defaultdict
+
+import numpy as np
 from src.transaction_history import Tx
-from src.analysis import Analysis, BarChart, Result
+from src.analysis import Analysis, LineChart, Result, fit_kde_dist
 from typing import Generator
 
 
 class ObjectPopularity(Analysis):
-    """Find the number of times an object is referenced in a transaction history
+    """Find the distribution of how many times objects are accessed
 
     Args:
         Analysis: Extends the analysis abstract class
@@ -16,29 +18,27 @@ class ObjectPopularity(Analysis):
         self.d: defaultdict[str, float] = defaultdict(float)
 
     def gen_res(self) -> Result:
-        """Take a history and report back the desired statistic of number of times each object is referenced.
-
-        Args:
-            history (TxHistory): Transaction history to process
+        """Generate the object popularity result based on transactions that have been processed so far
 
         Returns:
-            Result: In this case a barchart object is returned.
+            Result: In this case a linechart object is returned.
         """
+        print("[DEBUG] Creating result for ObjsPop")
         # define parameters needed for the BarChart result
-        x_label = "no. accesses for object"
-        y_label = "frequency"
-        title: str = "Analysis: Objects popularity"
+        x_label = "total object references (log10)"
+        y_label = "% of objects"
+        title: str = "Analysis: Object popularity"
         description: str = (
-            "The following plot describes the number of times that an object is accessed across all transactions. The object IDs are shortened due to their length"
+            "Across each transaction unique objects that are on chain are accessed. We are interested in seeing how many accesses does each object have."
         )
+        res: LineChart = LineChart(title, description, x_label, y_label)
 
-        distribution: defaultdict[float, float] = defaultdict(float)
-        for count in self.d.values():
-            distribution[count] += 1
+        popularities = list(self.d.values())
+        x, pdf = fit_kde_dist(popularities)
 
-        res: BarChart = BarChart(title, x_label, y_label, description)
-        x_data, y_data = map(list, zip(*distribution.items()))
-        res.add_data(x_data, y_data)
+        res.add_data(list(np.log(x)), pdf)
+
+        print("[DEBUG] Cpmpleted result for ObjPop")
 
         return res
 

@@ -1,8 +1,11 @@
 from collections import defaultdict
+from itertools import chain
+
 from src.transaction_history import Tx
-from src.analysis import Analysis, LineChart, Result
-from typing import Generator, List
+from src.analysis import Analysis, LineChart, Result, fit_kde_dist
+from typing import Any, Generator, List
 import numpy as np
+from numpy import ndarray
 
 
 class ObjectPeriodicity(Analysis):
@@ -18,28 +21,30 @@ class ObjectPeriodicity(Analysis):
         self.start_times: defaultdict[str, float] = defaultdict(float)
 
     def gen_res(self) -> Result:
-        """Take a history and report back the desired statistic of number of times each object is referenced.
+        """Generate a distribution of the interval times between object references across transaction
 
         Returns:
             Result: A general way to interpret the results from this analysis.
         """
-        mean_counts: defaultdict[float, int] = defaultdict(int)
-        for _, intervals in self.d.items():
-            if intervals:
-                mean_interval = round(np.mean(intervals))
-                mean_counts[mean_interval] += 1
-
-        x_data: List[float] = list(mean_counts.keys())
-        y_data: List[float] = list(mean_counts.values())
-
-        title: str = "Object access periodicity"
-        description: str = (
-            "The distribution of average interval time for package accesses"
+        print("[DEBUG] Creating result for ObjsPeriod")
+        # get all time access intervals across all objects
+        all_intervals: List[float] = list(
+            chain.from_iterable(intervals for intervals in self.d.values() if intervals)
         )
-        x_label: str = "mean interval"
-        y_label: str = "frequency"
+
+        x, pdf = fit_kde_dist(all_intervals)
+        x_to_log: ndarray[Any, Any] = np.array(x)
+        x_log: List[float] = list(np.log(x_to_log, out=x_to_log, where=x_to_log > 0))
+
+        title: str = "Object access interval times"
+        description: str = (
+            "When objects are accessed there is some interval of time between references, this distribution plots all of these time intervals between accesses for all objects"
+        )
+        x_label: str = "interval time (log10)"
+        y_label: str = "% of times"
         res = LineChart(title, description, x_label, y_label)
-        res.add_data(x_data, y_data)
+        res.add_data(x_log, pdf)
+        print("[DEBUG] Completed result for ObjsPop")
         return res
 
     def process(self, tx: Tx) -> None:

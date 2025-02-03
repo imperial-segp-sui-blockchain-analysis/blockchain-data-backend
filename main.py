@@ -15,8 +15,8 @@ from src.objects_per_transaction import ObjectsPerTransaction
 
 def get_online_input_stream() -> Generator[Tx, None, None]:
     start = 1737373456000
-    end = start + 60 * 1000
-    ingestor = IngestorPool(3, start, end)
+    end = start + 60 * 1000 * 5
+    ingestor = IngestorPool(1, start, end)
     json_data = ingestor.run()
     for transaction in json_data:
         unix_time: float = transaction["timestamp"]
@@ -29,7 +29,7 @@ def get_online_input_stream() -> Generator[Tx, None, None]:
 
 def get_offline_input_stream() -> Generator[Tx, None, None]:
     print("FILE PROCESSING STARTED")
-    with open("./tmp/snap3.json", "r") as file:
+    with open("./tmp/5hourfilt.dump", "r") as file:
         for line in file:
             line = line.strip()
             if not line:
@@ -70,8 +70,8 @@ def main() -> None:
 
     # 2. setup pipeline data
     anal_list: List[Type[Analysis]] = [
-        ObjectsPerTransaction,
         ObjectPopularity,
+        ObjectsPerTransaction,
         ObjectPeriodicity,
         ChainLoad,
     ]

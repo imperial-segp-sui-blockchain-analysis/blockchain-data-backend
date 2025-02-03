@@ -1,9 +1,11 @@
 from abc import ABC, abstractmethod
 
-from typing import Generator, List, Optional, Tuple
+import multiprocessing
+from typing import Any, Generator, List, Optional, Tuple
 from src.transaction_history import Tx
 import threading
-import queue
+from scipy.stats import gaussian_kde
+import numpy as np
 
 
 class Result(ABC):
@@ -131,7 +133,7 @@ class BarChart(Result):
 class Analysis(ABC):
 
     @staticmethod
-    def worker(analyser: "Analysis", q: queue.Queue[Optional[Tx]]) -> None:
+    def worker(analyser: "Analysis", q: Any) -> None:
         while True:
             # Poll queue with blocking behaviour (wait for something in queue)
             task: Optional[Tx] = q.get(block=True)
@@ -152,7 +154,7 @@ class Analysis(ABC):
     def analyse(self, mine: Generator[Tx, None, None]) -> Generator[Tx, None, None]:
 
         # Initialise queue
-        q: queue.Queue[Optional[Tx]] = queue.Queue()
+        q: multiprocessing.Queue[Optional[Tx]] = multiprocessing.Queue()
         worker_thread = threading.Thread(
             target=Analysis.worker, daemon=True, args=(self, q)
         )
@@ -177,3 +179,19 @@ class Analysis(ABC):
     @abstractmethod
     def process(self, tx: Tx) -> None:
         pass
+
+
+def fit_kde_dist(xs: List[float]) -> Tuple[List[float], List[float]]:
+    """KDE estimates a continuous probability density function (PDF) by smoothing the data over a range
+
+    Args:
+        xs (List[float]): data to fit a  pdf to
+
+    Returns:
+        Tuple[List[float], List[float]]: the new x data and the pdf
+    """
+    kde = gaussian_kde(xs)
+    # sample the distribution at 1000 equally spaced points
+    new_x: List[float] = list(np.linspace(min(xs), max(xs), 1000))
+    ys: List[float] = kde(new_x)
+    return new_x, ys

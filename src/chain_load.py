@@ -24,6 +24,7 @@ class ChainLoad(Analysis):
         Returns:
             Result: A general way to interpret the results from this analysis.
         """
+        print("[DEBUG] Creating result for ChainLoad")
         title: str = "Multiple: Load on the Chain"
         description: str = "Multiple results for the load on the blockchain overtime"
         tx_load: Result = self.__gen_tx_load()
@@ -33,6 +34,7 @@ class ChainLoad(Analysis):
         res = MultipleResult(
             title, description, [tx_load, tx_load_fft, obj_load, obj_load_fft]
         )
+        print("[DEBUG] Finished creating result for ObjsPop")
         return res
 
     def __gen_tx_load(self) -> Result:
@@ -48,11 +50,14 @@ class ChainLoad(Analysis):
         return res
 
     def __fft(self, data: List[float]) -> Tuple[List[float], List[float]]:
-        SAMPLING_RATE = 1
         fft_result = np.fft.fft(data)
-        frequencies = np.fft.fftfreq(len(fft_result), 1 / SAMPLING_RATE)
-        positive_freqs = frequencies[1 : len(frequencies) // 2]
-        magnitudes = np.abs(fft_result)[1 : len(fft_result) // 2]
+        frequencies = np.fft.fftfreq(
+            len(fft_result), d=1
+        )  # 1 sample per second, so d=1
+
+        # Extract positive frequencies
+        positive_freqs = frequencies[: len(frequencies) // 2]
+        magnitudes = np.abs(fft_result)[: len(fft_result) // 2]
 
         # Combine into a list of tuples
 

@@ -198,5 +198,5 @@ def fit_kde_dist(xs: List[float]) -> Tuple[List[float], List[float]]:
     kde = gaussian_kde(xs)
     # sample the distribution at 1000 equally spaced points
     new_x: List[float] = list(np.linspace(min(xs), max(xs), 1000))
-    ys: List[float] = kde(new_x)
+    ys = list(np.array(kde(new_x)))
     return new_x, ys

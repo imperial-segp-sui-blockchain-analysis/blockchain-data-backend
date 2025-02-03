@@ -32,7 +32,11 @@ class AnalysisResolver:
                 "objectClustering": ObjectClustering,
             }
 
-            field_list = [analysis[field] for field in self.field_list]
+            print(self.field_list)
+
+            field_list = [
+                analysis[field] for field in self.field_list if field in analysis.keys()
+            ]
 
             self._data = OnlineEndpoint(field_list, self.start, self.end).run()
         return self._data
@@ -55,11 +59,15 @@ class Query:
     @strawberry.field
     def data(
         self,
-        start: datetime.datetime,
-        end: datetime.datetime,
+        start: str,
+        end: str,
         info: strawberry.Info[str, str],
     ) -> AnalysisResolver:
         analysis_names: Set[str] = set()
+
+        # Convert strings into datetime
+        start_date: datetime.datetime = datetime.datetime.fromisoformat(start)
+        end_date: datetime.datetime = datetime.datetime.fromisoformat(end)
 
         for field in info.selected_fields:
             for selection in field.selections:
@@ -69,7 +77,7 @@ class Query:
                 else:
                     analysis_names.add(selection.name)
 
-        return AnalysisResolver(start, end, analysis_names)
+        return AnalysisResolver(start_date, end_date, analysis_names)
 
 
 schema = strawberry.Schema(query=Query)

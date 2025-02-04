@@ -1,7 +1,7 @@
 import json
 from typing import Generator, List
 
-from src.transaction_history import Tx, TxJSON, ChainObject
+from src.transaction_history import Sender, Tx, TxJSON, ChainObject
 from src.ingest import IngestorPool
 
 NUM_INGEST_THREADS = 3
@@ -11,7 +11,7 @@ def get_online_input_stream(start: int, end: int) -> Generator[Tx, None, None]:
     ingestor = IngestorPool(NUM_INGEST_THREADS, start, end)
     json_data = ingestor.run()
     for transaction in json_data:
-        unix_time: float = transaction["timestamp"]
+        unix_time: int = transaction["timestamp"]
         # print(round(((unix_time - start) / (end - start)) * 100))
 
         # Unpack and concatenate the objects
@@ -34,7 +34,8 @@ def get_online_input_stream(start: int, end: int) -> Generator[Tx, None, None]:
         objects: List[ChainObject] = [
             ChainObject(obj_json["address"]) for obj_json in all_objects
         ]
-        yield Tx(unix_time, objects)
+        user: Sender = Sender(transaction["sender"]["address"])
+        yield Tx(unix_time, objects, user)
 
 
 def get_offline_input_stream() -> Generator[Tx, None, None]:
@@ -43,8 +44,9 @@ def get_offline_input_stream() -> Generator[Tx, None, None]:
         data: List[TxJSON] = json.load(file)["data"]["snapshot"]["transactions"]
 
     for transaction in data:
-        unix_time: float = transaction["timestamp"]
+        unix_time: int = transaction["timestamp"]
         objects: List[ChainObject] = [
             ChainObject(obj_json["address"]) for obj_json in transaction["objects"]
         ]
-        yield Tx(unix_time, objects)
+        user: Sender = Sender(transaction["sender"]["address"])
+        yield Tx(unix_time, objects, user)

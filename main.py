@@ -1,5 +1,6 @@
 import argparse
 from typing import Generator, List, Type
+from src.bot_user_detection import BotDetection
 from src.chain_load import ChainLoad
 from src.object_periodicity import ObjectPeriodicity
 from src.object_popularity import ObjectPopularity
@@ -35,6 +36,7 @@ def main() -> None:
     # 2. setup pipeline data
     anal_list: List[Type[Analysis]] = [
         ObjectPopularity,
+        BotDetection,
         ObjectsPerTransaction,
         ObjectPeriodicity,
         ChainLoad,

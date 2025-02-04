@@ -4,7 +4,7 @@ import multiprocessing
 from typing import Any, Generator, List, Optional, Tuple
 from src.transaction_history import Tx
 import threading
-from scipy.stats import gaussian_kde
+from scipy.stats import gaussian_kde  # type: ignore
 import numpy as np
 
 
@@ -186,7 +186,7 @@ class Analysis(ABC):
         pass
 
 
-def fit_kde_dist(xs: List[float]) -> Tuple[List[float], List[float]]:
+def fit_kde_dist(xs: List[float]) -> Tuple[List[float], List[Any]]:
     """KDE estimates a continuous probability density function (PDF) by smoothing the data over a range
 
     Args:

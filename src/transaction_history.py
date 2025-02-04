@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Iterable, List, TypedDict
+from typing import Dict, Iterable, List, TypedDict
 import pandas as pd
 from pandas import DataFrame
 from typing import Generator
@@ -21,18 +21,29 @@ class ChainObject:
         return f"Object Data//Address:{self.address}"
 
 
+@dataclass(frozen=True)
+class Sender:
+    address: str
+
+    def __str__(self) -> str:
+        return f"User:{self.address}"
+
+
 class Tx:
     """Represents an on-chain transaction"""
 
-    def __init__(self, unix_time: float, objects: List[ChainObject]) -> None:
+    def __init__(
+        self, unix_time: int, objects: List[ChainObject], user: Sender
+    ) -> None:
         """Create the transaction object
 
         Args:
             unix_time (float): time the transaction occurred at
             objects (List[ChainObject]): The objects involved in the transaction
         """
-        self.unix_time: float = unix_time
+        self.unix_time: int = unix_time
         self.objects: List[ChainObject] = objects
+        self.user: Sender = user
 
     def __str__(self) -> str:
         """Formats the transaction into a human readable string.
@@ -73,8 +84,9 @@ class TxJSON(TypedDict):
         TypedDict: Strictly typed base class
     """
 
-    timestamp: float
+    timestamp: int
     objects: List[ChainObjectJSON]
+    sender: Dict[str, str]
 
 
 def json_to_transactions(json_data: List[TxJSON]) -> List[Tx]:
@@ -91,12 +103,14 @@ def json_to_transactions(json_data: List[TxJSON]) -> List[Tx]:
     transactions: List[Tx] = []
 
     for transaction in json_data:
-        unix_time: float = transaction["timestamp"]
+        unix_time: int = transaction["timestamp"]
         objects: List[ChainObject] = [
             ChainObject(obj_json["address"]) for obj_json in transaction["objects"]
         ]
 
-        transactions.append(Tx(unix_time, objects))
+        user: Sender = Sender(transaction["sender"]["address"])
+
+        transactions.append(Tx(unix_time, objects, user))
 
     return transactions
 
@@ -131,11 +145,12 @@ class TxHistory:
         Returns:
             Generator[Tx, None, None]: Stream of transactions"""
         for transaction in self.network_iterable:
-            unix_time: float = transaction["timestamp"]
+            unix_time: int = transaction["timestamp"]
             objects: List[ChainObject] = [
                 ChainObject(obj_json["address"]) for obj_json in transaction["objects"]
             ]
-            yield Tx(unix_time, objects)
+            user: Sender = Sender(transaction["sender"]["address"])
+            yield Tx(unix_time, objects, user)
 
     def json_to_history(self, network_iterable: Iterable[TxJSON]) -> None:
         """Converts a JSON payload with the body defined by TxData type and converts it into a TxHistory

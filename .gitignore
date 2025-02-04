@@ -7,3 +7,6 @@ tmp/
 blockchain-analysis-backend/*
 .python-version
 setup.cfg
+cpp_extensions/build/*
+.DS_Store
+*.so

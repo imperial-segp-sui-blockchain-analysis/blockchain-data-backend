@@ -12,3 +12,11 @@ class ResultConsumer(ABC):
     @abstractmethod
     def consume(self, res: Result) -> None:
         pass
+
+
+class NullConsumer(ResultConsumer):
+    def save(self) -> None:
+        pass
+
+    def consume(self, res: Result) -> None:
+        pass

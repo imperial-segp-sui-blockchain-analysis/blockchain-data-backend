@@ -8,7 +8,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import uuid
 import os
-from src.analysis import BarChart, MultipleResult, Result, ScatterPlot, NodeGraph
+from src.analysis import (
+    BarChart,
+    MultipleResult,
+    Result,
+    ScatterPlot,
+    NodeGraph,
+    LineChart,
+)
 from src.result_consumer import ResultConsumer
 
 
@@ -70,6 +77,8 @@ class Report(ResultConsumer):
             self.__add_scatter_plot(res)
         elif isinstance(res, NodeGraph):
             self.__add_node_graph(res)
+        elif isinstance(res, LineChart):
+            self.__add_line_chart(res)
         else:
             raise NotImplementedError
 
@@ -182,6 +191,27 @@ class Report(ResultConsumer):
         plt.figure(figsize=(6, 4))
         # Limit to 30 datapoints
         plt.bar(data.x_data[:30], data.y_data[:30], color="skyblue")
+        plt.title(data.title)
+        plt.xlabel(data.x_label)
+        plt.xticks(rotation=45, ha="right", fontsize=7)
+        plt.ylabel(data.y_label)
+        plt.tight_layout()
+
+        # Generate a unique filename for the image for latex compilation
+        filename: str = f"temp_{uuid.uuid4().hex}.png"
+        path: str = os.path.join(self.tmp_dir, filename)
+
+        plt.savefig(path)
+        plt.close()
+
+        self.__add_figure(filename, path)
+
+    def __add_line_chart(self, data: LineChart) -> None:
+        # Create the barchart
+        plt.figure(figsize=(6, 4))
+        # Limit to 30 datapoints
+        x_data, y_data = data.x_data, data.y_data
+        plt.plot(x_data, y_data, color="skyblue")
         plt.title(data.title)
         plt.xlabel(data.x_label)
         plt.xticks(rotation=45, ha="right", fontsize=7)

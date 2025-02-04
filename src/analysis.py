@@ -1,13 +1,14 @@
 from abc import ABC, abstractmethod
 
 from collections import defaultdict
-from typing import Generator, Iterable, List, Optional, Set, Tuple
-
-import pygraphviz  # type: ignore
+import multiprocessing
+from typing import Any, Generator, Iterable, List, Optional, Set, Tuple
 from src.transaction_history import ChainObject, Tx
 import threading
-import queue
+from scipy.stats import gaussian_kde  # type: ignore
+import numpy as np
 from pyvis.network import Network  # type: ignore
+import pygraphviz  # type: ignore
 
 
 class Result(ABC):
@@ -17,7 +18,7 @@ class Result(ABC):
         ABC: An abstract base class
     """
 
-    def __init__(self, title: str, description: str) -> None:
+    def __init__(self, identifier: str, title: str, description: str) -> None:
         """Creates a result object with a title and description
 
         Args:
@@ -25,6 +26,7 @@ class Result(ABC):
             description (str): A description of the analysis carried out
         """
         # super().__init__()
+        self.id: str = identifier
         self.title: str = title
         self.description: str = description
 
@@ -36,8 +38,10 @@ class MultipleResult(Result):
         Result: Child of the result class
     """
 
-    def __init__(self, title: str, description: str, results: List[Result]) -> None:
-        super().__init__(title, description)
+    def __init__(
+        self, identifier: str, title: str, description: str, results: List[Result]
+    ) -> None:
+        super().__init__(identifier, title, description)
         self.results = results
 
 
@@ -52,6 +56,7 @@ class ScatterPlot(Result):
 
     def __init__(
         self,
+        identifier: str,
         title: str,
         description: str,
         x_label: str,
@@ -67,13 +72,35 @@ class ScatterPlot(Result):
             y_label (str): label for the y axis
             marker (str): the marker for the scatter plot
         """
-        super().__init__(title, description)
+        super().__init__(identifier, title, description)
         self.x_label: str = x_label
         self.y_label: str = y_label
         self.marker: str = marker
 
     def add_data_points(self, data_points: List[Tuple[float, float]]) -> None:
         self.data_points = data_points
+
+
+class LineChart(Result):
+    """A result object represented by a linechart
+
+    Args:
+        Result: Extend the result object
+    """
+
+    x_data: List[float]
+    y_data: List[float]
+
+    def __init__(
+        self, title: str, description: str, x_label: str, y_label: str
+    ) -> None:
+        super().__init__(self.__class__.__name__, title, description)
+        self.x_label: str = x_label
+        self.y_label: str = y_label
+
+    def add_data(self, x_data: List[float], y_data: List[float]) -> None:
+        self.x_data: List[float] = x_data
+        self.y_data: List[float] = y_data
 
 
 class BarChart(Result):
@@ -88,6 +115,7 @@ class BarChart(Result):
 
     def __init__(
         self,
+        identifier: str,
         title: str,
         x_label: str,
         y_label: str,
@@ -101,7 +129,7 @@ class BarChart(Result):
             y_label (str): label for the y axis
             description (str): description of the analysis carried out
         """
-        super().__init__(title, description)
+        super().__init__(identifier, title, description)
         self.x_label: str = x_label
         self.y_label: str = y_label
 
@@ -122,7 +150,7 @@ class NodeGraph(Result):
         description: str,
         clusters: defaultdict[int, List[Set[ChainObject]]],
     ) -> None:
-        super().__init__(title, description)
+        super().__init__("", title, description)
         net = Network(notebook=False)
         print("[DEBUG] adding to pygraphviz")
         G = pygraphviz.AGraph(strict=False, directed=False)
@@ -176,7 +204,7 @@ class NodeGraph(Result):
 class Analysis(ABC):
 
     @staticmethod
-    def worker(analyser: "Analysis", q: queue.Queue[Optional[Tx]]) -> None:
+    def worker(analyser: "Analysis", q: Any) -> None:
         while True:
             # Poll queue with blocking behaviour (wait for something in queue)
             task: Optional[Tx] = q.get(block=True)
@@ -197,7 +225,7 @@ class Analysis(ABC):
     def analyse(self, mine: Generator[Tx, None, None]) -> Generator[Tx, None, None]:
 
         # Initialise queue
-        q: queue.Queue[Optional[Tx]] = queue.Queue()
+        q: multiprocessing.Queue[Optional[Tx]] = multiprocessing.Queue()
         worker_thread = threading.Thread(
             target=Analysis.worker, daemon=True, args=(self, q)
         )
@@ -222,3 +250,19 @@ class Analysis(ABC):
     @abstractmethod
     def process(self, tx: Tx) -> None:
         pass
+
+
+def fit_kde_dist(xs: List[float]) -> Tuple[List[float], List[Any]]:
+    """KDE estimates a continuous probability density function (PDF) by smoothing the data over a range
+
+    Args:
+        xs (List[float]): data to fit a  pdf to
+
+    Returns:
+        Tuple[List[float], List[float]]: the new x data and the pdf
+    """
+    kde = gaussian_kde(xs)
+    # sample the distribution at 1000 equally spaced points
+    new_x: List[float] = list(np.linspace(min(xs), max(xs), 1000))
+    ys = list(np.array(kde(new_x)))
+    return new_x, ys

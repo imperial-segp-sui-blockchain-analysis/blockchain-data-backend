@@ -1,7 +1,7 @@
-from collections import defaultdict
 from src.transaction_history import Tx
-from src.analysis import Analysis, BarChart, Result
-from typing import Generator
+from src.analysis import Analysis, LineChart, Result, fit_kde_dist
+from typing import Generator, List
+import numpy as np
 
 
 class ObjectsPerTransaction(Analysis):
@@ -9,30 +9,30 @@ class ObjectsPerTransaction(Analysis):
 
     def __init__(self, res: Generator[None, Result, None]) -> None:
         super().__init__(res)
-        self.d: defaultdict[float, float] = defaultdict(float)
+        self.obj_lens: List[float] = []
 
     def gen_res(self) -> Result:
-        """Take a history and report back the desired statistic of number of objects per transaction
-
-        Args:
-            history (TxHistory): The transaction history to process
+        """Create a DS that holds information to store the number of objects involved in each transaction
 
         Returns:
-            Result: The result in the form of a BarChart object
+            Result: The result in the form of a LineChart object
         """
-        # define parameters needed for the BarChart result
-        x_label = "Number of Txs"
-        y_label = "frequency"
+        print("[DEBUG] Creating result for ObjsPerTx")
+        x_label = "Objects in Transaction (log10)"
+        y_label = "% of transaction"
         title: str = "Analysis: Objects Per Transaction"
         description: str = (
-            "The following plot describes the number of objects associated with transactions in the timeframe."
+            "Each transaction involves some number of objects, we can find the distribution of how many objects are in each transaction here."
         )
 
-        res: BarChart = BarChart(title, x_label, y_label, description)
-        x_data, y_data = map(list, zip(*self.d.items()))
-        res.add_data(x_data, y_data)
+        res: LineChart = LineChart(title, description, x_label, y_label)
+        x, pdf = fit_kde_dist(self.obj_lens)
+        res.add_data(list(np.log(x)), pdf)
+
+        print("[DEBUG] Completed result for ObjsPerTx")
 
         return res
 
     def process(self, tx: Tx) -> None:
-        self.d[len(tx.objects)] += 1
+        object_len = len(tx.objects)
+        self.obj_lens.append(object_len)

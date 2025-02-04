@@ -23,9 +23,27 @@ class Ingestor:
                     transactions {
                         timestamp
                         objects {
+                        unwrappedObjects {
+                            address
+                        }
+                        mutatedObjects {
+                            address
+                        }
+                        deletedObjects {
+                            address
+                        }
+                        newObjects {
+                            address
+                        }
+                        wrappedObjects {
                             address
                         }
                     }
+                        sender {
+                            address
+                        }
+                }
+                    
                 }
             }
             """

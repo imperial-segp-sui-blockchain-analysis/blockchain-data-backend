@@ -8,7 +8,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import uuid
 import os
-from src.analysis import BarChart, LineChart, MultipleResult, Result, ScatterPlot
+from src.analysis import (
+    BarChart,
+    MultipleResult,
+    Result,
+    ScatterPlot,
+    NodeGraph,
+    LineChart,
+)
 from src.result_consumer import ResultConsumer
 
 
@@ -27,6 +34,7 @@ class Report(ResultConsumer):
         doc = Document(f"{tmp_dir}/report")
         # package used to make sure figures stay where we place them
         doc.preamble.append(NoEscape(r"\usepackage{float}"))
+        doc.preamble.append(NoEscape(r"\usepackage{hyperref}"))
 
         doc.preamble.append(NoEscape(r"\title{Analysis report}"))
         doc.preamble.append(NoEscape(r"\author{SEGP18}"))
@@ -67,10 +75,29 @@ class Report(ResultConsumer):
             self.__add_multiple_results(res)
         elif isinstance(res, ScatterPlot):
             self.__add_scatter_plot(res)
+        elif isinstance(res, NodeGraph):
+            self.__add_node_graph(res)
         elif isinstance(res, LineChart):
             self.__add_line_chart(res)
         else:
             raise NotImplementedError
+
+    def __add_node_graph(self, data: NodeGraph) -> None:
+
+        # # Save to HTML file
+        rand: str = uuid.uuid4().hex
+        path: str = os.path.join(self.tmp_dir, f"{rand}.html")
+
+        data.graph.toggle_physics(False)
+        print("[DEBUG] Outputting to html file")
+        data.graph.write_html(path)
+
+        # self.doc.append(Hyperref(path, "Open Interactive Graph"))
+        self.doc.append(
+            NoEscape(
+                "\\href{{{}}}{{{}}}".format(f"{rand}.html", "Open Interactive Graph")
+            )
+        )
 
     def __add_multiple_results(self, data: MultipleResult) -> None:
         """Adds sections for multiple results

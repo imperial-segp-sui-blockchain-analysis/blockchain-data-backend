@@ -10,7 +10,7 @@ class Ingestor:
     def __init__(self, start: int, end: int):
         self.start = start
         self.end = end
-        self.transport = WebsocketsTransport(url="ws://localhost:8000/graphql/ws")
+        self.transport = WebsocketsTransport(url="ws://localhost:8000/graphql/ws/")
 
     async def subscribe_to_transactions(self, q: queue.Queue[Dict[str, Any]]) -> None:
         """
@@ -21,7 +21,7 @@ class Ingestor:
             subscription($startTimestampMs: Int!, $endTimestampMs: Int!) {
                 transactionStream(startTimestampMs: $startTimestampMs, endTimestampMs: $endTimestampMs) {
                     transactions {
-                        timestamp,
+                        timestamp
                         objects {
                         unwrappedObjects {
                             address
@@ -38,8 +38,11 @@ class Ingestor:
                         wrappedObjects {
                             address
                         }
-                    }
-                    }
+                        }
+                        sender {
+                            address
+                        }
+                }
                     
                 }
             }

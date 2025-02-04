@@ -143,7 +143,11 @@ class ObjectClustering(Analysis):
         merges_size, merges_data = map(list, zip(*merges_counts.items()))
         merges_freq.add_data(merges_size, merges_data)
 
-        node_graph = NodeGraph("pookie", "cool", clusters)
+        node_graph = NodeGraph(
+            "Interactive Graph",
+            "A graph showing a transactions related by shared objects (as edges)",
+            clusters,
+        )
 
         return MultipleResult(
             self.__class__.__name__,

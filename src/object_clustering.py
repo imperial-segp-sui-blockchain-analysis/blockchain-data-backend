@@ -1,7 +1,14 @@
 from collections import defaultdict
 from src.transaction_history import ChainObject, Tx
-from src.analysis import Analysis, MultipleResult, Result, BarChart, ScatterPlot
-from typing import Generator, List, Set, Tuple
+from src.analysis import (
+    Analysis,
+    MultipleResult,
+    NodeGraph,
+    Result,
+    BarChart,
+    ScatterPlot,
+)
+from typing import Generator, Iterable, List, Set, Tuple
 
 
 class Cluster:
@@ -13,9 +20,17 @@ class Cluster:
         Cluster.init_number += 1
         self.leader: Cluster = self
         self.merged_with: List[Cluster] = []
+        self.seen: Set[int] = set()
+
+    @staticmethod
+    def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
+        return sum(map(lambda x: hash(x.address), cs))
 
     def add_items(self, cluster: Set[ChainObject]) -> "Cluster":
         self.cluster = cluster
+        self.seen.add(self.hashChainObjectList(cluster))
+        self.my_hash = self.hashChainObjectList(cluster)
+        self.merged_with.append(self)
         return self
 
     def union(self, other: "Cluster") -> None:
@@ -23,10 +38,15 @@ class Cluster:
         # Find leader of self
         # Get elems from other leader
         if self.leader != other.leader:
-            self.merged_with.extend(other.leader.merged_with)
+            self.leader.merged_with.extend(
+                filter(lambda x: x.my_hash not in self.seen, other.leader.merged_with)
+            )
+            self.leader.seen.update(other.leader.seen)
+            other_leader = other.leader
             for cluster in other.leader.merged_with:
                 cluster.leader = self.leader
-            other.leader.merged_with = []
+            other_leader.merged_with = []
+            other_leader.seen = set()
 
 
 class ClusterUnioned:
@@ -101,12 +121,14 @@ class ObjectClustering(Analysis):
         # Setup hashmap
         clusters = defaultdict(list)
         for data in self.clusters.values():
-            clusters[data.leader.number].append(data.cluster)
+            if data.leader == data:
+                clusters[data.number] = list(map(lambda x: x.cluster, data.merged_with))
 
         # Perform unions
         cluster_unions = []
         for v in clusters.values():
-            cluster_unions.append(ClusterUnioned(set.union(*v), len(v)))
+            if v:
+                cluster_unions.append(ClusterUnioned(set.union(*v), len(v)))
 
         for cluster in cluster_unions:
             cluster_counts[len(cluster.cluster)] += 1
@@ -121,15 +143,13 @@ class ObjectClustering(Analysis):
         merges_size, merges_data = map(list, zip(*merges_counts.items()))
         merges_freq.add_data(merges_size, merges_data)
 
+        node_graph = NodeGraph("pookie", "cool", clusters)
+
         return MultipleResult(
             self.__class__.__name__,
             "Multiple: Object clustering",
             "Multiple results for object clustering",
-            [
-                clustering_freq,
-                merges_freq,
-                merges_by_clusters,
-            ],
+            [clustering_freq, merges_freq, merges_by_clusters, node_graph],
         )
 
     def process(self, tx: Tx) -> None:

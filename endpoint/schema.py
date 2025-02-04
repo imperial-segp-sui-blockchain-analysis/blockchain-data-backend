@@ -43,6 +43,7 @@ class AnalysisResolver:
 
     @strawberry.field
     def object_per_transaction(self) -> List[PairData]:
+        print(self.fetch_data())
         return self.fetch_data()[ObjectsPerTransaction.__name__]
 
     @strawberry.field

@@ -1,6 +1,13 @@
 from typing import Generator, List, Type, Dict
 
-from src.analysis import Analysis, Result, BarChart, ScatterPlot, MultipleResult
+from src.analysis import (
+    Analysis,
+    LineChart,
+    Result,
+    BarChart,
+    ScatterPlot,
+    MultipleResult,
+)
 from src.transaction_history import Tx
 from src.utils import get_offline_input_stream, get_online_input_stream
 
@@ -83,7 +90,22 @@ class Endpoint(ABC):
 
             return aggregate
 
+        elif isinstance(value, LineChart):
+            # LineChart represents [(float, float)] data
+            points_line_chart = list(zip(value.x_data, value.y_data))
+            # Convert points into correct data type
+            points_line_chart_list: List[FloatPoint] = [
+                FloatPoint(x=x, y=y) for x, y in points_line_chart
+            ]
+            return [
+                PairFloatData(
+                    points=points_line_chart_list,
+                    label=value.description,
+                )
+            ]
         else:
+            # TODO: Handle fragments as well
+            # Add tests for this
             raise ValueError("Unknown result type")
 
 

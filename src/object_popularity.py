@@ -31,7 +31,9 @@ class ObjectPopularity(Analysis):
         description: str = (
             "Across each transaction unique objects that are on chain are accessed. We are interested in seeing how many accesses does each object have."
         )
-        res: LineChart = LineChart(title, description, x_label, y_label)
+        res: LineChart = LineChart(
+            self.__class__.__name__, title, description, x_label, y_label
+        )
 
         popularities = list(self.d.values())
         x, pdf = fit_kde_dist(popularities)

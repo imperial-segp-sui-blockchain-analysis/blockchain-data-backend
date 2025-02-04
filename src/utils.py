@@ -4,7 +4,7 @@ from typing import Generator, List
 from src.transaction_history import Sender, Tx, TxJSON, ChainObject
 from src.ingest import IngestorPool
 
-NUM_INGEST_THREADS = 3
+NUM_INGEST_THREADS = 1
 
 
 def get_online_input_stream(start: int, end: int) -> Generator[Tx, None, None]:

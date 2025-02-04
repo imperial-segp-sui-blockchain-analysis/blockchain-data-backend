@@ -10,6 +10,7 @@ from src.result_generator import ResultGenerator
 from src.transaction_history import Tx
 from src.analysis import Analysis
 from src.objects_per_transaction import ObjectsPerTransaction
+from src.user_clustering import UserClustering
 from src.utils import get_online_input_stream, get_offline_input_stream
 
 
@@ -26,7 +27,7 @@ def main() -> None:
     input_stream: Generator[Tx, None, None]
     if args.online:
         start = 1737373456000
-        end = start + 60 * 1000 * 10
+        end = start + 1000 * 60
         input_stream = get_online_input_stream(start, end)
     elif args.offline:
         input_stream = get_offline_input_stream()
@@ -38,8 +39,9 @@ def main() -> None:
         ObjectPopularity,
         BotDetection,
         ObjectsPerTransaction,
-        ObjectPeriodicity,
         ChainLoad,
+        UserClustering,
+        ObjectPeriodicity,
     ]
     res_get = ResultGenerator(Report(), len(anal_list)).generator()
 

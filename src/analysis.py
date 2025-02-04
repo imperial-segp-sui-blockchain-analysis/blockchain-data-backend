@@ -148,7 +148,7 @@ class NodeGraph(Result):
         self,
         title: str,
         description: str,
-        clusters: defaultdict[int, List[Set[ChainObject]]],
+        clusters: defaultdict[Any, List[Set[ChainObject]]],
     ) -> None:
         super().__init__("", title, description)
         net = Network(notebook=False)
@@ -165,14 +165,15 @@ class NodeGraph(Result):
             # Filter for sparse graphs
             # if len(v) / len(u) > 0.4:
             #     continue
-            mi = min(map(len, elements))
-            ma = max(map(len, elements))
-            if len(elements) == 1 or mi / ma >= 0.1:
-                continue
+            # mi = min(map(len, elements))
+            # ma = max(map(len, elements))
+            # if len(elements) == 1 or mi / ma >= 0.1:
+            #     continue
 
             names = {}
             for elems in elements:
-                name = self.hashChainObjectList(elems)
+                name = NodeGraph.hashChainObjectList(elems)
+                # name = uuid.uuid4().hex
                 G.add_node(name, label="")
                 names[name] = elems
 
@@ -187,12 +188,12 @@ class NodeGraph(Result):
         print("[DEBUG] changing layout style")
         G.layout(prog="neato")
         print("[DEBUG] adding to pyvis")
-        G.draw("graph.png")  # Save as PNG
         # Apply Graphviz positions to Pyvis
         for node in G.nodes():
             pos = node.attr["pos"]
             if pos:
                 x, y = map(float, pos.split(","))
+
                 net.add_node(node.name, x=x, y=-y, label="", size=5)
 
         for edge in G.edges():

@@ -186,7 +186,7 @@ class Analysis(ABC):
         pass
 
 
-def fit_kde_dist(xs: List[float]) -> Tuple[List[float], List[float]]:
+def fit_kde_dist(xs: List[float]) -> Tuple[List[float], List[Any]]:
     """KDE estimates a continuous probability density function (PDF) by smoothing the data over a range
 
     Args:

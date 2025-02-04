@@ -26,7 +26,7 @@ def main() -> None:
     input_stream: Generator[Tx, None, None]
     if args.online:
         start = 1737373456000
-        end = start + 60 * 1000
+        end = start + 60 * 1000 * 10
         input_stream = get_online_input_stream(start, end)
     elif args.offline:
         input_stream = get_offline_input_stream()

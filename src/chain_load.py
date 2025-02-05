@@ -47,7 +47,7 @@ class ChainLoad(Analysis):
         )
         x_label: str = "Time (s)"
         y_label: str = "Transaction count"
-        res = LineChart(title, description, x_label, y_label)
+        res = LineChart(self.__class__.__name__, title, description, x_label, y_label)
         res.add_data(list(range(1, len(self.txs) + 1)), self.txs)
 
         return res
@@ -74,7 +74,7 @@ class ChainLoad(Analysis):
         )
         x_label: str = "Frequency"
         y_label: str = "Magnitude"
-        res = LineChart(title, description, x_label, y_label)
+        res = LineChart(self.__class__.__name__, title, description, x_label, y_label)
         x_data, y_data = self.__fft(self.txs)
         res.add_data(x_data, y_data)
         return res
@@ -86,7 +86,7 @@ class ChainLoad(Analysis):
         )
         x_label: str = "Time (s)"
         y_label: str = "Transaction count"
-        res = LineChart(title, description, x_label, y_label)
+        res = LineChart(self.__class__.__name__, title, description, x_label, y_label)
         res.add_data(list(range(1, len(self.objs) + 1)), self.objs)
 
         return res
@@ -99,7 +99,7 @@ class ChainLoad(Analysis):
         )
         x_label: str = "Frequency"
         y_label: str = "Magnitude"
-        res = LineChart(title, description, x_label, y_label)
+        res = LineChart(self.__class__.__name__, title, description, x_label, y_label)
 
         x_data, y_data = self.__fft(self.objs)
         res.add_data(x_data, y_data)

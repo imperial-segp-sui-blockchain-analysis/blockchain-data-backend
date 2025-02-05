@@ -42,7 +42,7 @@ class ObjectPeriodicity(Analysis):
         )
         x_label: str = "interval time (log10)"
         y_label: str = "% of times"
-        res = LineChart(title, description, x_label, y_label)
+        res = LineChart(self.__class__.__name__, title, description, x_label, y_label)
         res.add_data(x_log, pdf)
         print("[DEBUG] Completed result for ObjsPop")
         return res

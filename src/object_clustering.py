@@ -3,7 +3,6 @@ from src.transaction_history import ChainObject, Tx
 from src.analysis import (
     Analysis,
     MultipleResult,
-    NodeGraph,
     Result,
     BarChart,
     ScatterPlot,
@@ -143,17 +142,11 @@ class ObjectClustering(Analysis):
         merges_size, merges_data = map(list, zip(*merges_counts.items()))
         merges_freq.add_data(merges_size, merges_data)
 
-        node_graph = NodeGraph(
-            "Interactive Graph",
-            "A graph showing a transactions related by shared objects (as edges)",
-            clusters,
-        )
-
         return MultipleResult(
             self.__class__.__name__,
             "Multiple: Object clustering",
             "Multiple results for object clustering",
-            [clustering_freq, merges_freq, merges_by_clusters, node_graph],
+            [clustering_freq, merges_freq, merges_by_clusters],
         )
 
     def process(self, tx: Tx) -> None:

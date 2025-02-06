@@ -8,6 +8,7 @@ from data_fetcher import OnlineEndpoint
 from src.objects_per_transaction import ObjectsPerTransaction
 from src.object_popularity import ObjectPopularity
 from src.object_clustering import ObjectClustering
+from src.object_periodicity import ObjectPeriodicity
 
 from primitives import PairData
 
@@ -30,6 +31,7 @@ class AnalysisResolver:
                 "objectPerTransaction": ObjectsPerTransaction,
                 "objectPopularity": ObjectPopularity,
                 "objectClustering": ObjectClustering,
+                "objectPeriodicity": ObjectPeriodicity,
             }
 
             print(self.field_list)
@@ -43,7 +45,6 @@ class AnalysisResolver:
 
     @strawberry.field
     def object_per_transaction(self) -> List[PairData]:
-        print(self.fetch_data())
         return self.fetch_data()[ObjectsPerTransaction.__name__]
 
     @strawberry.field
@@ -53,6 +54,10 @@ class AnalysisResolver:
     @strawberry.field
     def object_clustering(self) -> List[PairData]:
         return self.fetch_data()[ObjectClustering.__name__]
+
+    @strawberry.field
+    def object_periodicity(self) -> List[PairData]:
+        return self.fetch_data()[ObjectPeriodicity.__name__]
 
 
 @strawberry.type

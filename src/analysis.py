@@ -5,7 +5,7 @@ import multiprocessing
 from typing import Any, Generator, Iterable, List, Optional, Set, Tuple
 from src.transaction_history import ChainObject, Tx
 import threading
-from scipy.stats import gaussian_kde  # type: ignore
+from scipy.stats import gaussian_kde
 import numpy as np
 from pyvis.network import Network  # type: ignore
 import pygraphviz  # type: ignore

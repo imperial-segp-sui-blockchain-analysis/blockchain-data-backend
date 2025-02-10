@@ -1,17 +1,22 @@
 # Use the official Python image as the base image
 FROM python:3.13.1-slim
 
-# Set the working directory in the container
-WORKDIR /app
+WORKDIR /backend-analysis-app/
+
+ENV PYTHONPATH=.:./src/:./endpoint/:./cpp_extensions/
+EXPOSE 3000
 
 # Copy the requirements file into the container
 COPY requirements.txt .
 
 # Install the Python dependencies
+RUN pip install --upgrade pip
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the rest of the application into the container
-COPY . .
+# Copy the application into the container
+COPY ./src/ ./src/
+COPY ./endpoint/ ./endpoint/
+COPY ./cpp_extensions ./cpp_extensions/
 
-# Specify the command to run the main.py script
-CMD ["python", "main.py"]
+# Run the endpoint
+CMD ["strawberry", "server", "endpoint.schema", "--port", "3000"]

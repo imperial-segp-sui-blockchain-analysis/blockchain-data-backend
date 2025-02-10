@@ -1,19 +1,28 @@
 import strawberry
 from strawberry.types.nodes import InlineFragment
 
-from typing import Optional, Dict, Set, List
+from typing import Any, AsyncGenerator, Iterable, Optional, Dict, Set, List
 import datetime
 from data_fetcher import OnlineEndpoint
 
+from src.aggregate import TPS
+from src.analysis import AggegrateResult
 from src.objects_per_transaction import ObjectsPerTransaction
 from src.object_popularity import ObjectPopularity
 from src.object_clustering import ObjectClustering
 
-from primitives import PairData
+from primitives import FloatPoint, PairData
 
 
 @strawberry.type
 class AnalysisResolver:
+
+    supported_analysis = {
+        "objectPerTransaction": ObjectsPerTransaction,
+        "objectPopularity": ObjectPopularity,
+        "objectClustering": ObjectClustering,
+    }
+
     def __init__(
         self, start: datetime.datetime, end: datetime.datetime, field_list: Set[str]
     ):
@@ -23,27 +32,27 @@ class AnalysisResolver:
 
         self.field_list = field_list
 
+    @staticmethod
+    def __get_supported(supported: Dict[str, Any], attempted: Iterable[str]) -> Any:
+        return [supported[k] for k in attempted if k in supported]
+
     def fetch_data(self) -> Dict[str, List[PairData]]:
         if self._data is None:
             # Cache data across multiple fields
-            analysis = {
-                "objectPerTransaction": ObjectsPerTransaction,
-                "objectPopularity": ObjectPopularity,
-                "objectClustering": ObjectClustering,
-            }
 
             print(self.field_list)
 
-            field_list = [
-                analysis[field] for field in self.field_list if field in analysis.keys()
-            ]
+            # Here we split up the field list into analysis and aggregation
+            analysis = AnalysisResolver.__get_supported(
+                AnalysisResolver.supported_analysis, self.field_list
+            )
 
-            self._data = OnlineEndpoint(field_list, self.start, self.end).run()
+            self._data = OnlineEndpoint(analysis, self.start, self.end).run()
+        print(self._data)
         return self._data
 
     @strawberry.field
     def object_per_transaction(self) -> List[PairData]:
-        print(self.fetch_data())
         return self.fetch_data()[ObjectsPerTransaction.__name__]
 
     @strawberry.field
@@ -81,4 +90,14 @@ class Query:
         return AnalysisResolver(start_date, end_date, analysis_names)
 
 
-schema = strawberry.Schema(query=Query)
+@strawberry.type
+class Subscription:
+    @strawberry.subscription
+    async def transactions_per_second(self) -> AsyncGenerator[List[FloatPoint], None]:
+        data = TPS().gen_res()
+        if isinstance(data, AggegrateResult):
+            for x, y in data.points:
+                yield [FloatPoint(x=float(x), y=float(y))]
+
+
+schema = strawberry.Schema(query=Query, subscription=Subscription)

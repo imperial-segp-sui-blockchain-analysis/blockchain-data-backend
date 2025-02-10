@@ -3,9 +3,10 @@ from abc import ABC, abstractmethod
 from collections import defaultdict
 import multiprocessing
 from typing import Any, Generator, Iterable, List, Optional, Set, Tuple
+from src.result_producer import ResultProducer
 from src.transaction_history import ChainObject, Tx
 import threading
-from scipy.stats import gaussian_kde  # type: ignore
+from scipy.stats import gaussian_kde
 import numpy as np
 from pyvis.network import Network  # type: ignore
 import pygraphviz  # type: ignore
@@ -202,7 +203,19 @@ class NodeGraph(Result):
         self.graph = net
 
 
-class Analysis(ABC):
+class AggegrateResult(Result):
+    def __init__(
+        self,
+        id: str,
+        title: str,
+        description: str,
+        data: Generator[Tuple[int, int], None, None],
+    ):
+        super().__init__(id, title, description)
+        self.points = data
+
+
+class Analysis(ResultProducer):
 
     @staticmethod
     def worker(analyser: "Analysis", q: Any) -> None:
@@ -243,10 +256,6 @@ class Analysis(ABC):
 
         # Create the results
         self.res.send(self.result)
-
-    @abstractmethod
-    def gen_res(self) -> Result:
-        pass
 
     @abstractmethod
     def process(self, tx: Tx) -> None:

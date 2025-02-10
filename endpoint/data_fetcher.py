@@ -73,6 +73,8 @@ class Endpoint(ABC):
                 PairStrData(
                     points=points_str,
                     label=value.description,
+                    x_axis=value.x_label,
+                    y_axis=value.y_label,
                 )
             ]
 
@@ -81,7 +83,15 @@ class Endpoint(ABC):
             points_float: List[FloatPoint] = [
                 FloatPoint(x=x, y=y) for x, y in value.data_points
             ]
-            return [PairFloatData(points=points_float, label=value.description)]
+            return [
+                PairFloatData(
+                    points=points_float,
+                    label=value.description,
+                    x_axis=value.x_label,
+                    y_axis=value.y_label,
+                )
+            ]
+
         elif isinstance(value, MultipleResult):
             # Loop through each result and map them
             aggregate: List[PairData] = []
@@ -101,6 +111,8 @@ class Endpoint(ABC):
                 PairFloatData(
                     points=points_line_chart_list,
                     label=value.description,
+                    x_axis=value.x_label,
+                    y_axis=value.y_label,
                 )
             ]
         else:

@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Generator, Iterator, List, Tuple
+from typing import Generator, List, Tuple
 
 from src.analysis import AggegrateResult, Result
 from src.result_producer import ResultProducer
@@ -12,21 +12,13 @@ class AggregateData:
 
 class AggregateDataBuilder:
 
-    @staticmethod
-    def __create_tuple(lines: Iterator[str]) -> Generator[Tuple[int, int], None, None]:
-        count = 0
-        for line in lines:
-            # Remove whitespac
-            count += 1
-            x, y = tuple(map(lambda x: int(x.strip()), line.split(":")))
-            yield (x, y)
-
-        print(count)
-
     # File format "k : v"
     def build_from_file(self, path: str) -> Generator[Tuple[int, int], None, None]:
         with open(path, "r") as data:
-            return AggregateDataBuilder.__create_tuple(data)
+            for line in data:
+                # Remove whitespac
+                x, y = tuple(map(lambda x: int(x.strip()), line.split(":")))
+                yield (x, y)
 
 
 class Aggregate(ResultProducer):

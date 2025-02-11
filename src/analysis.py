@@ -199,21 +199,29 @@ class BarChart(Result):
 #         self.graph = net
 
 
+class EmptyResult(Result):
+    def __init__(self) -> None:
+        super().__init__("", "", "")
+
+
 class Analysis(ABC):
 
     @staticmethod
     def worker(analyser: "Analysis", q: Any) -> None:
-        while True:
-            # Poll queue with blocking behaviour (wait for something in queue)
-            task: Optional[Tx] = q.get(block=True)
+        try:
+            while True:
+                # Poll queue with blocking behaviour (wait for something in queue)
+                task: Optional[Tx] = q.get(block=True)
 
-            # Termination signal
-            if task is None:
-                break
+                # Termination signal
+                if task is None:
+                    break
 
-            analyser.process(task)
+                analyser.process(task)
 
-        analyser.result = analyser.gen_res()
+            analyser.result = analyser.gen_res()
+        except Exception:
+            analyser.result = EmptyResult()
 
     def __init__(self, res: Generator[None, Result, None]) -> None:
         self.res = res

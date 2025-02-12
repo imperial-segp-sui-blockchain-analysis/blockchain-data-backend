@@ -2,6 +2,7 @@ from typing import Generator, List, Type, Dict
 
 from src.analysis import (
     Analysis,
+    EmptyResult,
     LineChart,
     Result,
     BarChart,
@@ -115,6 +116,9 @@ class Endpoint(ABC):
                     y_axis=value.y_label,
                 )
             ]
+        elif isinstance(value, EmptyResult):
+            print("Empty result from analysis, has something broken?")
+            return []
         else:
             # TODO: Handle fragments as well
             # Add tests for this

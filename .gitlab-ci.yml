@@ -68,7 +68,7 @@ update_image_docker_swarm:
     - ssh -o StrictHostKeyChecking=no $SSH_USER@$SSH_HOST << 'EOF'
         echo "SSH connection successful"
         docker pull "fm822/segp_blockchain_fun_and_profit:$TAG"
-        sudo docker service update --image "fm822/segp_blockchain_fun_and_profit:$TAG" "${STACK}_frontend"
+        sudo docker service update --image "fm822/segp_blockchain_fun_and_profit:$TAG" "${STACK}_${DOCKER_TAG}"
       EOF
   environment: production
   when: manual  # Allow manual execution of the deployment job

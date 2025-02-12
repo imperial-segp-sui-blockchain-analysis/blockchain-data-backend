@@ -8,7 +8,7 @@ stages:
 variables:
   DOCKER_REGISTRY: "docker.io"
   DOCKER_IMAGE: "fm822/segp_blockchain_fun_and_profit"  # Change this to your Docker Hub username and image name
-  DOCKER_TAG: "analysis-latest"  # You can change this to use dynamic tags like CI_COMMIT_SHA if you prefer
+  DOCKER_TAG: "analysis"  # You can change this to use dynamic tags like CI_COMMIT_SHA if you prefer
   DOCKER_USERNAME: fm822  # GitLab CI/CD automatically provides these variables
   DOCKER_PASSWORD: $CI_REGISTRY_PASS  # GitLab CI/CD automatically provides these variables
   DOCKER_STACK: "my_stack"

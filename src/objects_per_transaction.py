@@ -25,7 +25,9 @@ class ObjectsPerTransaction(Analysis):
             "Each transaction involves some number of objects, we can find the distribution of how many objects are in each transaction here."
         )
 
-        res: LineChart = LineChart(title, description, x_label, y_label)
+        res: LineChart = LineChart(
+            self.__class__.__name__, title, description, x_label, y_label
+        )
         x, pdf = fit_kde_dist(self.obj_lens)
         res.add_data(list(np.log(x)), pdf)
 

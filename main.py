@@ -26,7 +26,7 @@ def main() -> None:
     input_stream: Generator[Tx, None, None]
     if args.online:
         start = 1737373456000
-        end = start + 60 * 1000 * 10
+        end = start + 1000 * 60
         input_stream = get_online_input_stream(start, end)
     elif args.offline:
         input_stream = get_offline_input_stream()
@@ -38,8 +38,8 @@ def main() -> None:
         ObjectPopularity,
         BotDetection,
         ObjectsPerTransaction,
-        ObjectPeriodicity,
         ChainLoad,
+        ObjectPeriodicity,
     ]
     res_get = ResultGenerator(Report(), len(anal_list)).generator()
 

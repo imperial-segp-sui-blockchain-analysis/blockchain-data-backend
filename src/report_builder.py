@@ -13,7 +13,6 @@ from src.analysis import (
     MultipleResult,
     Result,
     ScatterPlot,
-    NodeGraph,
     LineChart,
 )
 from src.result_consumer import ResultConsumer
@@ -75,61 +74,27 @@ class Report(ResultConsumer):
             self.__add_multiple_results(res)
         elif isinstance(res, ScatterPlot):
             self.__add_scatter_plot(res)
-        elif isinstance(res, NodeGraph):
-            self.__add_node_graph(res)
         elif isinstance(res, LineChart):
             self.__add_line_chart(res)
         else:
             raise NotImplementedError
 
-    def __add_node_graph(self, data: NodeGraph) -> None:
-        # G = data.graph
-        # plt.figure(figsize=(8, 6))
-        # pos = graphviz_layout(G, prog="twopi")  # Try 'dot', 'neato', 'twopi'
-        # nx.draw(G, pos, with_labels=False, node_color="lightblue", edge_color="gray", node_size=10, font_size=10)
-        # plt.title("Cluster Visualization as a Graph")
-        # filename: str = f"temp_{uuid.uuid4().hex}.png"
-        # path: str = os.path.join(self.tmp_dir, filename)
-        # plt.savefig(path)
-        # plt.close()
+    # def __add_node_graph(self, data: NodeGraph) -> None:
 
-        # self.__add_figure(filename, path)
-        # G = nx.relabel_nodes(G, lambda x: str(x))
-        # net = Network(notebook=False)  # Set True if using Jupyter
-        # net.from_nx(G)
+    #     # # Save to HTML file
+    #     rand: str = uuid.uuid4().hex
+    #     path: str = os.path.join(self.tmp_dir, f"{rand}.html")
 
-        # for node in net.nodes:
-        #     node["label"] = ""
+    #     data.graph.toggle_physics(False)
+    #     print("[DEBUG] Outputting to html file")
+    #     data.graph.write_html(path)
 
-        # # Save to HTML file
-        path: str = os.path.join(self.tmp_dir, "interactive_graph.html")
-
-        # net = Network(notebook=False)
-
-        # # Separate clusters visually
-        # pos_offset = 0
-        # color_map = ["red", "blue", "green", "purple", "orange"]
-        # for i, component in enumerate(nx.connected_components(G)):
-        #     subgraph = self.convert_graph_to_python(G.subgraph(component))
-        #     pos = nx.spring_layout(subgraph, center=(pos_offset, 0))
-        #     pos_offset += 3  # Move each component apart
-
-        #     color = color_map[i % len(color_map)]  # Assign different colors
-        #     for node in subgraph.nodes:
-        #         net.add_node(node, x=int(pos[node][0]*1000), y=int(pos[node][1]*1000), color=color)
-        #     for edge in subgraph.edges():
-        #         net.add_edge(edge[0], edge[1])  # ✅ Correct method
-
-        data.graph.toggle_physics(False)
-        print("[DEBUG] Outputting to html file")
-        data.graph.write_html(path)
-
-        # self.doc.append(Hyperref(path, "Open Interactive Graph"))
-        self.doc.append(
-            NoEscape(
-                "\\href{}{}".format("interactive_graph.html", "Open Interactive Graph")
-            )
-        )
+    #     # self.doc.append(Hyperref(path, "Open Interactive Graph"))
+    #     self.doc.append(
+    #         NoEscape(
+    #             "\\href{{{}}}{{{}}}".format(f"{rand}.html", "Open Interactive Graph")
+    #         )
+    #     )
 
     def __add_multiple_results(self, data: MultipleResult) -> None:
         """Adds sections for multiple results

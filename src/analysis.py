@@ -1,14 +1,12 @@
 from abc import ABC, abstractmethod
 
-from collections import defaultdict
 import multiprocessing
-from typing import Any, Generator, Iterable, List, Optional, Set, Tuple
-from src.transaction_history import ChainObject, Tx
+from typing import Any, Generator, List, Optional, Tuple
+from src.result_producer import ResultProducer
+from src.transaction_history import Tx
 import threading
-from scipy.stats import gaussian_kde  # type: ignore
+from scipy.stats import gaussian_kde
 import numpy as np
-from pyvis.network import Network  # type: ignore
-import pygraphviz  # type: ignore
 
 
 class Result(ABC):
@@ -18,7 +16,7 @@ class Result(ABC):
         ABC: An abstract base class
     """
 
-    def __init__(self, identifier: str, title: str, description: str) -> None:
+    def __init__(self, producer: str, title: str, description: str) -> None:
         """Creates a result object with a title and description
 
         Args:
@@ -26,7 +24,7 @@ class Result(ABC):
             description (str): A description of the analysis carried out
         """
         # super().__init__()
-        self.id: str = identifier
+        self.id: str = producer
         self.title: str = title
         self.description: str = description
 
@@ -39,9 +37,9 @@ class MultipleResult(Result):
     """
 
     def __init__(
-        self, identifier: str, title: str, description: str, results: List[Result]
+        self, producer: str, title: str, description: str, results: List[Result]
     ) -> None:
-        super().__init__(identifier, title, description)
+        super().__init__(producer, title, description)
         self.results = results
 
 
@@ -56,7 +54,7 @@ class ScatterPlot(Result):
 
     def __init__(
         self,
-        identifier: str,
+        producer: str,
         title: str,
         description: str,
         x_label: str,
@@ -72,7 +70,7 @@ class ScatterPlot(Result):
             y_label (str): label for the y axis
             marker (str): the marker for the scatter plot
         """
-        super().__init__(identifier, title, description)
+        super().__init__(producer, title, description)
         self.x_label: str = x_label
         self.y_label: str = y_label
         self.marker: str = marker
@@ -92,9 +90,9 @@ class LineChart(Result):
     y_data: List[float]
 
     def __init__(
-        self, title: str, description: str, x_label: str, y_label: str
+        self, producer: str, title: str, description: str, x_label: str, y_label: str
     ) -> None:
-        super().__init__(self.__class__.__name__, title, description)
+        super().__init__(producer, title, description)
         self.x_label: str = x_label
         self.y_label: str = y_label
 
@@ -138,84 +136,105 @@ class BarChart(Result):
         self.y_data = y_data
 
 
-class NodeGraph(Result):
+# class NodeGraph(Result):
 
-    @staticmethod
-    def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
-        return sum(map(lambda x: hash(x.address), cs))
+#     @staticmethod
+#     def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
+#         return sum(map(lambda x: hash(x.address), cs))
 
+#     def __init__(
+#         self,
+#         title: str,
+#         description: str,
+#         clusters: defaultdict[Any, List[Set[ChainObject]]],
+#     ) -> None:
+#         super().__init__("", title, description)
+#         net = Network(notebook=False)
+#         print("[DEBUG] adding to pygraphviz")
+#         G = pygraphviz.AGraph(strict=False, directed=False)
+
+#         for elements in clusters.values():
+#             # small_or_large = sum(map(len, elements))
+#             # if small_or_large > 1000 or small_or_large < 5:
+#             #     continue
+#             # u = set().union(*elements)
+#             # v = set().intersection(*elements)
+
+#             # Filter for sparse graphs
+#             # if len(v) / len(u) > 0.4:
+#             #     continue
+#             # mi = min(map(len, elements))
+#             # ma = max(map(len, elements))
+#             # if len(elements) == 1 or mi / ma >= 0.1:
+#             #     continue
+
+#             names = {}
+#             for elems in elements:
+#                 name = NodeGraph.hashChainObjectList(elems)
+#                 # name = uuid.uuid4().hex
+#                 G.add_node(name, label="")
+#                 names[name] = elems
+
+#             for n1, s1 in names.items():
+#                 for n2, s2 in names.items():
+#                     if n1 != n2 and not s1.isdisjoint(s2):
+#                         G.add_edge(n1, n2)
+#             # for edge in itertools.combinations(names, 2):
+#             #     G.add_edge(edge[0], edge[1])
+
+#         # Compute layout using Graphviz (Options: "dot", "neato", "twopi", "fdp", "sfdp", "circo")
+#         print("[DEBUG] changing layout style")
+#         G.layout(prog="neato")
+#         print("[DEBUG] adding to pyvis")
+#         # Apply Graphviz positions to Pyvis
+#         for node in G.nodes():
+#             pos = node.attr["pos"]
+#             if pos:
+#                 x, y = map(float, pos.split(","))
+
+#                 net.add_node(node.name, x=x, y=-y, label="", size=5)
+
+#         for edge in G.edges():
+#             net.add_edge(edge[0], edge[1])
+
+#         self.graph = net
+
+
+class EmptyResult(Result):
+    def __init__(self) -> None:
+        super().__init__("", "", "")
+
+
+class AggegrateResult(Result):
     def __init__(
         self,
+        id: str,
         title: str,
         description: str,
-        clusters: defaultdict[int, List[Set[ChainObject]]],
-    ) -> None:
-        super().__init__("", title, description)
-        net = Network(notebook=False)
-        print("[DEBUG] adding to pygraphviz")
-        G = pygraphviz.AGraph(strict=False, directed=False)
-
-        for elements in clusters.values():
-            # small_or_large = sum(map(len, elements))
-            # if small_or_large > 1000 or small_or_large < 5:
-            #     continue
-            # u = set().union(*elements)
-            # v = set().intersection(*elements)
-
-            # Filter for sparse graphs
-            # if len(v) / len(u) > 0.4:
-            #     continue
-            mi = min(map(len, elements))
-            ma = max(map(len, elements))
-            if len(elements) == 1 or mi / ma >= 0.1:
-                continue
-
-            names = {}
-            for elems in elements:
-                name = self.hashChainObjectList(elems)
-                G.add_node(name, label="")
-                names[name] = elems
-
-            for n1, s1 in names.items():
-                for n2, s2 in names.items():
-                    if n1 != n2 and not s1.isdisjoint(s2):
-                        G.add_edge(n1, n2)
-            # for edge in itertools.combinations(names, 2):
-            #     G.add_edge(edge[0], edge[1])
-
-        # Compute layout using Graphviz (Options: "dot", "neato", "twopi", "fdp", "sfdp", "circo")
-        print("[DEBUG] changing layout style")
-        G.layout(prog="neato")
-        print("[DEBUG] adding to pyvis")
-        G.draw("graph.png")  # Save as PNG
-        # Apply Graphviz positions to Pyvis
-        for node in G.nodes():
-            pos = node.attr["pos"]
-            if pos:
-                x, y = map(float, pos.split(","))
-                net.add_node(node.name, x=x, y=-y, label="", size=5)
-
-        for edge in G.edges():
-            net.add_edge(edge[0], edge[1])
-
-        self.graph = net
+        data: Generator[Tuple[int, int], None, None],
+    ):
+        super().__init__(id, title, description)
+        self.points = data
 
 
-class Analysis(ABC):
+class Analysis(ResultProducer):
 
     @staticmethod
     def worker(analyser: "Analysis", q: Any) -> None:
-        while True:
-            # Poll queue with blocking behaviour (wait for something in queue)
-            task: Optional[Tx] = q.get(block=True)
+        try:
+            while True:
+                # Poll queue with blocking behaviour (wait for something in queue)
+                task: Optional[Tx] = q.get(block=True)
 
-            # Termination signal
-            if task is None:
-                break
+                # Termination signal
+                if task is None:
+                    break
 
-            analyser.process(task)
+                analyser.process(task)
 
-        analyser.result = analyser.gen_res()
+            analyser.result = analyser.gen_res()
+        except Exception:
+            analyser.result = EmptyResult()
 
     def __init__(self, res: Generator[None, Result, None]) -> None:
         self.res = res
@@ -242,10 +261,6 @@ class Analysis(ABC):
 
         # Create the results
         self.res.send(self.result)
-
-    @abstractmethod
-    def gen_res(self) -> Result:
-        pass
 
     @abstractmethod
     def process(self, tx: Tx) -> None:

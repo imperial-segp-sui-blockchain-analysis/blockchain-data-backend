@@ -8,8 +8,6 @@ from src.transaction_history import ChainObject, Tx
 import threading
 from scipy.stats import gaussian_kde
 import numpy as np
-from pyvis.network import Network  # type: ignore
-import pygraphviz  # type: ignore
 
 
 class Result(ABC):
@@ -152,55 +150,55 @@ class NodeGraph(Result):
         clusters: defaultdict[Any, List[Set[ChainObject]]],
     ) -> None:
         super().__init__("", title, description)
-        net = Network(notebook=False)
-        print("[DEBUG] adding to pygraphviz")
-        G = pygraphviz.AGraph(strict=False, directed=False)
+        # net = Network(notebook=False)
+        # print("[DEBUG] adding to pygraphviz")
+        # G = pygraphviz.AGraph(strict=False, directed=False)
 
-        for elements in clusters.values():
-            # small_or_large = sum(map(len, elements))
-            # if small_or_large > 1000 or small_or_large < 5:
-            #     continue
-            # u = set().union(*elements)
-            # v = set().intersection(*elements)
+        # for elements in clusters.values():
+        #     # small_or_large = sum(map(len, elements))
+        #     # if small_or_large > 1000 or small_or_large < 5:
+        #     #     continue
+        #     # u = set().union(*elements)
+        #     # v = set().intersection(*elements)
 
-            # Filter for sparse graphs
-            # if len(v) / len(u) > 0.4:
-            #     continue
-            # mi = min(map(len, elements))
-            # ma = max(map(len, elements))
-            # if len(elements) == 1 or mi / ma >= 0.1:
-            #     continue
+        #     # Filter for sparse graphs
+        #     # if len(v) / len(u) > 0.4:
+        #     #     continue
+        #     # mi = min(map(len, elements))
+        #     # ma = max(map(len, elements))
+        #     # if len(elements) == 1 or mi / ma >= 0.1:
+        #     #     continue
 
-            names = {}
-            for elems in elements:
-                name = NodeGraph.hashChainObjectList(elems)
-                # name = uuid.uuid4().hex
-                G.add_node(name, label="")
-                names[name] = elems
+        #     names = {}
+        #     for elems in elements:
+        #         name = NodeGraph.hashChainObjectList(elems)
+        #         # name = uuid.uuid4().hex
+        #         G.add_node(name, label="")
+        #         names[name] = elems
 
-            for n1, s1 in names.items():
-                for n2, s2 in names.items():
-                    if n1 != n2 and not s1.isdisjoint(s2):
-                        G.add_edge(n1, n2)
-            # for edge in itertools.combinations(names, 2):
-            #     G.add_edge(edge[0], edge[1])
+        #     for n1, s1 in names.items():
+        #         for n2, s2 in names.items():
+        #             if n1 != n2 and not s1.isdisjoint(s2):
+        #                 G.add_edge(n1, n2)
+        #     # for edge in itertools.combinations(names, 2):
+        #     #     G.add_edge(edge[0], edge[1])
 
-        # Compute layout using Graphviz (Options: "dot", "neato", "twopi", "fdp", "sfdp", "circo")
-        print("[DEBUG] changing layout style")
-        G.layout(prog="neato")
-        print("[DEBUG] adding to pyvis")
-        # Apply Graphviz positions to Pyvis
-        for node in G.nodes():
-            pos = node.attr["pos"]
-            if pos:
-                x, y = map(float, pos.split(","))
+        # # Compute layout using Graphviz (Options: "dot", "neato", "twopi", "fdp", "sfdp", "circo")
+        # print("[DEBUG] changing layout style")
+        # G.layout(prog="neato")
+        # print("[DEBUG] adding to pyvis")
+        # # Apply Graphviz positions to Pyvis
+        # for node in G.nodes():
+        #     pos = node.attr["pos"]
+        #     if pos:
+        #         x, y = map(float, pos.split(","))
 
-                net.add_node(node.name, x=x, y=-y, label="", size=5)
+        #         net.add_node(node.name, x=x, y=-y, label="", size=5)
 
-        for edge in G.edges():
-            net.add_edge(edge[0], edge[1])
+        # for edge in G.edges():
+        #     net.add_edge(edge[0], edge[1])
 
-        self.graph = net
+        # self.graph = net
 
 
 class AggegrateResult(Result):

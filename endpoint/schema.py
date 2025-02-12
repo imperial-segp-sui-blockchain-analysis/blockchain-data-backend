@@ -95,9 +95,18 @@ class Subscription:
     @strawberry.subscription
     async def transactions_per_second(self) -> AsyncGenerator[List[FloatPoint], None]:
         data = TPS().gen_res()
+        chunk_size = 50
+        chunky = []
+        count = 0
         if isinstance(data, AggegrateResult):
             for x, y in data.points:
-                yield [FloatPoint(x=float(x), y=float(y))]
+                count += 1
+                chunky.append(FloatPoint(x=float(x), y=float(y)))
+                if count == chunk_size:
+                    yield chunky
+                    count = 0
+                    chunky = []
+        yield chunky
 
 
 schema = strawberry.Schema(query=Query, subscription=Subscription)

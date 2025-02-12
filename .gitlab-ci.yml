@@ -1,8 +1,9 @@
 stages:
-  - docker_swarm
   - lint
   - test
   - deploy
+  - docker_swarm
+
 
 variables:
   DOCKER_REGISTRY: "docker.io"

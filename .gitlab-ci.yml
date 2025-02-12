@@ -63,8 +63,6 @@ update_image_docker_swarm:
     - mkdir -p ~/.ssh
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
-    - apt update && apt install -y iputils-ping
-    - ping $SSH_HOST
     # SSH into the VM and execute multiple commands
     - ssh -o StrictHostKeyChecking=no $SSH_USER@$SSH_HOST << 'EOF'
         echo "SSH connection successful"

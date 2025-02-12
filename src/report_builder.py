@@ -13,7 +13,6 @@ from src.analysis import (
     MultipleResult,
     Result,
     ScatterPlot,
-    NodeGraph,
     LineChart,
 )
 from src.result_consumer import ResultConsumer
@@ -75,29 +74,27 @@ class Report(ResultConsumer):
             self.__add_multiple_results(res)
         elif isinstance(res, ScatterPlot):
             self.__add_scatter_plot(res)
-        elif isinstance(res, NodeGraph):
-            self.__add_node_graph(res)
         elif isinstance(res, LineChart):
             self.__add_line_chart(res)
         else:
             raise NotImplementedError
 
-    def __add_node_graph(self, data: NodeGraph) -> None:
+    # def __add_node_graph(self, data: NodeGraph) -> None:
 
-        # # Save to HTML file
-        rand: str = uuid.uuid4().hex
-        path: str = os.path.join(self.tmp_dir, f"{rand}.html")
+    #     # # Save to HTML file
+    #     rand: str = uuid.uuid4().hex
+    #     path: str = os.path.join(self.tmp_dir, f"{rand}.html")
 
-        data.graph.toggle_physics(False)
-        print("[DEBUG] Outputting to html file")
-        data.graph.write_html(path)
+    #     data.graph.toggle_physics(False)
+    #     print("[DEBUG] Outputting to html file")
+    #     data.graph.write_html(path)
 
-        # self.doc.append(Hyperref(path, "Open Interactive Graph"))
-        self.doc.append(
-            NoEscape(
-                "\\href{{{}}}{{{}}}".format(f"{rand}.html", "Open Interactive Graph")
-            )
-        )
+    #     # self.doc.append(Hyperref(path, "Open Interactive Graph"))
+    #     self.doc.append(
+    #         NoEscape(
+    #             "\\href{{{}}}{{{}}}".format(f"{rand}.html", "Open Interactive Graph")
+    #         )
+    #     )
 
     def __add_multiple_results(self, data: MultipleResult) -> None:
         """Adds sections for multiple results

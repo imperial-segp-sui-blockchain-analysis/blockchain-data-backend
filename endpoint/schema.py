@@ -10,6 +10,7 @@ from src.analysis import AggegrateResult
 from src.objects_per_transaction import ObjectsPerTransaction
 from src.object_popularity import ObjectPopularity
 from src.object_clustering import ObjectClustering
+from src.object_periodicity import ObjectPeriodicity
 
 from primitives import FloatPoint, PairData
 
@@ -62,6 +63,10 @@ class AnalysisResolver:
     @strawberry.field
     def object_clustering(self) -> List[PairData]:
         return self.fetch_data()[ObjectClustering.__name__]
+
+    @strawberry.field
+    def object_periodicity(self) -> List[PairData]:
+        return self.fetch_data()[ObjectPeriodicity.__name__]
 
 
 @strawberry.type

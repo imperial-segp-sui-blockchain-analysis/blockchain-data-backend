@@ -2,6 +2,7 @@ stages:
   - lint
   - test
   - deploy
+  - docker_swarm
 
 variables:
   DOCKER_REGISTRY: "docker.io"
@@ -55,7 +56,7 @@ deploy:
     - master  # Run deployment only when we push to master
 
 update_image_docker_swarm:
-  stage: 
+  stage: docker_swarm
   script:
     # Setup SSH key
     # Create SSH directory and set correct permissions

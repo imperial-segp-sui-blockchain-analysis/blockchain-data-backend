@@ -9,6 +9,9 @@ variables:
   DOCKER_TAG: "analysis-latest"  # You can change this to use dynamic tags like CI_COMMIT_SHA if you prefer
   DOCKER_USERNAME: fm822  # GitLab CI/CD automatically provides these variables
   DOCKER_PASSWORD: $CI_REGISTRY_PASS  # GitLab CI/CD automatically provides these variables
+  DOCKER_STACK: "my_stack"
+  SSH_USER: "gitlab-runner"
+  SSH_HOST: "cloud-vm-44-10"
 
 # Lint with mypy
 lint:
@@ -46,6 +49,26 @@ deploy:
     - echo "Image built successfully."
     - docker push $DOCKER_IMAGE:$DOCKER_TAG
 
+  environment: production
+  when: manual  # Allow manual execution of the deployment job
+  only:
+    - master  # Run deployment only when we push to master
+
+update_image_docker_swarm:
+  stage: 
+  script:
+    # Setup SSH key
+    # Create SSH directory and set correct permissions
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+
+    # SSH into the VM and execute multiple commands
+    - ssh -o StrictHostKeyChecking=no $SSH_USER@$SSH_HOST << 'EOF'
+        echo "SSH connection successful"
+        docker pull "fm822/segp_blockchain_fun_and_profit:$TAG"
+        sudo docker service update --image "fm822/segp_blockchain_fun_and_profit:$TAG" "${STACK}_frontend"
+      EOF
   environment: production
   when: manual  # Allow manual execution of the deployment job
   only:

@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 
 import multiprocessing
 from typing import Any, Generator, List, Optional, Tuple
+from src.result_producer import ResultProducer
 from src.transaction_history import Tx
 import threading
 from scipy.stats import gaussian_kde
@@ -252,21 +253,53 @@ class BarChart(Result):
 #         self.graph = net
 
 
-class Analysis(ABC):
+class EmptyResult(Result):
+    def __init__(self) -> None:
+        super().__init__("", "", "")
+
+    def to_json(self) -> str:
+        """Convert to JSON for persistence"""
+        data = self.__dict__.copy()  # Copy object attributes
+        data["_type"] = self.__class__.__name__  # Store class name
+        return json.dumps(data)
+
+
+class AggegrateResult(Result):
+    def __init__(
+        self,
+        id: str,
+        title: str,
+        description: str,
+        data: Generator[Tuple[int, int], None, None],
+    ):
+        super().__init__(id, title, description)
+        self.points = data
+
+    def to_json(self) -> str:
+        """Convert to JSON for persistence"""
+        data = self.__dict__.copy()  # Copy object attributes
+        data["_type"] = self.__class__.__name__  # Store class name
+        return json.dumps(data)
+
+
+class Analysis(ResultProducer):
 
     @staticmethod
     def worker(analyser: "Analysis", q: Any) -> None:
-        while True:
-            # Poll queue with blocking behaviour (wait for something in queue)
-            task: Optional[Tx] = q.get(block=True)
+        try:
+            while True:
+                # Poll queue with blocking behaviour (wait for something in queue)
+                task: Optional[Tx] = q.get(block=True)
 
-            # Termination signal
-            if task is None:
-                break
+                # Termination signal
+                if task is None:
+                    break
 
-            analyser.process(task)
+                analyser.process(task)
 
-        analyser.result = analyser.gen_res()
+            analyser.result = analyser.gen_res()
+        except Exception:
+            analyser.result = EmptyResult()
 
     def __init__(self, res: Generator[None, Result, None]) -> None:
         self.res = res
@@ -293,10 +326,6 @@ class Analysis(ABC):
 
         # Create the results
         self.res.send(self.result)
-
-    @abstractmethod
-    def gen_res(self) -> Result:
-        pass
 
     @abstractmethod
     def process(self, tx: Tx) -> None:

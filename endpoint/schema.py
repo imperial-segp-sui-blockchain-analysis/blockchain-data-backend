@@ -3,7 +3,7 @@ import threading
 import uuid
 import strawberry
 
-from typing import Optional, List, Type
+from typing import AsyncGenerator, Optional, List, Type
 import datetime
 from endpoint.data_fetcher import OnlineEndpoint
 
@@ -21,6 +21,8 @@ from src.analysis import (
     Result,
     ScatterPlot,
 )
+from src.aggregate import TPS
+from src.analysis import AggegrateResult
 from src.objects_per_transaction import ObjectsPerTransaction
 from src.object_popularity import ObjectPopularity
 from src.object_clustering import ObjectClustering
@@ -117,13 +119,6 @@ analysis_class_mapping = {
     AnalysisType.OBJECT_CLUSTERING: ObjectClustering,
 }
 
-field_mapping = {
-    AnalysisType.OBJECT_PER_TRANSACTION: "object_per_transaction",
-    AnalysisType.OBJECT_POPULARITY: "object_popularity",
-    AnalysisType.OBJECT_PERIODICITY: "object_periodicity",
-    AnalysisType.OBJECT_CLUSTERING: "object_clustering",
-}
-
 
 @strawberry.type
 class AnalysisResolver:
@@ -213,6 +208,7 @@ class Mutation:
             end_time: int,
             analysis_id: str,
         ) -> None:
+
             endpoint = OnlineEndpoint(anal_list, start_time, end_time, analysis_id)
             endpoint.run()
 
@@ -225,4 +221,23 @@ class Mutation:
         return AnalysisResolver(analysis_id)
 
 
-schema = strawberry.Schema(query=Query, mutation=Mutation)
+@strawberry.type
+class Subscription:
+    @strawberry.subscription
+    async def transactions_per_second(self) -> AsyncGenerator[List[FloatPoint], None]:
+        data = TPS().gen_res()
+        chunk_size = 50
+        chunky = []
+        count = 0
+        if isinstance(data, AggegrateResult):
+            for x, y in data.points:
+                count += 1
+                chunky.append(FloatPoint(x=float(x), y=float(y)))
+                if count == chunk_size:
+                    yield chunky
+                    count = 0
+                    chunky = []
+        yield chunky
+
+
+schema = strawberry.Schema(query=Query, subscription=Subscription, mutation=Mutation)

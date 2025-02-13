@@ -1,3 +1,4 @@
+import os
 import asyncio
 import queue
 from concurrent.futures import ThreadPoolExecutor
@@ -10,7 +11,10 @@ class Ingestor:
     def __init__(self, start: int, end: int):
         self.start = start
         self.end = end
-        self.transport = WebsocketsTransport(url="ws://localhost:8000/graphql/ws/")
+        ingestor_endpoint = os.getenv("INGESTOR_ENDPOINT", "ingestor")
+        self.transport = WebsocketsTransport(
+            url="ws://{}:8000/graphql/ws/".format(ingestor_endpoint)
+        )
 
     async def subscribe_to_transactions(self, q: queue.Queue[Dict[str, Any]]) -> None:
         """

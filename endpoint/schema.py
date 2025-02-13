@@ -12,7 +12,7 @@ from src.object_popularity import ObjectPopularity
 from src.object_clustering import ObjectClustering
 from src.object_periodicity import ObjectPeriodicity
 
-from primitives import Data, FloatPoint
+from primitives import ClusterData, Data, FloatPoint, PairFloatData, PairStrData
 
 
 @strawberry.type
@@ -22,6 +22,7 @@ class AnalysisResolver:
         "objectPerTransaction": ObjectsPerTransaction,
         "objectPopularity": ObjectPopularity,
         "objectClustering": ObjectClustering,
+        "objectPeriodicity": ObjectPeriodicity,
     }
 
     def __init__(
@@ -38,7 +39,6 @@ class AnalysisResolver:
         return [supported[k] for k in attempted if k in supported]
 
     def fetch_data(self) -> Dict[str, List[Data]]:
-        print("Hello")
         if self._data is None:
             # Cache data across multiple fields
 
@@ -50,7 +50,7 @@ class AnalysisResolver:
             )
 
             self._data = OnlineEndpoint(analysis, self.start, self.end).run()
-        print(self._data)
+        print(self._data.keys())
         return self._data
 
     @strawberry.field
@@ -115,4 +115,8 @@ class Subscription:
         yield chunky
 
 
-schema = strawberry.Schema(query=Query, subscription=Subscription)
+schema = strawberry.Schema(
+    query=Query,
+    subscription=Subscription,
+    types=[PairFloatData, PairStrData, ClusterData],
+)

@@ -6,6 +6,7 @@ from src.transaction_history import Tx
 import threading
 from scipy.stats import gaussian_kde
 import numpy as np
+import json
 
 
 class Result(ABC):
@@ -23,9 +24,27 @@ class Result(ABC):
             description (str): A description of the analysis carried out
         """
         # super().__init__()
-        self.id: str = producer
+        self.producer: str = producer
         self.title: str = title
         self.description: str = description
+
+    @abstractmethod
+    def to_json(self) -> str:
+        pass
+
+    @classmethod
+    def from_json(cls, json_data: str) -> "Result":
+        data = json.loads(json_data)
+
+        # get type
+        class_type = data.pop("_type", "Result")
+
+        # get class represented
+        class_map = {subclass.__name__: subclass for subclass in cls.__subclasses__()}
+        class_map["Result"] = cls  # Ensure base class is included
+
+        # return result instance
+        return class_map[class_type](**data)
 
 
 class MultipleResult(Result):
@@ -41,6 +60,12 @@ class MultipleResult(Result):
         super().__init__(producer, title, description)
         self.results = results
 
+    def to_json(self) -> str:
+        """Convert to JSON for storage"""
+        data = self.__dict__.copy()
+        data["_type"] = self.__class__.__name__
+        return json.dumps(data)
+
 
 class ScatterPlot(Result):
     """An analysis result that can be interpreted as a scatter plot
@@ -48,8 +73,6 @@ class ScatterPlot(Result):
     Args:
         Result: Child of the result class
     """
-
-    data_points: List[Tuple[float, float]]
 
     def __init__(
         self,
@@ -59,6 +82,7 @@ class ScatterPlot(Result):
         x_label: str,
         y_label: str,
         marker: str = "x",
+        data_points: List[Tuple[float, float]] = [],
     ) -> None:
         """Contains all data needed to visualise a bar chart object
 
@@ -73,9 +97,16 @@ class ScatterPlot(Result):
         self.x_label: str = x_label
         self.y_label: str = y_label
         self.marker: str = marker
+        self.data_points: List[Tuple[float, float]] = data_points
 
     def add_data_points(self, data_points: List[Tuple[float, float]]) -> None:
         self.data_points = data_points
+
+    def to_json(self) -> str:
+        """Convert to JSON for persistence"""
+        data = self.__dict__.copy()
+        data["_type"] = self.__class__.__name__
+        return json.dumps(data)
 
 
 class LineChart(Result):
@@ -85,19 +116,31 @@ class LineChart(Result):
         Result: Extend the result object
     """
 
-    x_data: List[float]
-    y_data: List[float]
-
     def __init__(
-        self, producer: str, title: str, description: str, x_label: str, y_label: str
+        self,
+        producer: str,
+        title: str,
+        description: str,
+        x_label: str,
+        y_label: str,
+        x_data: List[float] = [],
+        y_data: List[float] = [],
     ) -> None:
         super().__init__(producer, title, description)
         self.x_label: str = x_label
         self.y_label: str = y_label
-
-    def add_data(self, x_data: List[float], y_data: List[float]) -> None:
         self.x_data: List[float] = x_data
         self.y_data: List[float] = y_data
+
+    def add_data(self, x_data: List[float], y_data: List[float]) -> None:
+        self.x_data = x_data
+        self.y_data = y_data
+
+    def to_json(self) -> str:
+        """Convert to JSON for persistence"""
+        data = self.__dict__.copy()  # Copy object attributes
+        data["_type"] = self.__class__.__name__  # Store class name
+        return json.dumps(data)
 
 
 class BarChart(Result):
@@ -117,6 +160,8 @@ class BarChart(Result):
         x_label: str,
         y_label: str,
         description: str,
+        x_data: List[str] = [],
+        y_data: List[float] = [],
     ) -> None:
         """Contains all data needed to visualise a bar chart object
 
@@ -129,10 +174,18 @@ class BarChart(Result):
         super().__init__(identifier, title, description)
         self.x_label: str = x_label
         self.y_label: str = y_label
+        self.x_data: List[str] = x_data
+        self.y_data: List[float] = y_data
 
     def add_data(self, x_data: List[str], y_data: List[float]) -> None:
         self.x_data = x_data
         self.y_data = y_data
+
+    def to_json(self) -> str:
+        """Convert to JSON for persistence"""
+        data = self.__dict__.copy()  # Copy object attributes
+        data["_type"] = self.__class__.__name__  # Store class name
+        return json.dumps(data)
 
 
 # class NodeGraph(Result):

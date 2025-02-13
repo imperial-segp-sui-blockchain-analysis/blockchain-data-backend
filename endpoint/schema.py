@@ -12,7 +12,7 @@ from src.object_popularity import ObjectPopularity
 from src.object_clustering import ObjectClustering
 from src.object_periodicity import ObjectPeriodicity
 
-from primitives import FloatPoint, PairData
+from primitives import Data, FloatPoint
 
 
 @strawberry.type
@@ -29,7 +29,7 @@ class AnalysisResolver:
     ):
         self.start = int(start.timestamp() * 1000)
         self.end = int(end.timestamp() * 1000)
-        self._data: Optional[Dict[str, List[PairData]]] = None
+        self._data: Optional[Dict[str, List[Data]]] = None
 
         self.field_list = field_list
 
@@ -37,7 +37,8 @@ class AnalysisResolver:
     def __get_supported(supported: Dict[str, Any], attempted: Iterable[str]) -> Any:
         return [supported[k] for k in attempted if k in supported]
 
-    def fetch_data(self) -> Dict[str, List[PairData]]:
+    def fetch_data(self) -> Dict[str, List[Data]]:
+        print("Hello")
         if self._data is None:
             # Cache data across multiple fields
 
@@ -53,19 +54,19 @@ class AnalysisResolver:
         return self._data
 
     @strawberry.field
-    def object_per_transaction(self) -> List[PairData]:
+    def object_per_transaction(self) -> List[Data]:
         return self.fetch_data()[ObjectsPerTransaction.__name__]
 
     @strawberry.field
-    def object_popularity(self) -> List[PairData]:
+    def object_popularity(self) -> List[Data]:
         return self.fetch_data()[ObjectPopularity.__name__]
 
     @strawberry.field
-    def object_clustering(self) -> List[PairData]:
+    def object_clustering(self) -> List[Data]:
         return self.fetch_data()[ObjectClustering.__name__]
 
     @strawberry.field
-    def object_periodicity(self) -> List[PairData]:
+    def object_periodicity(self) -> List[Data]:
         return self.fetch_data()[ObjectPeriodicity.__name__]
 
 

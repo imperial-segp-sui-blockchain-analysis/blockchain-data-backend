@@ -1,9 +1,9 @@
 from abc import ABC, abstractmethod
 
 import multiprocessing
-from typing import Any, Generator, List, Optional, Tuple
+from typing import Any, Generator, Iterable, List, Optional, Set, Tuple
 from src.result_producer import ResultProducer
-from src.transaction_history import Tx
+from src.transaction_history import ChainObject, Tx
 import threading
 from scipy.stats import gaussian_kde
 import numpy as np
@@ -136,68 +136,48 @@ class BarChart(Result):
         self.y_data = y_data
 
 
-# class NodeGraph(Result):
+class Link:
+    def __init__(self, source: ChainObject, target: ChainObject):
+        self.source = source
+        self.target = target
 
-#     @staticmethod
-#     def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
-#         return sum(map(lambda x: hash(x.address), cs))
 
-#     def __init__(
-#         self,
-#         title: str,
-#         description: str,
-#         clusters: defaultdict[Any, List[Set[ChainObject]]],
-#     ) -> None:
-#         super().__init__("", title, description)
-#         net = Network(notebook=False)
-#         print("[DEBUG] adding to pygraphviz")
-#         G = pygraphviz.AGraph(strict=False, directed=False)
+class Cluster:
+    def __init__(self, id: int, nodes: List[ChainObject], links: List[Link]) -> None:
+        self.id = id
+        self.nodes = nodes
+        self.links = links
 
-#         for elements in clusters.values():
-#             # small_or_large = sum(map(len, elements))
-#             # if small_or_large > 1000 or small_or_large < 5:
-#             #     continue
-#             # u = set().union(*elements)
-#             # v = set().intersection(*elements)
 
-#             # Filter for sparse graphs
-#             # if len(v) / len(u) > 0.4:
-#             #     continue
-#             # mi = min(map(len, elements))
-#             # ma = max(map(len, elements))
-#             # if len(elements) == 1 or mi / ma >= 0.1:
-#             #     continue
+class ClustersResult(Result):
+    def __init__(
+        self, producer: str, title: str, description: str, clusters: List[Cluster] = []
+    ) -> None:
+        super().__init__(producer, title, description)
+        self.title = title
+        self.description = description
+        self.clusters = clusters
 
-#             names = {}
-#             for elems in elements:
-#                 name = NodeGraph.hashChainObjectList(elems)
-#                 # name = uuid.uuid4().hex
-#                 G.add_node(name, label="")
-#                 names[name] = elems
+    @staticmethod
+    def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
+        return sum(map(lambda x: hash(x.address), cs))
 
-#             for n1, s1 in names.items():
-#                 for n2, s2 in names.items():
-#                     if n1 != n2 and not s1.isdisjoint(s2):
-#                         G.add_edge(n1, n2)
-#             # for edge in itertools.combinations(names, 2):
-#             #     G.add_edge(edge[0], edge[1])
+    def add_bundle_objects(self, objs: Set[ChainObject]) -> None:
+        links: List[Link] = []
+        MAX_LINKS = 10
+        for obj in objs:
+            for obj2 in objs:
+                if len(links) > MAX_LINKS:
+                    break
+                if obj2 != obj:
+                    links.append(Link(obj, obj2))
 
-#         # Compute layout using Graphviz (Options: "dot", "neato", "twopi", "fdp", "sfdp", "circo")
-#         print("[DEBUG] changing layout style")
-#         G.layout(prog="neato")
-#         print("[DEBUG] adding to pyvis")
-#         # Apply Graphviz positions to Pyvis
-#         for node in G.nodes():
-#             pos = node.attr["pos"]
-#             if pos:
-#                 x, y = map(float, pos.split(","))
+            if len(links) > MAX_LINKS:
+                break
 
-#                 net.add_node(node.name, x=x, y=-y, label="", size=5)
-
-#         for edge in G.edges():
-#             net.add_edge(edge[0], edge[1])
-
-#         self.graph = net
+        self.clusters.append(
+            Cluster(ClustersResult.hashChainObjectList(objs), list(objs), links)
+        )
 
 
 class EmptyResult(Result):

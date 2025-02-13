@@ -2,6 +2,7 @@ from collections import defaultdict
 from src.transaction_history import ChainObject, Tx
 from src.analysis import (
     Analysis,
+    ClustersResult,
     MultipleResult,
     Result,
     BarChart,
@@ -99,6 +100,12 @@ class ObjectClustering(Analysis):
             self.__class__.__name__, title, description, x_label, y_label
         )
 
+    def __gen_clusters_result(self) -> ClustersResult:
+        title = "Clusters: All clusters extracted from objects"
+        description = "Disjoint clusters of objects that interact together"
+
+        return ClustersResult(self.__class__.__name__, title, description)
+
     def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of times each object is referenced.
 
@@ -112,6 +119,7 @@ class ObjectClustering(Analysis):
         merges_by_clusters: ScatterPlot = self.__gen_merges_against_clustering_size()
         clustering_freq: BarChart = self.__gen_clustering_frequency()
         merges_freq: BarChart = self.__gen_merges_frequency()
+        clusters_result: ClustersResult = self.__gen_clusters_result()
 
         cluster_counts: defaultdict[int, float] = defaultdict(float)
         merges_counts: defaultdict[int, float] = defaultdict(float)
@@ -130,6 +138,7 @@ class ObjectClustering(Analysis):
                 cluster_unions.append(ClusterUnioned(set.union(*v), len(v)))
 
         for cluster in cluster_unions:
+            clusters_result.add_bundle_objects(cluster.cluster)
             cluster_counts[len(cluster.cluster)] += 1
             merges_counts[cluster.merges] += 1
             data_points.append((len(cluster.cluster), cluster.merges))
@@ -146,7 +155,7 @@ class ObjectClustering(Analysis):
             self.__class__.__name__,
             "Multiple: Object clustering",
             "Multiple results for object clustering",
-            [clustering_freq, merges_freq, merges_by_clusters],
+            [clusters_result, clustering_freq, merges_freq, merges_by_clusters],
         )
 
     def process(self, tx: Tx) -> None:

@@ -170,6 +170,7 @@ class AnalysisResolver:
 class Query:
     @strawberry.field
     def get_analysis_by_id(self, id: str) -> Optional[AnalysisResolver]:
+        print(f"[DEBUG] received information request for report {id}")
         return AnalysisResolver(id)
 
 

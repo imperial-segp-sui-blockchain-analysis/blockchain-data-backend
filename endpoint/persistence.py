@@ -2,7 +2,7 @@ import json
 import os
 from typing import Any, Dict, List
 
-from src.analysis import Result
+from src.analysis import EmptyResult, Result
 
 TMP_DIR = "../tmp/reports"
 
@@ -85,7 +85,7 @@ def fetch_result(report_id: str, producer_tag: str) -> Result:
     )  # Load from folder
 
     if not os.path.exists(file_path):
-        raise FileNotFoundError(f"No report found for ID {report_id} @ {file_path}")
+        return EmptyResult()
 
     with open(file_path, "r") as f:
         data = json.load(f)

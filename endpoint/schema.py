@@ -39,19 +39,14 @@ class AnalysisResolver:
         return [supported[k] for k in attempted if k in supported]
 
     def fetch_data(self) -> Dict[str, List[Data]]:
-        if self._data is None:
-            # Cache data across multiple fields
+        # Cache data across multiple fields
 
-            print(self.field_list)
+        # Here we split up the field list into analysis and aggregation
+        analysis = AnalysisResolver.__get_supported(
+            AnalysisResolver.supported_analysis, self.field_list
+        )
 
-            # Here we split up the field list into analysis and aggregation
-            analysis = AnalysisResolver.__get_supported(
-                AnalysisResolver.supported_analysis, self.field_list
-            )
-
-            self._data = OnlineEndpoint(analysis, self.start, self.end).run()
-        print(self._data.keys())
-        return self._data
+        return OnlineEndpoint(analysis, self.start, self.end).run()
 
     @strawberry.field
     def object_per_transaction(self) -> List[Data]:
@@ -63,7 +58,11 @@ class AnalysisResolver:
 
     @strawberry.field
     def object_clustering(self) -> List[Data]:
-        return self.fetch_data()[ObjectClustering.__name__]
+        data = self.fetch_data()
+        if (ObjectClustering.__name__) in data:
+            return self.fetch_data()[ObjectClustering.__name__]
+
+        return []
 
     @strawberry.field
     def object_periodicity(self) -> List[Data]:

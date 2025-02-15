@@ -47,7 +47,6 @@ def main() -> None:
     pipeline: Pipeline = Pipeline(anal_list, input_stream, res_get)
 
     pipeline.run()
-
     res_get.close()
 
 

@@ -1,13 +1,47 @@
 import json
-import os
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Set
 
 from src.analysis import EmptyResult, Result
 
+from pymongo import MongoClient
+
+
 TMP_DIR = "../tmp/reports"
+MONGO_ENDPOINT = "mongodb:27017"
+
+MONGO_USERNAME = "toor"
+MONGO_PASSWORD = "ssapword"
+MONGO_HOST = "mongodb"
+MONGO_PORT = 27017
+MONGO_DB = "results"
+
+MONGO_URI = f"mongodb://{MONGO_USERNAME}:{MONGO_PASSWORD}@{MONGO_HOST}:{MONGO_PORT}/?authSource=admin"
+
+client: MongoClient[Any] = MongoClient(MONGO_URI)
+db = client[MONGO_DB]
+
+metadata = db["metadata"]
+result_data = db["result_data"]
+
+# result_data.create_index("report_id", unique=True)
+# result_data.create_index("producer", unique=True)
+
+result_data.create_index([("producer", 1), ("report_id", 1)], unique=True)
+metadata.create_index("report_id", unique=True)
+
+# Create a compound unique index
+# collection.create_index(
+#     [("start", 1), ("end", 1), ("status", 1), ("selected_analyses", 1)],
+#     unique=True
+# )
 
 
 class ReportMetaData:
+
+    EMPTYRES = {"id": "", "start": "", "end": "", "status": "", "selected_analyses": []}
+
+    FIELDS: Set[str] = set(EMPTYRES.keys())
+
     def __init__(
         self, id: str, start: str, end: str, status: str, selected_analyses: List[str]
     ):
@@ -23,71 +57,54 @@ class ReportMetaData:
             "start": self.start,
             "end": self.end,
             "status": self.status,
-            "selected_analyses": self.selected_analyses,
+            "selected_analyses": sorted(self.selected_analyses),
         }
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "ReportMetaData":
-        return cls(**data)
+        return cls(**{k: v for k, v in data.items() if k in ReportMetaData.FIELDS})
+
+    @classmethod
+    def empty_result_metadata(cls) -> "ReportMetaData":
+        return cls.from_dict(cls.EMPTYRES)
 
 
 def persist_metadata(report_id: str, data: ReportMetaData) -> None:
-    report_dir = os.path.join(TMP_DIR, report_id)
-    os.makedirs(report_dir, exist_ok=True)
 
-    file_path = os.path.join(report_dir, "metadata.json")
-
-    with open(file_path, "w") as f:
-        json.dump(data.to_dict(), f, indent=4)
+    metadata.insert_one({"report_id": report_id, **data.to_dict()})
 
 
 def fetch_metadata(report_id: str) -> ReportMetaData:
-    file_path = os.path.join(TMP_DIR, report_id, "metadata.json")  # Load from folder
 
-    if not os.path.exists(file_path):
-        raise FileNotFoundError(f"No report found for ID {report_id}")
+    record = metadata.find_one({"report_id": report_id})
 
-    with open(file_path, "r") as f:
-        data = json.load(f)
-
-    return ReportMetaData.from_dict(data)
+    if record:
+        return ReportMetaData.from_dict(record)
+    else:
+        print("[ERROR] Report not found")
+        return ReportMetaData.empty_result_metadata()
 
 
 def persist_result(report_id: str, data: Result) -> None:
-    report_dir = os.path.join(TMP_DIR, report_id)
-    os.makedirs(report_dir, exist_ok=True)
 
-    file_path = os.path.join(report_dir, f"{data.producer}.json")
-
-    with open(file_path, "w") as f:
-        json.dump(data.to_json(), f, indent=4)
+    result_data.insert_one(
+        {
+            "report_id": report_id,
+            "producer": data.producer,
+            "result": json.loads(data.to_json()),
+        }
+    )
 
 
 def persist_completion(report_id: str) -> None:
-    file_path = os.path.join(TMP_DIR, report_id, "metadata.json")  # Load from folder
-
-    if not os.path.exists(file_path):
-        raise FileNotFoundError(f"No report found for ID {report_id}")
-
-    with open(file_path, "r") as f:
-        data = json.load(f)
-
-    metadata = ReportMetaData.from_dict(data)
-    metadata.status = "COMPLETE"
-
-    with open(file_path, "w") as f:
-        json.dump(metadata.to_dict(), f, indent=4)
+    metadata.update_one({"report_id": report_id}, {"$set": {"status": "COMPLETE"}})
 
 
 def fetch_result(report_id: str, producer_tag: str) -> Result:
-    file_path = os.path.join(
-        TMP_DIR, report_id, f"{producer_tag}.json"
-    )  # Load from folder
+    record = result_data.find_one({"report_id": report_id, "producer": producer_tag})
 
-    if not os.path.exists(file_path):
+    if record:
+        return Result.from_json(record["result"])
+    else:
+        print("[ERROR] Result not found")
         return EmptyResult()
-
-    with open(file_path, "r") as f:
-        data = json.load(f)
-
-    return Result.from_json(data)

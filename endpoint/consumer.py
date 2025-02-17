@@ -1,6 +1,6 @@
 from endpoint.persistence import persist_completion, persist_result
 from src.result_consumer import ResultConsumer
-from src.analysis import Result
+from src.analysis.analysis import Result
 
 
 class CollectResultConsumer(ResultConsumer):

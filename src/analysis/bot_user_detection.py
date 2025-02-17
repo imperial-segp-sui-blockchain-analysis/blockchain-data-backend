@@ -1,7 +1,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Callable, Generator, Iterable, List, Optional, Tuple
-from src.analysis import Analysis, MultipleResult, Result, ScatterPlot
+from src.analysis.analysis import Analysis, MultipleResult, Result, ScatterPlot
 from src.transaction_history import Sender, Tx
 
 

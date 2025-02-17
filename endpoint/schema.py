@@ -13,7 +13,7 @@ from endpoint.persistence import (
     fetch_result,
     persist_metadata,
 )
-from src.analysis import (
+from src.analysis.analysis import (
     Analysis,
     BarChart,
     LineChart,
@@ -22,11 +22,11 @@ from src.analysis import (
     ScatterPlot,
 )
 from src.aggregate import TPS
-from src.analysis import AggegrateResult
-from src.objects_per_transaction import ObjectsPerTransaction
-from src.object_popularity import ObjectPopularity
-from src.object_clustering import ObjectClustering
-from src.object_periodicity import ObjectPeriodicity
+from src.analysis.analysis import AggegrateResult
+from src.analysis.objects_per_transaction import ObjectsPerTransaction
+from src.analysis.object_popularity import ObjectPopularity
+from src.analysis.object_clustering import ObjectClustering
+from src.analysis.object_periodicity import ObjectPeriodicity
 
 from endpoint.primitives import (
     FloatPoint,

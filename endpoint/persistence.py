@@ -1,7 +1,7 @@
 import json
 from typing import Any, Dict, List, Set
 
-from src.analysis import EmptyResult, Result
+from src.analysis.analysis import EmptyResult, Result
 
 from pymongo import MongoClient
 

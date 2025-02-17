@@ -1,15 +1,15 @@
 import argparse
 from typing import Generator, List, Type
-from src.bot_user_detection import BotDetection
-from src.chain_load import ChainLoad
-from src.object_periodicity import ObjectPeriodicity
-from src.object_popularity import ObjectPopularity
+from src.analysis.bot_user_detection import BotDetection
+from src.analysis.chain_load import ChainLoad
+from src.analysis.object_periodicity import ObjectPeriodicity
+from src.analysis.object_popularity import ObjectPopularity
 from src.pipeline import Pipeline
 from src.report_builder import Report
 from src.result_generator import ResultGenerator
 from src.transaction_history import Tx
-from src.analysis import Analysis
-from src.objects_per_transaction import ObjectsPerTransaction
+from src.analysis.analysis import Analysis
+from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.utils import get_online_input_stream, get_offline_input_stream
 
 

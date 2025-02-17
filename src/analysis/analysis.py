@@ -294,20 +294,19 @@ class ClustersResult(Result):
         return json.dumps(self.to_dict(), indent=4)
 
     @classmethod
-    def from_json(cls, json_data: str) -> "ClustersResult":
-        data = json.loads(json_data)
-        data.pop("_type", None)
+    def from_dict(cls, data_dict: Dict[str, Any]) -> "ClustersResult":
+        data_dict.pop("_type", None)
 
-        clusters_data = data.pop("clusters", [])
+        clusters_data = data_dict.pop("clusters", [])
         clusters = [Cluster.from_json(cluster) for cluster in clusters_data]
 
-        data["clusters"] = clusters
+        data_dict["clusters"] = clusters
 
         return cls(
-            producer=data["producer"],
-            title=data["title"],
-            description=data["description"],
-            clusters=data["clusters"],
+            producer=data_dict["producer"],
+            title=data_dict["title"],
+            description=data_dict["description"],
+            clusters=data_dict["clusters"],
         )
 
 

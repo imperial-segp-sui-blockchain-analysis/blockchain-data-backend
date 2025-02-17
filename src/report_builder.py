@@ -8,7 +8,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import uuid
 import os
-from src.analysis import (
+from src.analysis.analysis import (
     BarChart,
     MultipleResult,
     Result,

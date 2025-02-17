@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from src.analysis import Result
+from src.analysis.analysis import Result
 
 
 class ResultConsumer(ABC):

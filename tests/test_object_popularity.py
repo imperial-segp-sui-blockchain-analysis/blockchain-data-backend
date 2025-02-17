@@ -1,7 +1,7 @@
 from src.result_generator import dummmy_res_generator
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
-from src.object_popularity import ObjectPopularity
-from src.analysis import LineChart, Result
+from src.analysis.object_popularity import ObjectPopularity
+from src.analysis.analysis import LineChart, Result
 from datetime import datetime
 
 # Create a history to use

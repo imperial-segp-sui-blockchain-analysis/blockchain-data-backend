@@ -2,7 +2,7 @@ from endpoint.consumer import CollectResultConsumer
 
 from typing import Generator, List, Type
 
-from src.analysis import Analysis
+from src.analysis.analysis import Analysis
 from src.pipeline import Pipeline
 from src.result_generator import ResultGenerator
 from src.transaction_history import Tx

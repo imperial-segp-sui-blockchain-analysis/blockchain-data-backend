@@ -15,8 +15,12 @@ class FloatPoint:
 
 
 @strawberry.interface
-class AbstractPairData:
+class Data:
     label: Optional[str]
+
+
+@strawberry.interface
+class AbstractPairData(Data):
     x_axis: Optional[str]
     y_axis: Optional[str]
 
@@ -29,6 +33,29 @@ class PairStrData(AbstractPairData):
 @strawberry.type
 class PairFloatData(AbstractPairData):
     points: List[FloatPoint]
+
+
+@strawberry.type
+class Link:
+    source: str
+    target: str
+
+
+@strawberry.type
+class Node:
+    id: str
+
+
+@strawberry.type
+class Cluster:
+    clusterId: str
+    nodes: List[Node]
+    links: List[Link]
+
+
+@strawberry.type
+class ClusterData(Data):
+    clusters: List[Cluster]
 
 
 PairData = Annotated[Union[PairStrData, PairFloatData], strawberry.union("PairData")]

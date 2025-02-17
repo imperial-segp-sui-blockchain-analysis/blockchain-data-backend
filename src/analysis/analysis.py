@@ -1,13 +1,14 @@
 from abc import ABC, abstractmethod
 
 import multiprocessing
-from typing import Any, Dict, Generator, List, Optional, Tuple
+from typing import Any, Dict, Generator, Iterable, List, Optional, Set, Tuple
 from src.result_producer import ResultProducer
-from src.transaction_history import Tx
+from src.transaction_history import ChainObject, Tx
 import threading
 from scipy.stats import gaussian_kde
 import numpy as np
 import json
+import uuid
 
 
 class Result(ABC):
@@ -35,6 +36,7 @@ class Result(ABC):
 
     @classmethod
     def from_json(cls, json_data: str) -> "Result":
+        print("RUNNING FORM JSON FROM RESULT", flush=True)
         data = json.loads(json_data)
 
         return Result.from_dict(data)
@@ -193,68 +195,121 @@ class BarChart(Result):
         return json.dumps(data)
 
 
-# class NodeGraph(Result):
+class Link:
+    def __init__(self, source: str, target: str):
+        self.source = source
+        self.target = target
 
-#     @staticmethod
-#     def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
-#         return sum(map(lambda x: hash(x.address), cs))
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "source": str(self.source),
+            "target": str(self.target),
+        }
 
-#     def __init__(
-#         self,
-#         title: str,
-#         description: str,
-#         clusters: defaultdict[Any, List[Set[ChainObject]]],
-#     ) -> None:
-#         super().__init__("", title, description)
-#         net = Network(notebook=False)
-#         print("[DEBUG] adding to pygraphviz")
-#         G = pygraphviz.AGraph(strict=False, directed=False)
+    @classmethod
+    def from_json(cls, data: dict[str, str]) -> "Link":
+        return cls(**data)
 
-#         for elements in clusters.values():
-#             # small_or_large = sum(map(len, elements))
-#             # if small_or_large > 1000 or small_or_large < 5:
-#             #     continue
-#             # u = set().union(*elements)
-#             # v = set().intersection(*elements)
 
-#             # Filter for sparse graphs
-#             # if len(v) / len(u) > 0.4:
-#             #     continue
-#             # mi = min(map(len, elements))
-#             # ma = max(map(len, elements))
-#             # if len(elements) == 1 or mi / ma >= 0.1:
-#             #     continue
+class Node:
+    def __init__(self, id: str):
+        self.id = id
 
-#             names = {}
-#             for elems in elements:
-#                 name = NodeGraph.hashChainObjectList(elems)
-#                 # name = uuid.uuid4().hex
-#                 G.add_node(name, label="")
-#                 names[name] = elems
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "id": self.id,
+        }
 
-#             for n1, s1 in names.items():
-#                 for n2, s2 in names.items():
-#                     if n1 != n2 and not s1.isdisjoint(s2):
-#                         G.add_edge(n1, n2)
-#             # for edge in itertools.combinations(names, 2):
-#             #     G.add_edge(edge[0], edge[1])
+    @classmethod
+    def from_json(cls, data: dict[str, str]) -> "Node":
+        return cls(**data)
 
-#         # Compute layout using Graphviz (Options: "dot", "neato", "twopi", "fdp", "sfdp", "circo")
-#         print("[DEBUG] changing layout style")
-#         G.layout(prog="neato")
-#         print("[DEBUG] adding to pyvis")
-#         # Apply Graphviz positions to Pyvis
-#         for node in G.nodes():
-#             pos = node.attr["pos"]
-#             if pos:
-#                 x, y = map(float, pos.split(","))
 
-#                 net.add_node(node.name, x=x, y=-y, label="", size=5)
+class Cluster:
+    def __init__(self, id: str, nodes: List[Node], links: List[Link]) -> None:
+        self.id = id
+        self.nodes = nodes
+        self.links = links
 
-#         for edge in G.edges():
-#             net.add_edge(edge[0], edge[1])
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "nodes": [node.to_dict() for node in self.nodes],
+            "links": [link.to_dict() for link in self.links],
+        }
 
-#         self.graph = net
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> "Cluster":
+        links = [Link.from_json(link) for link in data.get("links", [])]
+        data["links"] = links
+
+        nodes: List[Node] = [Node.from_json(node) for node in data.get("nodes", [])]
+        data["nodes"] = nodes
+        return cls(**data)
+
+
+class ClustersResult(Result):
+    def __init__(
+        self, producer: str, title: str, description: str, clusters: List[Cluster] = []
+    ) -> None:
+        super().__init__(producer, title, description)
+        self.title = title
+        self.description = description
+        self.clusters = clusters
+
+    @staticmethod
+    def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
+        return sum(map(lambda x: hash(x.address), cs))
+
+    def add_bundle_objects(self, objs: Set[ChainObject]) -> None:
+        links: List[Link] = []
+        MAX_LINKS = 10
+
+        for obj in objs:
+            for obj2 in objs:
+                if len(links) > MAX_LINKS:
+                    break
+                if obj2 != obj:
+                    links.append(Link(obj.address, obj2.address))
+
+            if len(links) > MAX_LINKS:
+                break
+
+        self.clusters.append(
+            Cluster(
+                str(uuid.uuid1().int),
+                list(map(lambda obj: Node(obj.address), objs)),
+                links,
+            )
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "producer": self.producer,
+            "title": self.title,
+            "_type": self.__class__.__name__,
+            "description": self.description,
+            "clusters": [cluster.to_dict() for cluster in self.clusters],
+        }
+
+    def to_json(self) -> str:
+        return json.dumps(self.to_dict(), indent=4)
+
+    @classmethod
+    def from_dict(cls, data_dict: Dict[str, Any]) -> "ClustersResult":
+        data_dict.pop("_type", None)
+
+        clusters_data = data_dict.pop("clusters", [])
+        clusters = [Cluster.from_json(cluster) for cluster in clusters_data]
+
+        data_dict["clusters"] = clusters
+
+        return cls(
+            producer=data_dict["producer"],
+            title=data_dict["title"],
+            description=data_dict["description"],
+            clusters=data_dict["clusters"],
+        )
 
 
 class EmptyResult(Result):

@@ -165,34 +165,5 @@ def build_ingestor_query() -> str:
     )
 
 
-def test_query() -> None:
-    # Create the builder with the operation name.
-    builder = GraphQLQueryBuilder(
-        operation_type="subscription", operation_name="getData"
-    )
-
-    # Build the user field with arguments and subfields.
-    user_field = GraphQLField(
-        name="user",
-        arguments={"id": "$userId"},  # Use $userId to indicate the variable.
-        subfields=[GraphQLField("id"), GraphQLField("name"), GraphQLField("email")],
-    )
-
-    print(user_field.to_string())
-
-    # Define a variable for the query.
-    builder.add_variable("startTimestampMs", "Int!", None)
-    builder.add_variable("endTimestampMs", "Int!", None)
-
-    # Add the user field to the query.
-    builder.add_field(user_field)
-
-    # Generate the query string and get the variables.
-    query_str = builder.build()
-
-    print("Generated GraphQL Query:")
-    print(query_str)
-
-
 if __name__ == "__main__":
     print(build_ingestor_query())

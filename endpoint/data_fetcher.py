@@ -1,6 +1,6 @@
 from typing import Generator, List, Type
 
-from src.analysis import (
+from src.analysis.analysis import (
     Analysis,
 )
 from src.transaction_history import Tx

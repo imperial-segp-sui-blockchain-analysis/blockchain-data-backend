@@ -2,7 +2,7 @@ import json
 from typing import Generator, List
 
 from src.transaction_history import Sender, Tx, TxJSON, ChainObject
-from src.ingest import IngestorPool
+from src.ingestor.ingest import IngestorPool
 
 NUM_INGEST_THREADS = 1
 

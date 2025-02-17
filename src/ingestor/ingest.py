@@ -6,6 +6,8 @@ from typing import Any, Dict, Generator
 from gql import Client, gql
 from gql.transport.websockets import WebsocketsTransport
 
+from src.ingestor.ingest_graphql_builder import build_ingestor_query
+
 
 class Ingestor:
     def __init__(self, start: int, end: int):
@@ -20,38 +22,8 @@ class Ingestor:
         """
         Subscribe to transactions and put the results into a queue.
         """
-        subscription_query = gql(
-            """
-            subscription($startTimestampMs: Int!, $endTimestampMs: Int!) {
-                transactionStream(startTimestampMs: $startTimestampMs, endTimestampMs: $endTimestampMs) {
-                    transactions {
-                        timestamp
-                        objects {
-                        unwrappedObjects {
-                            address
-                        }
-                        mutatedObjects {
-                            address
-                        }
-                        deletedObjects {
-                            address
-                        }
-                        newObjects {
-                            address
-                        }
-                        wrappedObjects {
-                            address
-                        }
-                        }
-                        sender {
-                            address
-                        }
-                }
-                    
-                }
-            }
-            """
-        )
+
+        subscription_query = gql(build_ingestor_query())
 
         try:
             async with Client(

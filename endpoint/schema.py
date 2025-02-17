@@ -13,21 +13,22 @@ from endpoint.persistence import (
     fetch_result,
     persist_metadata,
 )
-from src.analysis import (
+from src.analysis.analysis import (
     Analysis,
     BarChart,
     ClustersResult,
+    EmptyResult,
     LineChart,
     MultipleResult,
     Result,
     ScatterPlot,
 )
 from src.aggregate import TPS
-from src.analysis import AggegrateResult
-from src.objects_per_transaction import ObjectsPerTransaction
-from src.object_popularity import ObjectPopularity
-from src.object_clustering import ObjectClustering
-from src.object_periodicity import ObjectPeriodicity
+from src.analysis.analysis import AggegrateResult
+from src.analysis.objects_per_transaction import ObjectsPerTransaction
+from src.analysis.object_popularity import ObjectPopularity
+from src.analysis.object_clustering import ObjectClustering
+from src.analysis.object_periodicity import ObjectPeriodicity
 
 from endpoint.primitives import (
     Cluster,
@@ -122,10 +123,11 @@ def res_to_data(value: Result) -> List[Data]:
 
         return [ClusterData(clusters=clusters, label=value.description)]
 
+    elif isinstance(value, EmptyResult):
+        return []
     else:
-        # TODO: Handle fragments as well
-        # Add tests for this
-        raise ValueError("Unknown result type")
+        # For any result type we do not expect, we panic.
+        raise Exception(f"Panic: Unexpected result type: {type(value).__name__}")
 
 
 class AnalysisType(Enum):

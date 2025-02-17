@@ -1,6 +1,6 @@
 from collections import defaultdict
 from src.transaction_history import ChainObject, Tx
-from src.analysis import (
+from src.analysis.analysis import (
     Analysis,
     ClustersResult,
     Result,

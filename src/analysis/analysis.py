@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
 import multiprocessing
-from typing import Any, Generator, List, Optional, Tuple
+from typing import Any, Dict, Generator, List, Optional, Tuple
 from src.result_producer import ResultProducer
 from src.transaction_history import Tx
 import threading
@@ -37,15 +37,19 @@ class Result(ABC):
     def from_json(cls, json_data: str) -> "Result":
         data = json.loads(json_data)
 
+        return Result.from_dict(data)
+
+    @classmethod
+    def from_dict(cls, data_dict: Dict[str, str]) -> "Result":
         # get type
-        class_type = data.pop("_type", "Result")
+        class_type = data_dict.pop("_type", "Result")
 
         # get class represented
         class_map = {subclass.__name__: subclass for subclass in cls.__subclasses__()}
         class_map["Result"] = cls  # Ensure base class is included
 
         # return result instance
-        return class_map[class_type](**data)
+        return class_map[class_type](**data_dict)
 
 
 class MultipleResult(Result):

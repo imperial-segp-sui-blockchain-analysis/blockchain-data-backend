@@ -2,7 +2,7 @@ import json
 import os
 from typing import Any, Dict, List
 
-from src.analysis import EmptyResult, Result
+from src.analysis.analysis import EmptyResult, Result
 
 TMP_DIR = "../tmp/reports"
 

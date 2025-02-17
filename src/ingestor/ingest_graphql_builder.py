@@ -151,6 +151,10 @@ def build_ingestor_query() -> str:
                 ],
             )
         ],
+        arguments={
+            "startTimestampMs": "$startTimestampMs",
+            "endTimestampMs": "$endTimestampMs",
+        },
     )
 
     return (

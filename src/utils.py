@@ -10,7 +10,10 @@ NUM_INGEST_THREADS = 1
 def get_online_input_stream(start: int, end: int) -> Generator[Tx, None, None]:
     ingestor = IngestorPool(NUM_INGEST_THREADS, start, end)
     json_data = ingestor.run()
+
     for transaction in json_data:
+        print(transaction)
+        print("transaction here")
         unix_time: int = transaction["timestamp"]
         # print(round(((unix_time - start) / (end - start)) * 100))
 

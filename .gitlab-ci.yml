@@ -54,6 +54,8 @@ deploy:
   when: manual  # Allow manual execution of the deployment job
   only:
     - master  # Run deployment only when we push to master
+  tags:
+    - deploy
 
 update_image_docker_swarm:
   image: linuxserver/openssh-server
@@ -75,4 +77,6 @@ update_image_docker_swarm:
   when: manual  # Allow manual execution of the deployment job
   only:
     - master  # Run deployment only when we push to master
+  tags:
+    - deploy
 

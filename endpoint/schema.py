@@ -16,6 +16,7 @@ from endpoint.persistence import (
 from src.analysis.analysis import (
     Analysis,
     BarChart,
+    ClustersResult,
     EmptyResult,
     LineChart,
     MultipleResult,
@@ -30,15 +31,19 @@ from src.analysis.object_clustering import ObjectClustering
 from src.analysis.object_periodicity import ObjectPeriodicity
 
 from endpoint.primitives import (
+    Cluster,
+    ClusterData,
+    Data,
     FloatPoint,
-    PairData,
+    Link,
+    Node,
     PairFloatData,
     PairStrData,
     StrPoint,
 )
 
 
-def res_to_pairdata(value: Result) -> List[PairData]:
+def res_to_data(value: Result) -> List[Data]:
     """Maps individual Result objects into PairData
 
     Args:
@@ -78,10 +83,12 @@ def res_to_pairdata(value: Result) -> List[PairData]:
         ]
 
     elif isinstance(value, MultipleResult):
+        print("getting multiple results", flush=True)
+
         # Loop through each result and map them
-        aggregate: List[PairData] = []
+        aggregate: List[Data] = []
         for res in value.results:
-            aggregate.extend(res_to_pairdata(res))
+            aggregate.extend(res_to_data(res))
 
         return aggregate
 
@@ -100,6 +107,22 @@ def res_to_pairdata(value: Result) -> List[PairData]:
                 y_axis=value.y_label,
             )
         ]
+
+    elif isinstance(value, ClustersResult):
+        clusters: List[Cluster] = [
+            Cluster(
+                clusterId=c.id,
+                nodes=[Node(id=node.id) for node in c.nodes],
+                links=[
+                    Link(source=str(link.source), target=str(link.target))
+                    for link in c.links
+                ],
+            )
+            for c in value.clusters
+        ]
+
+        return [ClusterData(clusters=clusters, label=value.description)]
+
     elif isinstance(value, EmptyResult):
         return []
     else:
@@ -150,22 +173,20 @@ class AnalysisResolver:
         ]
 
     @strawberry.field
-    def object_per_transaction(self) -> List[PairData]:
-        return res_to_pairdata(
-            fetch_result(self.report_id, ObjectsPerTransaction.__name__)
-        )
+    def object_per_transaction(self) -> List[Data]:
+        return res_to_data(fetch_result(self.report_id, ObjectsPerTransaction.__name__))
 
     @strawberry.field
-    def object_popularity(self) -> List[PairData]:
-        return res_to_pairdata(fetch_result(self.report_id, ObjectPopularity.__name__))
+    def object_popularity(self) -> List[Data]:
+        return res_to_data(fetch_result(self.report_id, ObjectPopularity.__name__))
 
     @strawberry.field
-    def object_clustering(self) -> List[PairData]:
-        return res_to_pairdata(fetch_result(self.report_id, ObjectClustering.__name__))
+    def object_clustering(self) -> List[Data]:
+        return res_to_data(fetch_result(self.report_id, ObjectClustering.__name__))
 
     @strawberry.field
-    def object_periodicity(self) -> List[PairData]:
-        return res_to_pairdata(fetch_result(self.report_id, ObjectPeriodicity.__name__))
+    def object_periodicity(self) -> List[Data]:
+        return res_to_data(fetch_result(self.report_id, ObjectPeriodicity.__name__))
 
 
 @strawberry.type
@@ -271,4 +292,9 @@ class Subscription:
         return _stream_metric_data(metric2, start, end)
 
 
-schema = strawberry.Schema(query=Query, subscription=Subscription, mutation=Mutation)
+schema = strawberry.Schema(
+    query=Query,
+    subscription=Subscription,
+    types=[PairFloatData, PairStrData, ClusterData],
+    mutation=Mutation,
+)

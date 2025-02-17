@@ -107,8 +107,8 @@ def fetch_result(report_id: str, producer_tag: str) -> Result:
     record = result_data.find_one({"report_id": report_id, "producer": producer_tag})
 
     if record:
-        if producer_tag == ClustersResult.__name__:
-            return ClustersResult.from_json(record["result"])
+        if record["result"]["_type"] == ClustersResult.__name__:
+            return ClustersResult.from_dict(record["result"])
 
         return Result.from_dict(record["result"])
     else:

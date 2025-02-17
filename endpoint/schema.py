@@ -111,7 +111,7 @@ def res_to_data(value: Result) -> List[Data]:
     elif isinstance(value, ClustersResult):
         clusters: List[Cluster] = [
             Cluster(
-                clusterId=str(c.id),
+                clusterId=c.id,
                 nodes=[Node(id=node.id) for node in c.nodes],
                 links=[
                     Link(source=str(link.source), target=str(link.target))

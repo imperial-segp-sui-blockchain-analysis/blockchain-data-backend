@@ -226,7 +226,7 @@ class Node:
 
 
 class Cluster:
-    def __init__(self, id: int, nodes: List[Node], links: List[Link]) -> None:
+    def __init__(self, id: str, nodes: List[Node], links: List[Link]) -> None:
         self.id = id
         self.nodes = nodes
         self.links = links
@@ -277,7 +277,9 @@ class ClustersResult(Result):
 
         self.clusters.append(
             Cluster(
-                uuid.uuid1().int, list(map(lambda obj: Node(obj.address), objs)), links
+                str(uuid.uuid1().int),
+                list(map(lambda obj: Node(obj.address), objs)),
+                links,
             )
         )
 

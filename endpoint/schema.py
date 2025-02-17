@@ -1,6 +1,7 @@
 from enum import Enum
 import threading
 import uuid
+from graphql import GraphQLError
 import strawberry
 
 from typing import AsyncGenerator, Optional, List, Type
@@ -16,6 +17,7 @@ from endpoint.persistence import (
 from src.analysis.analysis import (
     Analysis,
     BarChart,
+    EmptyResult,
     LineChart,
     MultipleResult,
     Result,
@@ -99,10 +101,11 @@ def res_to_pairdata(value: Result) -> List[PairData]:
                 y_axis=value.y_label,
             )
         ]
+    elif isinstance(value, EmptyResult):
+        raise GraphQLError("No analysis result available. Please try to refetch.")
     else:
-        # TODO: Handle fragments as well
-        # Add tests for this
-        raise ValueError("Unknown result type")
+        # For any result type we do not expect, we panic.
+        raise Exception(f"Panic: Unexpected result type: {type(value).__name__}")
 
 
 class AnalysisType(Enum):

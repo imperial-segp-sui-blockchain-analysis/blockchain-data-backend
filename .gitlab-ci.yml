@@ -58,7 +58,7 @@ deploy:
     - deploy
 
 update_image_docker_swarm:
-  image: alpine/ssh
+  image: linuxserver/openssh-server
   stage: docker_swarm
   script:
     # Setup SSH key

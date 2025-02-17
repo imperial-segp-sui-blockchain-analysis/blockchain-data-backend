@@ -4,10 +4,10 @@ from typing import Any, Dict, List, Set
 from src.analysis.analysis import EmptyResult, Result
 
 from pymongo import MongoClient
-
+import os
 
 TMP_DIR = "../tmp/reports"
-MONGO_ENDPOINT = "mongodb:27017"
+MONGO_ENDPOINT = os.getenv("MONGO_ENDPOINT", "mongodb") + ":27017"
 
 MONGO_USERNAME = "toor"
 MONGO_PASSWORD = "ssapword"

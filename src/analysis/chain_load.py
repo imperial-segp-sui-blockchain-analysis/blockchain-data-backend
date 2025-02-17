@@ -1,5 +1,5 @@
 from src.transaction_history import Tx
-from src.analysis import Analysis, LineChart, MultipleResult, Result
+from src.analysis.analysis import Analysis, LineChart, MultipleResult, Result
 from typing import Generator, List, Tuple
 import numpy as np
 

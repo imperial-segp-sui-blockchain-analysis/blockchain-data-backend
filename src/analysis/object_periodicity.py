@@ -2,7 +2,7 @@ from collections import defaultdict
 from itertools import chain
 
 from src.transaction_history import Tx
-from src.analysis import Analysis, LineChart, Result, fit_kde_dist
+from src.analysis.analysis import Analysis, LineChart, Result, fit_kde_dist
 from typing import Any, Generator, List
 import numpy as np
 from numpy import ndarray

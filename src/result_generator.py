@@ -1,6 +1,6 @@
 from typing import Generator
 
-from src.analysis import Result
+from src.analysis.analysis import Result
 from src.result_consumer import ResultConsumer
 
 

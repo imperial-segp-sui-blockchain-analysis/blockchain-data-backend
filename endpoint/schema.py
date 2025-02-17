@@ -35,6 +35,7 @@ from endpoint.primitives import (
     Data,
     FloatPoint,
     Link,
+    Node,
     PairFloatData,
     PairStrData,
     StrPoint,
@@ -81,6 +82,8 @@ def res_to_data(value: Result) -> List[Data]:
         ]
 
     elif isinstance(value, MultipleResult):
+        print("getting multiple results", flush=True)
+
         # Loop through each result and map them
         aggregate: List[Data] = []
         for res in value.results:
@@ -108,7 +111,7 @@ def res_to_data(value: Result) -> List[Data]:
         clusters: List[Cluster] = [
             Cluster(
                 clusterId=str(c.id),
-                nodes=list(map(str, c.nodes)),
+                nodes=[Node(id=node.id) for node in c.nodes],
                 links=[
                     Link(source=str(link.source), target=str(link.target))
                     for link in c.links

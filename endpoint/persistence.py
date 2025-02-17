@@ -2,7 +2,7 @@ import json
 import os
 from typing import Any, Dict, List
 
-from src.analysis import EmptyResult, Result
+from src.analysis import ClustersResult, EmptyResult, Result
 
 TMP_DIR = "../tmp/reports"
 
@@ -89,5 +89,9 @@ def fetch_result(report_id: str, producer_tag: str) -> Result:
 
     with open(file_path, "r") as f:
         data = json.load(f)
+
+    if json.loads(data).get("_type") == ClustersResult.__name__:
+        print(data)
+        return ClustersResult.from_json(data)
 
     return Result.from_json(data)

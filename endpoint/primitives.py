@@ -42,9 +42,14 @@ class Link:
 
 
 @strawberry.type
+class Node:
+    id: str
+
+
+@strawberry.type
 class Cluster:
     clusterId: str
-    nodes: List[str]
+    nodes: List[Node]
     links: List[Link]
 
 

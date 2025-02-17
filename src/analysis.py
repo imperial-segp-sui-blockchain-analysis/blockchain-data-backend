@@ -8,6 +8,7 @@ import threading
 from scipy.stats import gaussian_kde
 import numpy as np
 import json
+import uuid
 
 
 class Result(ABC):
@@ -35,6 +36,7 @@ class Result(ABC):
 
     @classmethod
     def from_json(cls, json_data: str) -> "Result":
+        print("RUNNING FORM JSON FROM RESULT", flush=True)
         data = json.loads(json_data)
 
         # get type
@@ -190,16 +192,56 @@ class BarChart(Result):
 
 
 class Link:
-    def __init__(self, source: ChainObject, target: ChainObject):
+    def __init__(self, source: str, target: str):
         self.source = source
         self.target = target
 
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "source": str(self.source),
+            "target": str(self.target),
+        }
+
+    @classmethod
+    def from_json(cls, data: dict[str, str]) -> "Link":
+        return cls(**data)
+
+
+class Node:
+    def __init__(self, id: str):
+        self.id = id
+
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "id": self.id,
+        }
+
+    @classmethod
+    def from_json(cls, data: dict[str, str]) -> "Node":
+        return cls(**data)
+
 
 class Cluster:
-    def __init__(self, id: int, nodes: List[ChainObject], links: List[Link]) -> None:
+    def __init__(self, id: int, nodes: List[Node], links: List[Link]) -> None:
         self.id = id
         self.nodes = nodes
         self.links = links
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "nodes": [node.to_dict() for node in self.nodes],
+            "links": [link.to_dict() for link in self.links],
+        }
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> "Cluster":
+        links = [Link.from_json(link) for link in data.get("links", [])]
+        data["links"] = links
+
+        nodes: List[Node] = [Node.from_json(node) for node in data.get("nodes", [])]
+        data["nodes"] = nodes
+        return cls(**data)
 
 
 class ClustersResult(Result):
@@ -218,25 +260,51 @@ class ClustersResult(Result):
     def add_bundle_objects(self, objs: Set[ChainObject]) -> None:
         links: List[Link] = []
         MAX_LINKS = 10
+
         for obj in objs:
             for obj2 in objs:
                 if len(links) > MAX_LINKS:
                     break
                 if obj2 != obj:
-                    links.append(Link(obj, obj2))
+                    links.append(Link(obj.address, obj2.address))
 
             if len(links) > MAX_LINKS:
                 break
 
         self.clusters.append(
-            Cluster(ClustersResult.hashChainObjectList(objs), list(objs), links)
+            Cluster(
+                uuid.uuid1().int, list(map(lambda obj: Node(obj.address), objs)), links
+            )
         )
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "producer": self.producer,
+            "title": self.title,
+            "_type": self.__class__.__name__,
+            "description": self.description,
+            "clusters": [cluster.to_dict() for cluster in self.clusters],
+        }
+
     def to_json(self) -> str:
-        """Convert to JSON for persistence"""
-        data = self.__dict__.copy()
-        data["_type"] = self.__class__.__name__
-        return json.dumps(data)
+        return json.dumps(self.to_dict(), indent=4)
+
+    @classmethod
+    def from_json(cls, json_data: str) -> "ClustersResult":
+        data = json.loads(json_data)
+        data.pop("_type", None)
+
+        clusters_data = data.pop("clusters", [])
+        clusters = [Cluster.from_json(cluster) for cluster in clusters_data]
+
+        data["clusters"] = clusters
+
+        return cls(
+            producer=data["producer"],
+            title=data["title"],
+            description=data["description"],
+            clusters=data["clusters"],
+        )
 
 
 class EmptyResult(Result):

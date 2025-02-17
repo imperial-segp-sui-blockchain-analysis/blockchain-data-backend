@@ -3,7 +3,6 @@ from src.transaction_history import ChainObject, Tx
 from src.analysis import (
     Analysis,
     ClustersResult,
-    MultipleResult,
     Result,
     BarChart,
     ScatterPlot,
@@ -137,8 +136,16 @@ class ObjectClustering(Analysis):
             if v:
                 cluster_unions.append(ClusterUnioned(set.union(*v), len(v)))
 
+        seen = set()
         for cluster in cluster_unions:
+            h = Cluster.hashChainObjectList(cluster.cluster)
+            if h in seen:
+                print("Duplicate", flush=True)
+            else:
+                print("Not Duplicate", flush=True)
+            seen.add(h)
             clusters_result.add_bundle_objects(cluster.cluster)
+
             cluster_counts[len(cluster.cluster)] += 1
             merges_counts[cluster.merges] += 1
             data_points.append((len(cluster.cluster), cluster.merges))
@@ -151,12 +158,14 @@ class ObjectClustering(Analysis):
         merges_size, merges_data = map(list, zip(*merges_counts.items()))
         merges_freq.add_data(merges_size, merges_data)
 
-        return MultipleResult(
-            self.__class__.__name__,
-            "Multiple: Object clustering",
-            "Multiple results for object clustering",
-            [clusters_result, clustering_freq, merges_freq, merges_by_clusters],
-        )
+        # return MultipleResult(
+        #     self.__class__.__name__,
+        #     "Multiple: Object clustering",
+        #     "Multiple results for object clustering",
+        #     [clusters_result, clustering_freq, merges_freq, merges_by_clusters],
+        # )
+
+        return clusters_result
 
     def process(self, tx: Tx) -> None:
         our_cluster = Cluster().add_items(set(tx.objects))

@@ -2,7 +2,6 @@ import json
 from typing import Any, Dict, List, Set
 
 from src.analysis.analysis import EmptyResult, Result
-from src.aggregate import AggregateDataBuilder
 
 from pymongo import MongoClient
 
@@ -115,36 +114,15 @@ def fetch_result(report_id: str, producer_tag: str) -> Result:
         return EmptyResult()
 
 
-def populate_tps() -> None:
-    """Reads data from '1.txt' using build_from_file() and inserts into MongoDB."""
-
-    builder = AggregateDataBuilder()
-    collection = db["transactionsPerSecond"]
-    data_points = []
-
-    for x, y in builder.build_from_file("1.txt"):
-        data_points.append({"x": x, "y": y})
-
-    if data_points:
-        collection.insert_many(data_points)
-        print(
-            f"[SUCCESS] Inserted {len(data_points)} records into 'transactionsPerSecond' collection."
-        )
-    else:
-        print("[INFO] No valid data to insert.")
-
-
 if __name__ == "__main__":
     # result_data.create_index("report_id", unique=True)
     # result_data.create_index("producer", unique=True)
 
-    # result_data.create_index([("producer", 1), ("report_id", 1)], unique=True)
-    # metadata.create_index("report_id", unique=True)
+    result_data.create_index([("producer", 1), ("report_id", 1)], unique=True)
+    metadata.create_index("report_id", unique=True)
 
     # Create a compound unique index
     # collection.create_index(
     #     [("start", 1), ("end", 1), ("status", 1), ("selected_analyses", 1)],
     #     unique=True
     # )
-
-    populate_tps()

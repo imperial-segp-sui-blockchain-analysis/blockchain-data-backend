@@ -6,6 +6,7 @@ from pymongo.synchronous.cursor import Cursor
 
 from src.analysis.analysis import AggegrateResult, Result
 from src.result_producer import ResultProducer
+from src.utils import get_online_input_stream
 
 TMP_DIR = "../tmp/reports"
 MONGO_ENDPOINT = "mongodb:27017"
@@ -112,3 +113,36 @@ class metric2(Aggregate):
 
     def __init__(self, start: int, end: int) -> None:
         super().__init__(start, end)
+
+
+def populate_tps() -> None:
+    start = 1739793600000
+    end = start + 60 * 60 * 1000
+
+    input_stream = get_online_input_stream(start, end)
+    collection = db["transactionsPerSecond"]
+    data_points = []
+
+    curr = start
+    count = 0
+
+    for tx in input_stream:
+        if tx.unix_time >= curr + 1000:
+            data_points.append({"x": curr, "y": count})
+            count = 0
+            curr += 1000
+
+        if tx.unix_time < curr + 1000:
+            count += 1
+
+    if data_points:
+        collection.insert_many(data_points)
+        print(
+            f"[SUCCESS] Inserted {len(data_points)} records into 'transactionsPerSecond' collection."
+        )
+    else:
+        print("[INFO] No valid data to insert.")
+
+
+if __name__ == "__main__":
+    populate_tps()

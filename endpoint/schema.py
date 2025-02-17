@@ -16,6 +16,7 @@ from endpoint.persistence import (
 from src.analysis.analysis import (
     Analysis,
     BarChart,
+    EmptyResult,
     LineChart,
     MultipleResult,
     Result,
@@ -99,10 +100,11 @@ def res_to_pairdata(value: Result) -> List[PairData]:
                 y_axis=value.y_label,
             )
         ]
+    elif isinstance(value, EmptyResult):
+        return []
     else:
-        # TODO: Handle fragments as well
-        # Add tests for this
-        raise ValueError("Unknown result type")
+        # For any result type we do not expect, we panic.
+        raise Exception(f"Panic: Unexpected result type: {type(value).__name__}")
 
 
 class AnalysisType(Enum):

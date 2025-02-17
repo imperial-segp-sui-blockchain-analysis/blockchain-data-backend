@@ -1,0 +1,13 @@
+query testQuery {
+  normalField(id: $userId) {
+    id
+    simpleField {
+      simpleId
+      simpleName
+    }
+    innerField(innerArg: $innerArg) {
+      innerId
+      innerName
+    }
+  }
+}

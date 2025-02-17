@@ -1,0 +1,6 @@
+query testMulFields {
+  base {
+    address
+  }
+  timestamp
+}

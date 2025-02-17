@@ -40,3 +40,37 @@ class TPS(Aggregate):
             "Transactions per second compared with time",
             self.data,
         )
+
+
+class metric1(Aggregate):
+    path = "../2.txt"
+
+    NAME = "metric1"
+
+    def __init__(self) -> None:
+        self.data = AggregateDataBuilder().build_from_file(metric1.path)
+
+    def gen_res(self) -> Result:
+        return AggegrateResult(
+            "metric1",
+            "Throughput over time",
+            "Transactions per second compared with time",
+            self.data,
+        )
+
+
+class metric2(Aggregate):
+    path = "../3.txt"
+
+    NAME = "metric2"
+
+    def __init__(self) -> None:
+        self.data = AggregateDataBuilder().build_from_file(metric2.path)
+
+    def gen_res(self) -> Result:
+        return AggegrateResult(
+            "metric2",
+            "Throughput over time",
+            "Transactions per second compared with time",
+            self.data,
+        )

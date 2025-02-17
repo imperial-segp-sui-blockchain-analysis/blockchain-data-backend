@@ -5,12 +5,12 @@ from src.analysis.analysis import ClustersResult, EmptyResult, Result
 
 from pymongo import MongoClient
 
-TMP_DIR = "../tmp/reports"
-MONGO_ENDPOINT = "mongodb:27017"
+import os
 
+TMP_DIR = "../tmp/reports"
 MONGO_USERNAME = "toor"
 MONGO_PASSWORD = "ssapword"
-MONGO_HOST = "mongodb"
+MONGO_HOST = os.getenv("MONGO_ENDPOINT", "mongodb")
 MONGO_PORT = 27017
 MONGO_DB = "results"
 

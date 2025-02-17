@@ -22,7 +22,7 @@ from src.analysis.analysis import (
     Result,
     ScatterPlot,
 )
-from src.aggregate import TPS, metric1, metric2
+from src.aggregate import TPS, metric1, metric2, Aggregate
 from src.analysis.analysis import AggegrateResult
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.analysis.object_popularity import ObjectPopularity
@@ -224,118 +224,51 @@ class Mutation:
         return AnalysisResolver(analysis_id)
 
 
+async def _stream_metric_data(
+    metric_class: Type[Aggregate], start: str, end: str
+) -> AsyncGenerator[List[FloatPoint], None]:
+    start_timestamp = int(datetime.datetime.fromisoformat(start).timestamp() * 1000)
+    end_timestamp = int(datetime.datetime.fromisoformat(end).timestamp() * 1000)
+
+    data = metric_class(start_timestamp, end_timestamp).gen_res()
+    chunk_size = 50
+    chunky = []
+    count = 0
+
+    if isinstance(data, AggegrateResult):
+        for x, y in data.points:
+            count += 1
+            chunky.append(FloatPoint(x=float(x), y=float(y)))
+
+            if count == chunk_size:
+                yield chunky
+                count = 0
+                chunky = []
+
+    if chunky:
+        yield chunky
+
+
 @strawberry.type
 class Subscription:
+
     @strawberry.subscription
     async def transactions_per_second(
-        self, start: Optional[str] = None, end: Optional[str] = None
+        self, start: str, end: str
     ) -> AsyncGenerator[List[FloatPoint], None]:
-        data = TPS().gen_res()
-        chunk_size = 50
-        chunky = []
-        count = 0
-
-        start_date = (
-            datetime.datetime.fromisoformat(start).replace(tzinfo=None)
-            if start
-            else None
-        )
-        end_date = (
-            datetime.datetime.fromisoformat(end).replace(tzinfo=None) if end else None
-        )
-
-        if isinstance(data, AggegrateResult):
-            for x, y in data.points:
-                point = datetime.datetime.fromtimestamp(float(x) / 1000).replace(
-                    tzinfo=None
-                )
-
-                if (start_date and point < start_date) or (
-                    end_date and point > end_date
-                ):
-                    continue  # Skip points outside range
-
-                count += 1
-                chunky.append(FloatPoint(x=float(x), y=float(y)))
-                if count == chunk_size:
-                    yield chunky
-                    count = 0
-                    chunky = []
-        yield chunky
+        return _stream_metric_data(TPS, start, end)
 
     @strawberry.subscription
     async def metric1(
-        self, start: Optional[str] = None, end: Optional[str] = None
+        self, start: str, end: str
     ) -> AsyncGenerator[List[FloatPoint], None]:
-        data = metric1().gen_res()
-        chunk_size = 50
-        chunky = []
-        count = 0
-
-        start_date = (
-            datetime.datetime.fromisoformat(start).replace(tzinfo=None)
-            if start
-            else None
-        )
-        end_date = (
-            datetime.datetime.fromisoformat(end).replace(tzinfo=None) if end else None
-        )
-
-        if isinstance(data, AggegrateResult):
-            for x, y in data.points:
-                point = datetime.datetime.fromtimestamp(float(x) / 1000).replace(
-                    tzinfo=None
-                )
-
-                if (start_date and point < start_date) or (
-                    end_date and point > end_date
-                ):
-                    continue
-
-                count += 1
-                chunky.append(FloatPoint(x=float(x), y=float(y)))
-                if count == chunk_size:
-                    yield chunky
-                    count = 0
-                    chunky = []
-        yield chunky
+        return _stream_metric_data(metric1, start, end)
 
     @strawberry.subscription
     async def metric2(
-        self, start: Optional[str] = None, end: Optional[str] = None
+        self, start: str, end: str
     ) -> AsyncGenerator[List[FloatPoint], None]:
-        data = metric2().gen_res()
-        chunk_size = 50
-        chunky = []
-        count = 0
-
-        start_date = (
-            datetime.datetime.fromisoformat(start).replace(tzinfo=None)
-            if start
-            else None
-        )
-        end_date = (
-            datetime.datetime.fromisoformat(end).replace(tzinfo=None) if end else None
-        )
-
-        if isinstance(data, AggegrateResult):
-            for x, y in data.points:
-                point = datetime.datetime.fromtimestamp(float(x) / 1000).replace(
-                    tzinfo=None
-                )
-
-                if (start_date and point < start_date) or (
-                    end_date and point > end_date
-                ):
-                    continue
-
-                count += 1
-                chunky.append(FloatPoint(x=float(x), y=float(y)))
-                if count == chunk_size:
-                    yield chunky
-                    count = 0
-                    chunky = []
-        yield chunky
+        return _stream_metric_data(metric2, start, end)
 
 
 schema = strawberry.Schema(query=Query, subscription=Subscription, mutation=Mutation)

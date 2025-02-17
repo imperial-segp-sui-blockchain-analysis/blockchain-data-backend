@@ -1,4 +1,4 @@
-from ingest import IngestorPool  # type: ignore
+from src.ingestor.ingest import IngestorPool
 from pathlib import Path
 import json
 

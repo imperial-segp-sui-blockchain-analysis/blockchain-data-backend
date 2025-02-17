@@ -1,16 +1,17 @@
+from endpoint.persistence import persist_completion, persist_result
 from src.result_consumer import ResultConsumer
-from typing import Dict
 from src.analysis import Result
 
 
 class CollectResultConsumer(ResultConsumer):
-    def __init__(self) -> None:
-        self.res_list: Dict[str, Result] = {}
+    def __init__(self, analysis_id: str) -> None:
         self.finished: bool = False
+        self.analysis_id = analysis_id
 
     def save(self) -> None:
         self.finished = True
+        persist_completion(self.analysis_id)
 
     # Collect stream
     def consume(self, res: Result) -> None:
-        self.res_list[res.id] = res
+        persist_result(self.analysis_id, res)

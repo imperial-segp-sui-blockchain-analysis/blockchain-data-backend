@@ -23,18 +23,6 @@ db = client[MONGO_DB]
 metadata = db["metadata"]
 result_data = db["result_data"]
 
-# result_data.create_index("report_id", unique=True)
-# result_data.create_index("producer", unique=True)
-
-result_data.create_index([("producer", 1), ("report_id", 1)], unique=True)
-metadata.create_index("report_id", unique=True)
-
-# Create a compound unique index
-# collection.create_index(
-#     [("start", 1), ("end", 1), ("status", 1), ("selected_analyses", 1)],
-#     unique=True
-# )
-
 
 class ReportMetaData:
 
@@ -101,10 +89,29 @@ def persist_completion(report_id: str) -> None:
 
 
 def fetch_result(report_id: str, producer_tag: str) -> Result:
+    # Check that we have completed execution
+    if fetch_metadata(report_id).status != "COMPLETE":
+        print("[ERROR] Report not completed")
+        return EmptyResult()
+
     record = result_data.find_one({"report_id": report_id, "producer": producer_tag})
 
     if record:
-        return Result.from_json(record["result"])
+        return Result.from_dict(record["result"])
     else:
         print("[ERROR] Result not found")
         return EmptyResult()
+
+
+if __name__ == "__main__":
+    # result_data.create_index("report_id", unique=True)
+    # result_data.create_index("producer", unique=True)
+
+    result_data.create_index([("producer", 1), ("report_id", 1)], unique=True)
+    metadata.create_index("report_id", unique=True)
+
+    # Create a compound unique index
+    # collection.create_index(
+    #     [("start", 1), ("end", 1), ("status", 1), ("selected_analyses", 1)],
+    #     unique=True
+    # )

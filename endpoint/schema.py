@@ -1,7 +1,6 @@
 from enum import Enum
 import threading
 import uuid
-from graphql import GraphQLError
 import strawberry
 
 from typing import AsyncGenerator, Optional, List, Type
@@ -102,7 +101,7 @@ def res_to_pairdata(value: Result) -> List[PairData]:
             )
         ]
     elif isinstance(value, EmptyResult):
-        raise GraphQLError("No analysis result available. Please try to refetch.")
+        return []
     else:
         # For any result type we do not expect, we panic.
         raise Exception(f"Panic: Unexpected result type: {type(value).__name__}")

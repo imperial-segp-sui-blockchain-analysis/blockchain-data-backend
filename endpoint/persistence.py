@@ -1,9 +1,10 @@
 import json
 from typing import Any, Dict, List, Set
 
-from src.analysis.analysis import EmptyResult, Result
+from src.analysis.analysis import ClustersResult, EmptyResult, Result
 
 from pymongo import MongoClient
+
 import os
 
 TMP_DIR = "../tmp/reports"
@@ -106,21 +107,10 @@ def fetch_result(report_id: str, producer_tag: str) -> Result:
     record = result_data.find_one({"report_id": report_id, "producer": producer_tag})
 
     if record:
+        if record["result"]["_type"] == ClustersResult.__name__:
+            return ClustersResult.from_dict(record["result"])
+
         return Result.from_dict(record["result"])
     else:
         print("[ERROR] Result not found")
         return EmptyResult()
-
-
-if __name__ == "__main__":
-    # result_data.create_index("report_id", unique=True)
-    # result_data.create_index("producer", unique=True)
-
-    result_data.create_index([("producer", 1), ("report_id", 1)], unique=True)
-    metadata.create_index("report_id", unique=True)
-
-    # Create a compound unique index
-    # collection.create_index(
-    #     [("start", 1), ("end", 1), ("status", 1), ("selected_analyses", 1)],
-    #     unique=True
-    # )

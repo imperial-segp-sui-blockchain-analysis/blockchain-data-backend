@@ -23,10 +23,7 @@ class AnalysisCollector:
         # Setup pipeline data
         consumer = CollectResultConsumer(self.analysis_id)
         res_get = ResultGenerator(consumer, len(self.anal_list)).generator()
-
         pipeline = Pipeline(self.anal_list, self.input_stream, res_get)
-        pipeline.run()
 
-        # Busy wait for job to finish
-        while not consumer.finished:
-            pass
+        pipeline.run()
+        res_get.close()

@@ -27,6 +27,13 @@ result_data = db["result_data"]
 class ReportMetaData:
 
     EMPTYRES = {"id": "", "start": "", "end": "", "status": "", "selected_analyses": []}
+    NOT_FOUND_RES = {
+        "id": "",
+        "start": "",
+        "end": "",
+        "status": "NOT_FOUND",
+        "selected_analyses": [],
+    }
 
     FIELDS: Set[str] = set(EMPTYRES.keys())
 
@@ -56,6 +63,10 @@ class ReportMetaData:
     def empty_result_metadata(cls) -> "ReportMetaData":
         return cls.from_dict(cls.EMPTYRES)
 
+    @classmethod
+    def not_found_result_metadata(cls) -> "ReportMetaData":
+        return cls.from_dict(cls.NOT_FOUND_RES)
+
 
 def persist_metadata(report_id: str, data: ReportMetaData) -> None:
 
@@ -70,7 +81,7 @@ def fetch_metadata(report_id: str) -> ReportMetaData:
         return ReportMetaData.from_dict(record)
     else:
         print("[ERROR] Report not found")
-        return ReportMetaData.empty_result_metadata()
+        return ReportMetaData.not_found_result_metadata()
 
 
 def persist_result(report_id: str, data: Result) -> None:

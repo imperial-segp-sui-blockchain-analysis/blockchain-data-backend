@@ -1,5 +1,5 @@
 import json
-from typing import Generator, List
+from typing import Generator, List, Optional
 
 from src.transaction_history import Sender, Tx, TxJSON, ChainObject
 from src.ingestor.ingest import IngestorPool
@@ -7,8 +7,10 @@ from src.ingestor.ingest import IngestorPool
 NUM_INGEST_THREADS = 1
 
 
-def get_online_input_stream(start: int, end: int) -> Generator[Tx, None, None]:
-    ingestor = IngestorPool(NUM_INGEST_THREADS, start, end)
+def get_online_input_stream(
+    start: int, end: int, transport_str: Optional[str] = None
+) -> Generator[Tx, None, None]:
+    ingestor = IngestorPool(NUM_INGEST_THREADS, start, end, transport_str=transport_str)
     json_data = ingestor.run()
     for transaction in json_data:
         unix_time: int = transaction["timestamp"]

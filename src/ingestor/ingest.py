@@ -47,13 +47,17 @@ class Ingestor:
 
 
 class IngestorPool:
-    def __init__(self, threads: int, start: int, end: int):
+    def __init__(
+        self, threads: int, start: int, end: int, transport_str: Optional[str] = None
+    ):
         self.ingestors = []
         self.threads = threads
         diff: int = (end - start) // threads
         curr = start
         while curr < end:
-            ingestor = Ingestor(curr, min(curr + diff, end))
+            ingestor = Ingestor(
+                curr, min(curr + diff, end), transport_str=transport_str
+            )
             self.ingestors.append(ingestor)
             curr += diff
 

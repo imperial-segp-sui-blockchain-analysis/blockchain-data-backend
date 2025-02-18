@@ -145,6 +145,15 @@ class Link(DBEntity):
         self.source = source
         self.target = target
 
+    def __hash__(self) -> int:
+        return hash(self.source) + hash(self.target)
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Link) and (
+            (self.source == other.source and self.target == other.target)
+            or (self.source == other.target and self.target == other.source)
+        )
+
 
 class Node(DBEntity):
     def __init__(self, id: str):
@@ -171,25 +180,18 @@ class ClustersResult(Result):
     def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
         return sum(map(lambda x: hash(x.address), cs))
 
-    def add_bundle_objects(self, objs: Set[ChainObject]) -> None:
-        links: List[Link] = []
-        MAX_LINKS = 10
-
-        for obj in objs:
-            for obj2 in objs:
-                if len(links) > MAX_LINKS:
-                    break
-                if obj2 != obj:
-                    links.append(Link(obj.address, obj2.address))
-
-            if len(links) > MAX_LINKS:
-                break
+    def add_bundle_objects(self, connections: List[Tuple[str, Set[str]]]) -> None:
+        links: set[Link] = set()
+        transactions: List[Node] = []
+        for x, ys in connections:
+            transactions.append(Node(x))
+            links.update((Link(x, y) for y in ys))
 
         self.clusters.append(
             Cluster(
                 str(uuid.uuid1().int),
-                list(map(lambda obj: Node(obj.address), objs)),
-                links,
+                transactions,
+                list(links),
             )
         )
 

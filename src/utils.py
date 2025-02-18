@@ -38,7 +38,7 @@ def get_online_input_stream(start: int, end: int) -> Generator[Tx, None, None]:
             ChainObject(obj_json["address"]) for obj_json in all_objects
         ]
         user: Sender = Sender(transaction["sender"]["address"])
-        transaction_id: str = transaction["transaction_id"]
+        transaction_id: str = transaction["transactionId"]
         yield Tx(unix_time, objects, user, transaction_id)
 
 

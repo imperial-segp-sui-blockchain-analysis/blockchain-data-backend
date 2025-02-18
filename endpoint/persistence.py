@@ -84,6 +84,7 @@ def fetch_metadata(report_id: str) -> ReportMetaData:
 
 
 def persist_result(report_id: str, data: Result) -> None:
+
     result_data.insert_one(
         {
             "report_id": report_id,

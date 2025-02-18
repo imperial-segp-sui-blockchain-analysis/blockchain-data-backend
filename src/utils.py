@@ -38,7 +38,8 @@ def get_online_input_stream(start: int, end: int) -> Generator[Tx, None, None]:
             ChainObject(obj_json["address"]) for obj_json in all_objects
         ]
         user: Sender = Sender(transaction["sender"]["address"])
-        yield Tx(unix_time, objects, user)
+        transaction_id: str = transaction["transaction_id"]
+        yield Tx(unix_time, objects, user, transaction_id)
 
 
 def get_offline_input_stream() -> Generator[Tx, None, None]:
@@ -52,4 +53,5 @@ def get_offline_input_stream() -> Generator[Tx, None, None]:
             ChainObject(obj_json["address"]) for obj_json in transaction["objects"]
         ]
         user: Sender = Sender(transaction["sender"]["address"])
-        yield Tx(unix_time, objects, user)
+        transaction_id: str = transaction["transaction_id"]
+        yield Tx(unix_time, objects, user, transaction_id)

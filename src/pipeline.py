@@ -1,6 +1,7 @@
 from typing import Any, Generator, Iterable
 from collections import deque
-from src.analysis.analysis import Analysis, Result
+from src.analysis.analysis import Analysis
+from src.analysis.result import Result
 from src.transaction_history import Tx
 
 

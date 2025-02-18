@@ -1,11 +1,11 @@
-import json
 from typing import Any, Dict, List, Set
-
-from src.analysis.analysis import ClustersResult, EmptyResult, Result
 
 from pymongo import MongoClient
 
 import os
+
+from src.analysis.db_entity import DBEntity
+from src.analysis.result import EmptyResult, Result
 
 TMP_DIR = "../tmp/reports"
 MONGO_USERNAME = "toor"
@@ -84,12 +84,11 @@ def fetch_metadata(report_id: str) -> ReportMetaData:
 
 
 def persist_result(report_id: str, data: Result) -> None:
-
     result_data.insert_one(
         {
             "report_id": report_id,
             "producer": data.producer,
-            "result": json.loads(data.to_json()),
+            "result": data.to_dict(),
         }
     )
 
@@ -98,7 +97,7 @@ def persist_completion(report_id: str) -> None:
     metadata.update_one({"report_id": report_id}, {"$set": {"status": "COMPLETE"}})
 
 
-def fetch_result(report_id: str, producer_tag: str) -> Result:
+def fetch_result(report_id: str, producer_tag: str) -> DBEntity:
     # Check that we have completed execution
     if fetch_metadata(report_id).status != "COMPLETE":
         print("[ERROR] Report not completed")
@@ -107,10 +106,7 @@ def fetch_result(report_id: str, producer_tag: str) -> Result:
     record = result_data.find_one({"report_id": report_id, "producer": producer_tag})
 
     if record:
-        if record["result"]["_type"] == ClustersResult.__name__:
-            return ClustersResult.from_dict(record["result"])
-
-        return Result.from_dict(record["result"])
+        return DBEntity.to_entity(record["result"])
     else:
         print("[ERROR] Result not found")
         return EmptyResult()

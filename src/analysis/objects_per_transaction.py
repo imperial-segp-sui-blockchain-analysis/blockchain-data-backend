@@ -1,5 +1,6 @@
+from src.analysis.analysis import Analysis, fit_kde_dist
 from src.transaction_history import Tx
-from src.analysis.analysis import Analysis, LineChart, Result, fit_kde_dist
+from src.analysis.result import LineChart, Result
 from typing import Generator, List
 import numpy as np
 

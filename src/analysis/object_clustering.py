@@ -1,12 +1,12 @@
 from collections import defaultdict
 from src.transaction_history import ChainObject, Tx
-from src.analysis.analysis import (
-    Analysis,
+from src.analysis.result import (
     ClustersResult,
     Result,
     BarChart,
     ScatterPlot,
 )
+from src.analysis.analysis import Analysis
 from typing import Generator, Iterable, List, Set, Tuple
 
 
@@ -136,14 +136,7 @@ class ObjectClustering(Analysis):
             if v:
                 cluster_unions.append(ClusterUnioned(set.union(*v), len(v)))
 
-        seen = set()
         for cluster in cluster_unions:
-            h = Cluster.hashChainObjectList(cluster.cluster)
-            if h in seen:
-                print("Duplicate", flush=True)
-            else:
-                print("Not Duplicate", flush=True)
-            seen.add(h)
             clusters_result.add_bundle_objects(cluster.cluster)
 
             cluster_counts[len(cluster.cluster)] += 1

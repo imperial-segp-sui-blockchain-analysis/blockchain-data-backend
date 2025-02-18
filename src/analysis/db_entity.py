@@ -5,28 +5,19 @@ from typing import Any, Dict, Type
 class DBEntity:
     _subclasses: Dict[str, Type["DBEntity"]] = {}
 
-    # this method gets all the subclasses of dbentity type
-    @classmethod
-    def _get_all_subclasses(cls) -> Dict[str, Type["DBEntity"]]:
-        """Recursively gather all subclasses of DBEntity."""
+    @staticmethod
+    def _get_all_subclasses(
+        type: Type["DBEntity"],
+    ) -> Dict[str, Type["DBEntity"]]:
+        if DBEntity._subclasses:
+            return DBEntity._subclasses
+
         subclasses = {}
-        for subclass in cls.__subclasses__():
+        for subclass in type.__subclasses__():
             subclasses[subclass.__name__] = subclass
-            subclasses.update(subclass._get_all_subclasses())
+            subclasses.update(DBEntity._get_all_subclasses(subclass))  # Recursive call
+
         return subclasses
-
-    # these two methods are to compute this map only once
-    @classmethod
-    def _init_subclasses(cls) -> None:
-        """Initialize the _subclasses mapping only once."""
-        if not cls._subclasses:
-            cls._subclasses = cls._get_all_subclasses()
-            cls._subclasses["DBEntity"] = cls
-
-    def __init_subclass__(cls, **kwargs: Any) -> None:
-        """Ensure subclasses are registered upon definition."""
-        super().__init_subclass__(**kwargs)
-        DBEntity._init_subclasses()
 
     # This function converts the object into a dictionary to be stored in the DB
     def to_dict(self, add_type: bool = True) -> Dict[str, Any]:
@@ -69,7 +60,9 @@ class DBEntity:
             )
 
         # Resolve to the correct constructor
-        cls: Type[DBEntity] = DBEntity._subclasses.get(class_type, DBEntity)
+        cls: Type[DBEntity] = DBEntity._get_all_subclasses(DBEntity).get(
+            class_type, DBEntity
+        )
 
         for key, value in data_dict.items():
             if isinstance(value, list):

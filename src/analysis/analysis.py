@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 
+import json
 import multiprocessing
 from typing import Any, Dict, Generator, Iterable, List, Optional, Set, Tuple
 from src.result_producer import ResultProducer
@@ -7,11 +8,40 @@ from src.transaction_history import ChainObject, Tx
 import threading
 from scipy.stats import gaussian_kde
 import numpy as np
-import json
 import uuid
 
 
-class Result(ABC):
+class JSONSerialisable:
+    def to_json(self) -> str:
+        return json.dumps(self.to_dict(), indent=4)
+
+    def to_dict(self, add_type: bool = True) -> Dict[str, Any]:
+        def to_dict_element(item: Any) -> Dict[str, Any] | str:
+            return (
+                JSONSerialisable.to_dict(item, isinstance(item, JSONSerialisable))
+                if (hasattr(item, "__dict__") or hasattr(item, "to_dict"))
+                else str(item)
+            )
+
+        result_dict: dict[str, Any] = {}
+
+        for key, value in vars(self).items():  # Get all instance attributes
+            if isinstance(value, list):
+                result_dict[key] = [to_dict_element(item) for item in value]
+            elif hasattr(value, "__dict__") or isinstance(value, JSONSerialisable):
+                result_dict[key] = {
+                    k: to_dict_element(v) for k, v in vars(value).items()
+                }
+            else:
+                result_dict[key] = value  # Store primitive types directly
+
+        if add_type:
+            # Store the most specific subclass type
+            result_dict["_type"] = self.__class__.__name__
+        return result_dict
+
+
+class Result(ABC, JSONSerialisable):
     """Stores the information on a result object
 
     Args:
@@ -25,33 +55,9 @@ class Result(ABC):
             title (str): The name of the analysis carried out
             description (str): A description of the analysis carried out
         """
-        # super().__init__()
         self.producer: str = producer
         self.title: str = title
         self.description: str = description
-
-    @abstractmethod
-    def to_json(self) -> str:
-        pass
-
-    @classmethod
-    def from_json(cls, json_data: str) -> "Result":
-        print("RUNNING FORM JSON FROM RESULT", flush=True)
-        data = json.loads(json_data)
-
-        return Result.from_dict(data)
-
-    @classmethod
-    def from_dict(cls, data_dict: Dict[str, str]) -> "Result":
-        # get type
-        class_type = data_dict.pop("_type", "Result")
-
-        # get class represented
-        class_map = {subclass.__name__: subclass for subclass in cls.__subclasses__()}
-        class_map["Result"] = cls  # Ensure base class is included
-
-        # return result instance
-        return class_map[class_type](**data_dict)
 
 
 class MultipleResult(Result):
@@ -66,12 +72,6 @@ class MultipleResult(Result):
     ) -> None:
         super().__init__(producer, title, description)
         self.results = results
-
-    def to_json(self) -> str:
-        """Convert to JSON for storage"""
-        data = self.__dict__.copy()
-        data["_type"] = self.__class__.__name__
-        return json.dumps(data)
 
 
 class ScatterPlot(Result):
@@ -109,12 +109,6 @@ class ScatterPlot(Result):
     def add_data_points(self, data_points: List[Tuple[float, float]]) -> None:
         self.data_points = data_points
 
-    def to_json(self) -> str:
-        """Convert to JSON for persistence"""
-        data = self.__dict__.copy()
-        data["_type"] = self.__class__.__name__
-        return json.dumps(data)
-
 
 class LineChart(Result):
     """A result object represented by a linechart
@@ -142,12 +136,6 @@ class LineChart(Result):
     def add_data(self, x_data: List[float], y_data: List[float]) -> None:
         self.x_data = x_data
         self.y_data = y_data
-
-    def to_json(self) -> str:
-        """Convert to JSON for persistence"""
-        data = self.__dict__.copy()  # Copy object attributes
-        data["_type"] = self.__class__.__name__  # Store class name
-        return json.dumps(data)
 
 
 class BarChart(Result):
@@ -188,64 +176,23 @@ class BarChart(Result):
         self.x_data = x_data
         self.y_data = y_data
 
-    def to_json(self) -> str:
-        """Convert to JSON for persistence"""
-        data = self.__dict__.copy()  # Copy object attributes
-        data["_type"] = self.__class__.__name__  # Store class name
-        return json.dumps(data)
 
-
-class Link:
+class Link(JSONSerialisable):
     def __init__(self, source: str, target: str):
         self.source = source
         self.target = target
 
-    def to_dict(self) -> dict[str, str]:
-        return {
-            "source": str(self.source),
-            "target": str(self.target),
-        }
 
-    @classmethod
-    def from_json(cls, data: dict[str, str]) -> "Link":
-        return cls(**data)
-
-
-class Node:
+class Node(JSONSerialisable):
     def __init__(self, id: str):
         self.id = id
 
-    def to_dict(self) -> dict[str, str]:
-        return {
-            "id": self.id,
-        }
 
-    @classmethod
-    def from_json(cls, data: dict[str, str]) -> "Node":
-        return cls(**data)
-
-
-class Cluster:
+class Cluster(JSONSerialisable):
     def __init__(self, id: str, nodes: List[Node], links: List[Link]) -> None:
         self.id = id
         self.nodes = nodes
         self.links = links
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "id": self.id,
-            "nodes": [node.to_dict() for node in self.nodes],
-            "links": [link.to_dict() for link in self.links],
-        }
-
-    @classmethod
-    def from_json(cls, data: dict[str, Any]) -> "Cluster":
-        links = [Link.from_json(link) for link in data.get("links", [])]
-        data["links"] = links
-
-        nodes: List[Node] = [Node.from_json(node) for node in data.get("nodes", [])]
-        data["nodes"] = nodes
-        return cls(**data)
 
 
 class ClustersResult(Result):
@@ -283,44 +230,10 @@ class ClustersResult(Result):
             )
         )
 
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "producer": self.producer,
-            "title": self.title,
-            "_type": self.__class__.__name__,
-            "description": self.description,
-            "clusters": [cluster.to_dict() for cluster in self.clusters],
-        }
-
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict(), indent=4)
-
-    @classmethod
-    def from_dict(cls, data_dict: Dict[str, Any]) -> "ClustersResult":
-        data_dict.pop("_type", None)
-
-        clusters_data = data_dict.pop("clusters", [])
-        clusters = [Cluster.from_json(cluster) for cluster in clusters_data]
-
-        data_dict["clusters"] = clusters
-
-        return cls(
-            producer=data_dict["producer"],
-            title=data_dict["title"],
-            description=data_dict["description"],
-            clusters=data_dict["clusters"],
-        )
-
 
 class EmptyResult(Result):
     def __init__(self) -> None:
         super().__init__("", "", "")
-
-    def to_json(self) -> str:
-        """Convert to JSON for persistence"""
-        data = self.__dict__.copy()  # Copy object attributes
-        data["_type"] = self.__class__.__name__  # Store class name
-        return json.dumps(data)
 
 
 class AggegrateResult(Result):
@@ -333,12 +246,6 @@ class AggegrateResult(Result):
     ):
         super().__init__(id, title, description)
         self.points = data
-
-    def to_json(self) -> str:
-        """Convert to JSON for persistence"""
-        data = self.__dict__.copy()  # Copy object attributes
-        data["_type"] = self.__class__.__name__  # Store class name
-        return json.dumps(data)
 
 
 class Analysis(ResultProducer):

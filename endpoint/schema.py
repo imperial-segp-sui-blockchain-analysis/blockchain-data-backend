@@ -18,9 +18,9 @@ from src.analysis.analysis import (
     BarChart,
     ClustersResult,
     EmptyResult,
+    JSONSerialisable,
     LineChart,
     MultipleResult,
-    Result,
     ScatterPlot,
 )
 from src.aggregate import TPS
@@ -43,7 +43,7 @@ from endpoint.primitives import (
 )
 
 
-def res_to_data(value: Result) -> List[Data]:
+def res_to_data(value: JSONSerialisable) -> List[Data]:
     """Maps individual Result objects into PairData
 
     Args:

@@ -23,7 +23,7 @@ from src.analysis.analysis import (
     Result,
     ScatterPlot,
 )
-from src.aggregate import TPS, metric1, metric2, Aggregate
+from src.aggregate import TxPerSecond, ObjectsPerTx, TxPerUser, Aggregate
 from src.analysis.analysis import AggegrateResult
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.analysis.object_popularity import ObjectPopularity
@@ -277,19 +277,19 @@ class Subscription:
     async def transactions_per_second(
         self, start: str, end: str
     ) -> AsyncGenerator[List[FloatPoint], None]:
-        return _stream_metric_data(TPS, start, end)
+        return _stream_metric_data(TxPerSecond, start, end)
 
     @strawberry.subscription
-    async def metric1(
+    async def objects_per_transaction(
         self, start: str, end: str
     ) -> AsyncGenerator[List[FloatPoint], None]:
-        return _stream_metric_data(metric1, start, end)
+        return _stream_metric_data(ObjectsPerTx, start, end)
 
     @strawberry.subscription
-    async def metric2(
+    async def transactions_per_user(
         self, start: str, end: str
     ) -> AsyncGenerator[List[FloatPoint], None]:
-        return _stream_metric_data(metric2, start, end)
+        return _stream_metric_data(TxPerUser, start, end)
 
 
 schema = strawberry.Schema(

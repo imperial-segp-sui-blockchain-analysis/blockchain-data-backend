@@ -24,7 +24,7 @@ from src.analysis.result import (
     AggegrateResult,
 )
 from src.analysis.analysis import Analysis
-from src.aggregate import TPS
+from src.aggregate import TxPerSecond, ObjectsPerTx, TxPerUser, Aggregate
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.analysis.object_popularity import ObjectPopularity
 from src.analysis.object_clustering import ObjectClustering
@@ -245,23 +245,51 @@ class Mutation:
         return AnalysisResolver(analysis_id)
 
 
+async def _stream_metric_data(
+    metric_class: Type[Aggregate], start: str, end: str
+) -> AsyncGenerator[List[FloatPoint], None]:
+    start_timestamp = int(datetime.datetime.fromisoformat(start).timestamp() * 1000)
+    end_timestamp = int(datetime.datetime.fromisoformat(end).timestamp() * 1000)
+
+    data = metric_class(start_timestamp, end_timestamp).gen_res()
+    chunk_size = 50
+    chunky = []
+    count = 0
+
+    if isinstance(data, AggegrateResult):
+        for x, y in data.points:
+            count += 1
+            chunky.append(FloatPoint(x=float(x), y=float(y)))
+
+            if count == chunk_size:
+                yield chunky
+                count = 0
+                chunky = []
+
+    if chunky:
+        yield chunky
+
+
 @strawberry.type
 class Subscription:
+
     @strawberry.subscription
-    async def transactions_per_second(self) -> AsyncGenerator[List[FloatPoint], None]:
-        data = TPS().gen_res()
-        chunk_size = 50
-        chunky = []
-        count = 0
-        if isinstance(data, AggegrateResult):
-            for x, y in data.points:
-                count += 1
-                chunky.append(FloatPoint(x=float(x), y=float(y)))
-                if count == chunk_size:
-                    yield chunky
-                    count = 0
-                    chunky = []
-        yield chunky
+    async def transactions_per_second(
+        self, start: str, end: str
+    ) -> AsyncGenerator[List[FloatPoint], None]:
+        return _stream_metric_data(TxPerSecond, start, end)
+
+    @strawberry.subscription
+    async def objects_per_transaction(
+        self, start: str, end: str
+    ) -> AsyncGenerator[List[FloatPoint], None]:
+        return _stream_metric_data(ObjectsPerTx, start, end)
+
+    @strawberry.subscription
+    async def transactions_per_user(
+        self, start: str, end: str
+    ) -> AsyncGenerator[List[FloatPoint], None]:
+        return _stream_metric_data(TxPerUser, start, end)
 
 
 schema = strawberry.Schema(

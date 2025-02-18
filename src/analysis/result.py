@@ -205,7 +205,7 @@ class AggegrateResult(Result):
         id: str,
         title: str,
         description: str,
-        data: Generator[Tuple[int, int], None, None],
+        data: Generator[Tuple[int, float], None, None],
     ):
         super().__init__(id, title, description)
         self.points = data

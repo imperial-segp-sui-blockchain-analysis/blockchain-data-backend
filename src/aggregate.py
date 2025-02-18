@@ -1,8 +1,9 @@
 from dataclasses import dataclass
-from typing import Generator, List, Tuple, Any
+from typing import Generator, List, Tuple, Any, DefaultDict
 from pymongo import MongoClient
 from pymongo.synchronous.collection import Collection
 from pymongo.synchronous.cursor import Cursor
+from collections import defaultdict
 
 from src.analysis.analysis import AggegrateResult, Result
 from src.result_producer import ResultProducer
@@ -45,7 +46,7 @@ class AggregateDataBuilder:
     @staticmethod
     def build_from_db(
         collection_name: str, start: int, end: int
-    ) -> Generator[Tuple[int, int], None, None]:
+    ) -> Generator[Tuple[int, float], None, None]:
         """
         Fetches data from MongoDB collection between start and end timestamps
         Returns a generator of (timestamp, value) tuples.
@@ -56,7 +57,7 @@ class AggregateDataBuilder:
         ).sort("x", 1)
 
         for doc in cursor:
-            yield (int(doc["x"]), int(doc["y"]))
+            yield (int(doc["x"]), float(doc["y"]))
 
 
 class Aggregate(ResultProducer):
@@ -88,7 +89,7 @@ class Aggregate(ResultProducer):
         )
 
 
-class TPS(Aggregate):
+class TxPerSecond(Aggregate):
     NAME = "transactionsPerSecond"
     TITLE = "Throughput over time"
     DESCRIPTION = "Transactions per second compared with time"
@@ -97,19 +98,19 @@ class TPS(Aggregate):
         super().__init__(start, end)
 
 
-class metric1(Aggregate):
-    NAME = "metric1"
-    TITLE = "metric 1 title"
-    DESCRIPTION = "metric 1 description"
+class ObjectsPerTx(Aggregate):
+    NAME = "objectsPerTransaction"
+    TITLE = "Objects per transaction"
+    DESCRIPTION = "Average number of objects used per transaction per second"
 
     def __init__(self, start: int, end: int) -> None:
         super().__init__(start, end)
 
 
-class metric2(Aggregate):
-    NAME = "metric2"
-    TITLE = "metric 2 title"
-    DESCRIPTION = "metric 2 description"
+class TxPerUser(Aggregate):
+    NAME = "transactionsPerUser"
+    TITLE = "Transactions per user"
+    DESCRIPTION = "Average number of transactions per user per second"
 
     def __init__(self, start: int, end: int) -> None:
         super().__init__(start, end)
@@ -144,5 +145,68 @@ def populate_tps() -> None:
         print("[INFO] No valid data to insert.")
 
 
-if __name__ == "__main__":
-    populate_tps()
+def populate_objects_per_transaction() -> None:
+    start = 1739793600000
+    end = start + 60 * 60 * 1000
+
+    input_stream = get_online_input_stream(start, end)
+    collection = db["objectsPerTransaction"]
+    data_points = []
+
+    curr = start
+    object_count = 0
+    tx_count = 0
+
+    for tx in input_stream:
+        if tx.unix_time >= curr + 1000:
+            data_points.append({"x": curr, "y": object_count / tx_count})
+            object_count = 0
+            tx_count = 0
+            curr += 1000
+
+        if tx.unix_time < curr + 1000:
+            tx_count += 1
+            object_count += len(tx.objects)
+
+    if data_points:
+        collection.insert_many(data_points)
+        print(
+            f"[SUCCESS] Inserted {len(data_points)} records into 'objectsPerTransaction' collection."
+        )
+    else:
+        print("[INFO] No valid data to insert.")
+
+
+def populate_transactions_per_user() -> None:
+    start = 1739793600000
+    end = start + 60 * 60 * 1000
+
+    input_stream = get_online_input_stream(start, end)
+    collection = db["transactionsPerUser"]
+    data_points = []
+
+    users: DefaultDict[str, int] = defaultdict(int)
+    curr = start
+
+    for tx in input_stream:
+        if tx.unix_time >= curr + 1000:
+            data_points.append({"x": curr, "y": sum(users.values()) / len(users)})
+            users = defaultdict(int)
+            curr += 1000
+
+        if tx.unix_time < curr + 1000:
+            users[tx.user.address] += 1
+
+    if data_points:
+        collection.insert_many(data_points)
+        print(
+            f"[SUCCESS] Inserted {len(data_points)} records into 'transactionsPerUser' collection."
+        )
+    else:
+        print("[INFO] No valid data to insert.")
+
+
+# if __name__ == "__main__":
+#     populate_tps()
+#     populate_objects_per_transaction()
+#     populate_transactions_per_user()

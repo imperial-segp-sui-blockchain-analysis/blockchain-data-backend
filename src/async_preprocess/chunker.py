@@ -20,6 +20,6 @@ def chunked_generator(
             chunk.append(item)
         else:
             yield list_to_generator(chunk)
-            chunk = []
+            chunk = [item]
     if chunk:
         yield list_to_generator(chunk)

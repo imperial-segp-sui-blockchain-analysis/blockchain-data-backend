@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Generator, List, Tuple
 
-from src.analysis.analysis import AggegrateResult, Result
+from src.analysis.result import AggegrateResult, Result
 from src.result_producer import ResultProducer
 
 

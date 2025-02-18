@@ -5,6 +5,7 @@ import strawberry
 
 from typing import AsyncGenerator, Optional, List, Type
 import datetime
+from src.analysis.db_entity import DBEntity
 from endpoint.data_fetcher import OnlineEndpoint
 
 from endpoint.persistence import (
@@ -13,18 +14,17 @@ from endpoint.persistence import (
     fetch_result,
     persist_metadata,
 )
-from src.analysis.analysis import (
-    Analysis,
+from src.analysis.result import (
     BarChart,
     ClustersResult,
     EmptyResult,
-    DBEntity,
     LineChart,
     MultipleResult,
     ScatterPlot,
+    AggegrateResult,
 )
+from src.analysis.analysis import Analysis
 from src.aggregate import TPS
-from src.analysis.analysis import AggegrateResult
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.analysis.object_popularity import ObjectPopularity
 from src.analysis.object_clustering import ObjectClustering

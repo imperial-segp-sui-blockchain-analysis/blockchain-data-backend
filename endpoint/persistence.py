@@ -1,11 +1,11 @@
 from typing import Any, Dict, List, Set
 
-from src.analysis.json_formatter import DBFormatter
-from src.analysis.analysis import EmptyResult, DBEntity, Result
-
 from pymongo import MongoClient
 
 import os
+
+from src.analysis.db_entity import DBEntity
+from src.analysis.result import EmptyResult, Result
 
 TMP_DIR = "../tmp/reports"
 MONGO_USERNAME = "toor"
@@ -106,7 +106,7 @@ def fetch_result(report_id: str, producer_tag: str) -> DBEntity:
     record = result_data.find_one({"report_id": report_id, "producer": producer_tag})
 
     if record:
-        return DBFormatter.from_dict(record["result"])
+        return DBEntity.to_entity(record["result"])
     else:
         print("[ERROR] Result not found")
         return EmptyResult()

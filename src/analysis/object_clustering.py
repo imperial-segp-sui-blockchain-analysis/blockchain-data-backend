@@ -1,12 +1,12 @@
 from collections import defaultdict
 from src.transaction_history import ChainObject, Tx
-from src.analysis.analysis import (
-    Analysis,
+from src.analysis.result import (
     ClustersResult,
     Result,
     BarChart,
     ScatterPlot,
 )
+from src.analysis.analysis import Analysis
 from typing import Generator, Iterable, List, Set, Tuple
 
 

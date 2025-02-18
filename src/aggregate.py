@@ -5,7 +5,7 @@ from pymongo.synchronous.collection import Collection
 from pymongo.synchronous.cursor import Cursor
 from collections import defaultdict
 
-from src.analysis.analysis import AggegrateResult, Result
+from src.analysis.result import AggegrateResult, Result
 from src.result_producer import ResultProducer
 from src.utils import get_online_input_stream
 

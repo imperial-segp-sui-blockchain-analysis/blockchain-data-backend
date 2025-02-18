@@ -1,6 +1,5 @@
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 
-import json
 import multiprocessing
 from typing import Any, Dict, Generator, Iterable, List, Optional, Set, Tuple
 from src.result_producer import ResultProducer
@@ -11,37 +10,40 @@ import numpy as np
 import uuid
 
 
-class JSONSerialisable:
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict(), indent=4)
-
+# This class informs of all the objects that can be stored into the Database
+class DBEntity:
+    # This function converts the object into a dictionary to be stored in the DB
     def to_dict(self, add_type: bool = True) -> Dict[str, Any]:
+
+        # helper function that recurses on the item only if it can be converted to a dict
         def to_dict_element(item: Any) -> Dict[str, Any] | str:
             return (
-                JSONSerialisable.to_dict(item, isinstance(item, JSONSerialisable))
+                DBEntity.to_dict(item, isinstance(item, DBEntity))
                 if (hasattr(item, "__dict__") or hasattr(item, "to_dict"))
                 else str(item)
             )
 
         result_dict: dict[str, Any] = {}
 
-        for key, value in vars(self).items():  # Get all instance attributes
+        # iterate through all the fields of the object
+        for key, value in vars(self).items():
             if isinstance(value, list):
                 result_dict[key] = [to_dict_element(item) for item in value]
-            elif hasattr(value, "__dict__") or isinstance(value, JSONSerialisable):
+            elif hasattr(value, "__dict__") or isinstance(value, DBEntity):
                 result_dict[key] = {
                     k: to_dict_element(v) for k, v in vars(value).items()
                 }
             else:
                 result_dict[key] = value  # Store primitive types directly
 
+        # Store the most specific subclass type for rebuilding
         if add_type:
-            # Store the most specific subclass type
             result_dict["_type"] = self.__class__.__name__
+
         return result_dict
 
 
-class Result(ABC, JSONSerialisable):
+class Result(DBEntity):
     """Stores the information on a result object
 
     Args:
@@ -177,18 +179,18 @@ class BarChart(Result):
         self.y_data = y_data
 
 
-class Link(JSONSerialisable):
+class Link(DBEntity):
     def __init__(self, source: str, target: str):
         self.source = source
         self.target = target
 
 
-class Node(JSONSerialisable):
+class Node(DBEntity):
     def __init__(self, id: str):
         self.id = id
 
 
-class Cluster(JSONSerialisable):
+class Cluster(DBEntity):
     def __init__(self, id: str, nodes: List[Node], links: List[Link]) -> None:
         self.id = id
         self.nodes = nodes

@@ -18,7 +18,7 @@ from src.analysis.analysis import (
     BarChart,
     ClustersResult,
     EmptyResult,
-    JSONSerialisable,
+    DBEntity,
     LineChart,
     MultipleResult,
     ScatterPlot,
@@ -43,7 +43,7 @@ from endpoint.primitives import (
 )
 
 
-def res_to_data(value: JSONSerialisable) -> List[Data]:
+def res_to_data(value: DBEntity) -> List[Data]:
     """Maps individual Result objects into PairData
 
     Args:

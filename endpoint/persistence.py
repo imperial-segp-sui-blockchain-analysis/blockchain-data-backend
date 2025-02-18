@@ -1,7 +1,7 @@
 from typing import Any, Dict, List, Set
 
-from src.analysis.json_formatter import JSONFormatter
-from src.analysis.analysis import EmptyResult, JSONSerialisable, Result
+from src.analysis.json_formatter import DBFormatter
+from src.analysis.analysis import EmptyResult, DBEntity, Result
 
 from pymongo import MongoClient
 
@@ -97,7 +97,7 @@ def persist_completion(report_id: str) -> None:
     metadata.update_one({"report_id": report_id}, {"$set": {"status": "COMPLETE"}})
 
 
-def fetch_result(report_id: str, producer_tag: str) -> JSONSerialisable:
+def fetch_result(report_id: str, producer_tag: str) -> DBEntity:
     # Check that we have completed execution
     if fetch_metadata(report_id).status != "COMPLETE":
         print("[ERROR] Report not completed")
@@ -106,7 +106,7 @@ def fetch_result(report_id: str, producer_tag: str) -> JSONSerialisable:
     record = result_data.find_one({"report_id": report_id, "producer": producer_tag})
 
     if record:
-        return JSONFormatter.from_dict(record["result"])
+        return DBFormatter.from_dict(record["result"])
     else:
         print("[ERROR] Result not found")
         return EmptyResult()

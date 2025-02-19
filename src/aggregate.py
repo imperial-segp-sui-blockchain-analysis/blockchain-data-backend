@@ -8,13 +8,14 @@ from collections import defaultdict
 from src.analysis.result import AggegrateResult, Result
 from src.result_producer import ResultProducer
 from src.utils import get_online_input_stream
+import os
 
 TMP_DIR = "../tmp/reports"
 MONGO_ENDPOINT = "mongodb:27017"
 
 MONGO_USERNAME = "toor"
 MONGO_PASSWORD = "ssapword"
-MONGO_HOST = "mongodb"
+MONGO_HOST = os.getenv("MONGO_ENDPOINT", "mongodb")
 MONGO_PORT = 27017
 MONGO_DB = "results"
 

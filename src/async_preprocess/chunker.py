@@ -1,4 +1,4 @@
-from typing import Generator, List
+from typing import Callable, Generator, List, Tuple, TypeVar
 
 from src.transaction_history import Tx
 
@@ -8,18 +8,34 @@ def list_to_generator(lst: List[Tx]) -> Generator[Tx, None, None]:
         yield item
 
 
-# Chunk based on timestamp, each item is within the same range of timestamps
+T = TypeVar("T")
+
+# A predicate that takes an item of type T and returns a boolean.
+Predicate = Callable[[T, int, int], bool]
+
+
 def chunked_generator(
-    data: Generator[Tx, None, None], chunk_timestamp: int
-) -> Generator[List[Tx], None, None]:
-    chunk: List[Tx] = []
+    data: Generator[T, None, None],
+    chunk_range: int,
+    start: int,
+    end: int,
+    predicate: Predicate[T],
+) -> Generator[Tuple[List[T], int, int], None, None]:
+    end_mini = start + chunk_range
+    chunk: List[T] = []
     for item in data:
-        if not chunk:
-            chunk.append(item)
-        elif item.unix_time - chunk[0].unix_time < chunk_timestamp:
+        # End condition: if our current window exceeds the overall end time, break.
+        if end_mini > end:
+            break
+        # Use the predicate to decide if the item belongs in the current chunk.
+        elif predicate(item, start, end_mini):
             chunk.append(item)
         else:
-            yield chunk
-            chunk = [item]
-    if chunk:
-        yield chunk
+            # If we've accumulated items for this chunk, yield them.
+            if chunk:
+                yield chunk, start, end_mini
+                chunk = []
+            # Move to the next chunk
+            start = end_mini
+            end_mini += chunk_range
+    # Finally drop anything which is outside our time range

@@ -1,17 +1,14 @@
 from typing import Callable, Generator, List, Tuple, TypeVar
 
-from src.transaction_history import Tx
-
-
-def list_to_generator(lst: List[Tx]) -> Generator[Tx, None, None]:
-    for item in lst:
-        yield item
-
-
 T = TypeVar("T")
 
 # A predicate that takes an item of type T and returns a boolean.
 Predicate = Callable[[T, int, int], bool]
+
+
+def list_to_generator(lst: List[T]) -> Generator[T, None, None]:
+    for item in lst:
+        yield item
 
 
 def chunked_generator(
@@ -34,8 +31,10 @@ def chunked_generator(
             # If we've accumulated items for this chunk, yield them.
             if chunk:
                 yield chunk, start, end_mini
-                chunk = []
+                chunk = [item]
             # Move to the next chunk
             start = end_mini
             end_mini += chunk_range
-    # Finally drop anything which is outside our time range
+    # Finally if we have left over data, the return non-complete chunk
+    if chunk:
+        yield chunk, start, end_mini

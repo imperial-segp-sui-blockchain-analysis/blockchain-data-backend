@@ -3,6 +3,7 @@ from typing import Any, List, Type
 
 from pymongo import MongoClient
 
+from src.aggregate import MONGO_URI
 from src.analysis.analysis import Analysis
 from src.analysis.chain_load import ChainLoad
 from src.analysis.object_periodicity import ObjectPeriodicity
@@ -25,19 +26,19 @@ def main() -> None:
         description="Asynchronous ingestor preprocessing service."
     )
 
-    parser.add_argument(
-        "--ingestor",
-        type=str,
-        required=True,
-        help="GraphQL URL (e.g., ws://localhost:8000/graphql/ws/)",
-    )
+    # parser.add_argument(
+    #     "--ingestor",
+    #     type=str,
+    #     required=True,
+    #     help="GraphQL URL (e.g., ws://localhost:8000/graphql/ws/)",
+    # )
 
-    parser.add_argument(
-        "--database",
-        type=str,
-        required=True,
-        help="MongoDB connection string (e.g., mongodb://admin:admin@localhost:27017/)",
-    )
+    # parser.add_argument(
+    #     "--database",
+    #     type=str,
+    #     required=True,
+    #     help="MongoDB connection string (e.g., mongodb://admin:admin@localhost:27017/)",
+    # )
 
     parser.add_argument(
         "--start", type=int, required=True, help="Start timestamp in milliseconds"
@@ -57,9 +58,7 @@ def main() -> None:
     args = parser.parse_args()
 
     # Start running the ingestor service
-    input_stream = get_online_input_stream(
-        args.start, args.end, transport_str=args.ingestor
-    )
+    input_stream = get_online_input_stream(args.start, args.end)
 
     anal_list: List[Type[Analysis]] = [
         ObjectPopularity,
@@ -68,7 +67,7 @@ def main() -> None:
         ObjectPeriodicity,
     ]
 
-    client: MongoClient[Any] = MongoClient(args.database)
+    client: MongoClient[Any] = MongoClient(MONGO_URI)
 
     for chunk, start_chunk, end_chunk in chunked_generator(
         input_stream, args.range, args.start, args.end, predicate

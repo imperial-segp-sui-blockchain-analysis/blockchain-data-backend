@@ -25,10 +25,13 @@ from src.analysis.result import (
 )
 from src.analysis.analysis import Analysis
 from src.aggregate import TxPerSecond, ObjectsPerTx, TxPerUser, Aggregate
-from src.analysis.objects_per_transaction import ObjectsPerTransaction
-from src.analysis.object_popularity import ObjectPopularity
-from src.analysis.object_clustering import ObjectClustering
-from src.analysis.object_periodicity import ObjectPeriodicity
+from src.analysis.objects_per_transaction import (
+    ObjectsPerTransaction,
+    ObjectsPerTransactionState,
+)
+from src.analysis.object_popularity import ObjectPopularity, ObjectPopularityState
+from src.analysis.object_clustering import ObjectClustering, ObjectClusteringState
+from src.analysis.object_periodicity import ObjectPeriodicity, ObjectPeriodicityState
 
 from endpoint.primitives import (
     Cluster,
@@ -174,19 +177,23 @@ class AnalysisResolver:
 
     @strawberry.field
     def object_per_transaction(self) -> List[Data]:
-        return res_to_data(fetch_result(self.report_id, ObjectsPerTransaction.__name__))
+        return res_to_data(
+            fetch_result(self.report_id, ObjectsPerTransactionState.__name__)
+        )
 
     @strawberry.field
     def object_popularity(self) -> List[Data]:
-        return res_to_data(fetch_result(self.report_id, ObjectPopularity.__name__))
+        return res_to_data(fetch_result(self.report_id, ObjectPopularityState.__name__))
 
     @strawberry.field
     def object_clustering(self) -> List[Data]:
-        return res_to_data(fetch_result(self.report_id, ObjectClustering.__name__))
+        return res_to_data(fetch_result(self.report_id, ObjectClusteringState.__name__))
 
     @strawberry.field
     def object_periodicity(self) -> List[Data]:
-        return res_to_data(fetch_result(self.report_id, ObjectPeriodicity.__name__))
+        return res_to_data(
+            fetch_result(self.report_id, ObjectPeriodicityState.__name__)
+        )
 
 
 @strawberry.type

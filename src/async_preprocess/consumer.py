@@ -26,4 +26,4 @@ class MongoConsumer(AnalysisConsumer):
         self.chunk_metadata.insert_one(metadata)
 
     def consume(self, state: AnalysisState) -> None:
-        self.chunk.append(state.gen_res().to_dict())
+        self.chunk.append(state.to_dict())

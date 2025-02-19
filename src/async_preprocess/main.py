@@ -8,7 +8,7 @@ from src.analysis.chain_load import ChainLoad
 from src.analysis.object_periodicity import ObjectPeriodicity
 from src.analysis.object_popularity import ObjectPopularity
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
-from src.async_preprocess.chunker import chunked_generator
+from src.async_preprocess.chunker import chunked_generator, list_to_generator
 from src.async_preprocess.consumer import MongoConsumer
 from src.pipeline import Pipeline
 from src.result_generator import ResultGenerator
@@ -66,9 +66,14 @@ def main() -> None:
     client: MongoClient[Any] = MongoClient(args.database)
 
     for chunk in chunked_generator(input_stream, args.range):
-        res_get = ResultGenerator(MongoConsumer(client), len(anal_list)).generator()
+        # Calculate start and end range in the chunk
+        start = chunk[0].unix_time
+        end = chunk[-1].unix_time
+        res_get = ResultGenerator(
+            MongoConsumer(client, start, end), len(anal_list)
+        ).generator()
 
-        pipeline: Pipeline = Pipeline(anal_list, chunk, res_get)
+        pipeline: Pipeline = Pipeline(anal_list, list_to_generator(chunk), res_get)
 
         pipeline.run()
 

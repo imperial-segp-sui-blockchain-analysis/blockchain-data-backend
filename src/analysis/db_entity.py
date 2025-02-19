@@ -1,8 +1,9 @@
+from abc import ABC, abstractmethod
 from typing import Any, Dict, Type
 
 
 # This class informs of all the objects that can be stored into the Database
-class DBEntity:
+class DBEntity(ABC):
     _subclasses: Dict[str, Type["DBEntity"]] = {}
 
     @staticmethod
@@ -19,33 +20,46 @@ class DBEntity:
 
         return subclasses
 
+    @abstractmethod
+    def to_dict(self) -> Dict[str, Any]:
+        pass
+
+    @staticmethod
     # This function converts the object into a dictionary to be stored in the DB
-    def to_dict(self, add_type: bool = True) -> Dict[str, Any]:
+    def type_to_dict(type: "DBEntity", add_type: bool = True) -> Dict[str, Any]:
 
         # helper function that recurses on the item only if it can be converted to a dict
         def to_dict_element(item: Any) -> Dict[str, Any] | str:
-            return (
-                DBEntity.to_dict(item, isinstance(item, DBEntity))
-                if (hasattr(item, "__dict__") or hasattr(item, "to_dict"))
-                else str(item)
-            )
+            if hasattr(item, "__dict__") or hasattr(item, "to_dict"):
+                return DBEntity.type_to_dict(item, isinstance(item, DBEntity))
+
+            elif hasattr(item, "__str__"):
+                return str(item)
+
+            else:
+                raise TypeError(
+                    "Item cannot be written to the DB, implement a __str__ or make it a DBEntity"
+                )
 
         result_dict: dict[str, Any] = {}
 
         # iterate through all the fields of the object
-        for key, value in vars(self).items():
+        for key, value in vars(type).items():
             if isinstance(value, list):
                 result_dict[key] = [to_dict_element(item) for item in value]
             elif hasattr(value, "__dict__") or isinstance(value, DBEntity):
                 result_dict[key] = {
                     k: to_dict_element(v) for k, v in vars(value).items()
                 }
-            else:
+            elif hasattr(value, "__str__"):
                 result_dict[key] = value  # Store primitive types directly
-
+            else:
+                raise TypeError(
+                    f"The class {value.__class__} of attribute {key} cannot be written to DB. Supported types are list, dict and types implementing __str__"
+                )
         # Store the most specific subclass type for rebuilding
         if add_type:
-            result_dict["_type"] = self.__class__.__name__
+            result_dict["_type"] = type.__class__.__name__
 
         return result_dict
 
@@ -60,9 +74,7 @@ class DBEntity:
             )
 
         # Resolve to the correct constructor
-        cls: Type[DBEntity] = DBEntity._get_all_subclasses(DBEntity).get(
-            class_type, DBEntity
-        )
+        cls: Type[DBEntity] = DBEntity._get_all_subclasses(DBEntity).get(class_type, DBEntity)  # type: ignore
 
         for key, value in data_dict.items():
             if isinstance(value, list):

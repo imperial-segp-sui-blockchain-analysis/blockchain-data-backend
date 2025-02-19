@@ -1,6 +1,8 @@
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Callable, Generator, Iterable, List, Optional, Tuple
+from typing import Any, Callable, Dict, Generator, Iterable, List, Optional, Tuple
+from src.analysis.db_entity import DBEntity
+from src.analysis.analysis_state import AnalysisState
 from src.analysis.result import MultipleResult, Result, ScatterPlot
 from src.analysis.analysis import Analysis
 from src.transaction_history import Sender, Tx
@@ -26,12 +28,15 @@ class UserData:
         return (self.last_seen - self.first_seen) / self.volume
 
 
-class BotDetection(Analysis):
-    THRESHOLD = 20
-
-    def __init__(self, res: Generator[None, Result, None]) -> None:
-        super().__init__(res)
+class BotDetectionState(AnalysisState):
+    def __init__(self) -> None:
         self.user_data: defaultdict[Sender, UserData] = defaultdict(UserData)
+
+    def compose(self, other: "AnalysisState") -> AnalysisState:
+        return self
+
+    def to_dict(self, add_type: bool = True) -> Dict[str, Any]:
+        return DBEntity.to_dict(self)
 
     @staticmethod
     def __filter_data(
@@ -84,17 +89,29 @@ class BotDetection(Analysis):
             ],
         )
 
+
+class BotDetection(Analysis):
+    state: BotDetectionState
+
+    THRESHOLD = 20
+
+    def __init__(self, res: Generator[None, Result, None]) -> None:
+        super().__init__(res, BotDetectionState())
+
+    def gen_res(self) -> Result:
+        return self.state.gen_res()
+
     def process(self, tx: Tx) -> None:
         # Assuming data is in order
         user = tx.user
         time = tx.unix_time
         # High volume + any high frequency
-        self.user_data[user].volume += 1
-        last_time = self.user_data[user].last_seen
+        self.state.user_data[user].volume += 1
+        last_time = self.state.user_data[user].last_seen
         if last_time:
             diff = time - last_time
             if diff < BotDetection.THRESHOLD:
-                self.user_data[user].fast_transaction = True
+                self.state.user_data[user].fast_transaction = True
         else:
-            self.user_data[user].first_seen = time
-        self.user_data[user].last_seen = time
+            self.state.user_data[user].first_seen = time
+        self.state.user_data[user].last_seen = time

@@ -2,6 +2,7 @@ from abc import abstractmethod
 
 import multiprocessing
 from typing import Any, Generator, List, Optional, Tuple
+from src.analysis.analysis_state import AnalysisState
 from src.analysis.result import EmptyResult, Result
 from src.result_producer import ResultProducer
 from src.transaction_history import Tx
@@ -30,8 +31,12 @@ class Analysis(ResultProducer):
             print("[ERROR] Received error in worker ", str(e))
             analyser.result = EmptyResult()
 
-    def __init__(self, res: Generator[None, Result, None]) -> None:
+    def __init__(
+        self, res: Generator[None, Result, None], state: AnalysisState
+    ) -> None:
         self.res = res
+        self.state = state
+
         self.result: Result
 
     # FP

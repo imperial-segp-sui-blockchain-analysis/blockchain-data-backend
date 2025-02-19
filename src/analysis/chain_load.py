@@ -1,23 +1,24 @@
+from src.analysis.analysis_state import AnalysisState
+from src.analysis.db_entity import DBEntity
 from src.transaction_history import Tx
 from src.analysis.result import LineChart, MultipleResult, Result
 from src.analysis.analysis import Analysis
-from typing import Generator, List, Tuple
+from typing import Any, Dict, Generator, List, Tuple
 import numpy as np
 
 
-class ChainLoad(Analysis):
-    """Find the patterns in the load over time
-
-    Args:
-        Analysis: Extends the analysis abstract class
-    """
-
-    def __init__(self, res: Generator[None, Result, None]) -> None:
-        super().__init__(res)
+class ChainLoadState(AnalysisState):
+    def __init__(self) -> None:
         # transactions per second
         self.clock: float = 0
         self.txs: List[float] = []
         self.objs: List[float] = []
+
+    def compose(self, other: "AnalysisState") -> AnalysisState:
+        return self
+
+    def to_dict(self, add_type: bool = True) -> Dict[str, Any]:
+        return DBEntity.to_dict(self)
 
     def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of times each object is referenced.
@@ -106,12 +107,28 @@ class ChainLoad(Analysis):
         res.add_data(x_data, y_data)
         return res
 
+
+class ChainLoad(Analysis):
+    state: ChainLoadState
+
+    """Find the patterns in the load over time
+
+    Args:
+        Analysis: Extends the analysis abstract class
+    """
+
+    def __init__(self, res: Generator[None, Result, None]) -> None:
+        super().__init__(res, ChainLoadState())
+
+    def gen_res(self) -> Result:
+        return self.state.gen_res()
+
     def process(self, tx: Tx) -> None:
         # These must come in order
-        if tx.unix_time == self.clock:
-            self.txs[-1] += 1
-            self.objs[-1] += len(tx.objects)
+        if tx.unix_time == self.state.clock:
+            self.state.txs[-1] += 1
+            self.state.objs[-1] += len(tx.objects)
         else:
-            self.clock = tx.unix_time
-            self.txs.append(1)
-            self.objs.append(len(tx.objects))
+            self.state.clock = tx.unix_time
+            self.state.txs.append(1)
+            self.state.objs.append(len(tx.objects))

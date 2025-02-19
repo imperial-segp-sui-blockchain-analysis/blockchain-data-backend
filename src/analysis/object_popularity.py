@@ -1,21 +1,16 @@
 from collections import defaultdict
 
 import numpy as np
+from src.analysis.analysis_state import AnalysisState
+from src.analysis.db_entity import DBEntity
 from src.transaction_history import Tx
 from src.analysis.result import LineChart, Result
 from src.analysis.analysis import Analysis, fit_kde_dist
-from typing import Generator
+from typing import Any, Dict, Generator
 
 
-class ObjectPopularity(Analysis):
-    """Find the distribution of how many times objects are accessed
-
-    Args:
-        Analysis: Extends the analysis abstract class
-    """
-
-    def __init__(self, res: Generator[None, Result, None]) -> None:
-        super().__init__(res)
+class ObjectPopularityState(AnalysisState):
+    def __init__(self) -> None:
         self.d: defaultdict[str, float] = defaultdict(float)
 
     def gen_res(self) -> Result:
@@ -24,7 +19,6 @@ class ObjectPopularity(Analysis):
         Returns:
             Result: In this case a linechart object is returned.
         """
-        print("[DEBUG] Creating result for ObjsPop")
         # define parameters needed for the BarChart result
         x_label = "total object references (log10)"
         y_label = "% of objects"
@@ -41,10 +35,30 @@ class ObjectPopularity(Analysis):
 
         res.add_data(list(np.log(x)), pdf)
 
-        print("[DEBUG] Cpmpleted result for ObjPop")
-
         return res
+
+    def compose(self, other: "AnalysisState") -> AnalysisState:
+        return self
+
+    def to_dict(self, add_type: bool = True) -> Dict[str, Any]:
+        return DBEntity.to_dict(self)
+
+
+class ObjectPopularity(Analysis):
+    state: ObjectPopularityState
+
+    """Find the distribution of how many times objects are accessed
+
+    Args:
+        Analysis: Extends the analysis abstract class
+    """
+
+    def __init__(self, res: Generator[None, Result, None]) -> None:
+        super().__init__(res, ObjectPopularityState())
+
+    def gen_res(self) -> Result:
+        return self.state.gen_res()
 
     def process(self, tx: Tx) -> None:
         for object in tx.objects:
-            self.d[object.address] += 1
+            self.state.d[object.address] += 1

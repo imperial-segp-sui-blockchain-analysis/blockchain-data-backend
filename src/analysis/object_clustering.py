@@ -1,3 +1,5 @@
+from src.analysis.db_entity import DBEntity
+from src.analysis.analysis_state import AnalysisState
 from src.transaction_history import ChainObject, Tx
 from src.analysis.result import (
     ClustersResult,
@@ -6,7 +8,7 @@ from src.analysis.result import (
     ScatterPlot,
 )
 from src.analysis.analysis import Analysis
-from typing import Dict, Generator, Iterable, List, Set
+from typing import Any, Dict, Generator, Iterable, List, Set
 
 
 class Cluster:
@@ -50,16 +52,15 @@ class ClusterUnioned:
         self.merges = merges
 
 
-class ObjectClustering(Analysis):
-    """Find the number of clusters of objects of a particular length
-
-    Args:
-        Analysis: Extends the analysis abstract class
-    """
-
-    def __init__(self, res: Generator[None, Result, None]) -> None:
-        super().__init__(res)
+class ObjectClusteringState(AnalysisState):
+    def __init__(self) -> None:
         self.clusters: Dict[ChainObject, Cluster] = {}
+
+    def compose(self, other: "AnalysisState") -> AnalysisState:
+        return self
+
+    def to_dict(self, add_type: bool = True) -> Dict[str, Any]:
+        return DBEntity.to_dict(self)
 
     def __gen_clustering_frequency(self) -> BarChart:
         # define parameters needed for the BarChart result
@@ -110,7 +111,7 @@ class ObjectClustering(Analysis):
         Returns:
             Result: In this case a barchart object is returned.
         """
-
+        print("[DEBUG]: GEN CLUSTERING RESULTS")
         clusters_result: ClustersResult = self.__gen_clusters_result()
 
         for data in set(self.clusters.values()):
@@ -122,6 +123,22 @@ class ObjectClustering(Analysis):
 
         return clusters_result
 
+
+class ObjectClustering(Analysis):
+    state: ObjectClusteringState
+
+    """Find the number of clusters of objects of a particular length
+
+    Args:
+        Analysis: Extends the analysis abstract class
+    """
+
+    def __init__(self, res: Generator[None, Result, None]) -> None:
+        super().__init__(res, ObjectClusteringState())
+
+    def gen_res(self) -> Result:
+        return self.state.gen_res()
+
     def process(self, tx: Tx) -> None:
 
         def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
@@ -131,10 +148,10 @@ class ObjectClustering(Analysis):
 
         our_cluster = Cluster(h, tx.transaction_id)
         for object in tx.objects:
-            if object in self.clusters:
-                our_cluster.union(self.clusters[object])
+            if object in self.state.clusters:
+                our_cluster.union(self.state.clusters[object])
 
         for object in tx.objects:
-            self.clusters[object] = our_cluster.leader
+            self.state.clusters[object] = our_cluster.leader
         # for x in our_cluster.cluster:
         #     self.clusters[x] = our_cluster

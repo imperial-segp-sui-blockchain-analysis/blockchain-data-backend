@@ -33,7 +33,7 @@ def test_tx_creation() -> None:
     obj2 = ChainObject("0xabcdef1234567890")
     timestamp = 1672531200  # Jan 1, 2023, 00:00:00 UTC
     user: Sender = Sender("greg")
-    tx = Tx(timestamp, [obj1, obj2], user)
+    tx = Tx(timestamp, [obj1, obj2], user, "1234")
     assert tx.unix_time == timestamp
     assert tx.objects == [obj1, obj2]
     print(tx)
@@ -52,11 +52,13 @@ def test_json_to_transactions() -> None:
                 {"address": "0xabcdef1234567890"},
             ],
             "sender": {"address": "0x1234"},
+            "transaction_id": "1234",
         },
         {
             "timestamp": 1672617600,
             "objects": [{"address": "0x1111222233334444"}],
             "sender": {"address": "0x1234"},
+            "transaction_id": "1234",
         },
     ]
 

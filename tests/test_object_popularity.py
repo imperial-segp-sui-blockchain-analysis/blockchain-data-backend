@@ -11,12 +11,20 @@ obj2: ChainObject = ChainObject("00000000000000000000000000000002")
 obj3: ChainObject = ChainObject("00000000000000000000000000000003")
 
 tx1 = Tx(
-    int(datetime(2025, 1, 13, 19, 8, 36).timestamp()), [obj1, obj2], Sender("0x1234")
+    int(datetime(2025, 1, 13, 19, 8, 36).timestamp()),
+    [obj1, obj2],
+    Sender("0x1234"),
+    "1234",
 )
 tx2 = Tx(
-    int(datetime(2025, 1, 14, 14, 30, 0).timestamp()), [obj1, obj2], Sender("0x1234")
+    int(datetime(2025, 1, 14, 14, 30, 0).timestamp()),
+    [obj1, obj2],
+    Sender("0x1234"),
+    "1234",
 )
-tx3 = Tx(int(datetime(2025, 1, 14, 14, 30, 0).timestamp()), [obj1], Sender("0x1234"))
+tx3 = Tx(
+    int(datetime(2025, 1, 14, 14, 30, 0).timestamp()), [obj1], Sender("0x1234"), "1234"
+)
 
 
 def test_object_popularity() -> None:

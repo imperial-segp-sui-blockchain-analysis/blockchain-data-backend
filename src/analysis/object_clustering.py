@@ -1,36 +1,26 @@
-from collections import defaultdict
 from src.transaction_history import ChainObject, Tx
-from src.analysis.analysis import (
-    Analysis,
-    MultipleResult,
+from src.analysis.result import (
+    ClustersResult,
     Result,
     BarChart,
     ScatterPlot,
 )
-from typing import Generator, Iterable, List, Set, Tuple
+from src.analysis.analysis import Analysis
+from typing import Dict, Generator, Iterable, List, Set
 
 
 class Cluster:
     init_number: int = 0
 
-    def __init__(self) -> None:
-        self.cluster: Set[ChainObject] = set()
+    def __init__(self, my_hash: int, transaction_id: str) -> None:
+        self.transaction_id: str = transaction_id
+        self.my_hash = my_hash
         self.number: int = Cluster.init_number
         Cluster.init_number += 1
         self.leader: Cluster = self
-        self.merged_with: List[Cluster] = []
+        self.merged_with: List[Cluster] = [self]
         self.seen: Set[int] = set()
-
-    @staticmethod
-    def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
-        return sum(map(lambda x: hash(x.address), cs))
-
-    def add_items(self, cluster: Set[ChainObject]) -> "Cluster":
-        self.cluster = cluster
-        self.seen.add(self.hashChainObjectList(cluster))
-        self.my_hash = self.hashChainObjectList(cluster)
-        self.merged_with.append(self)
-        return self
+        self.connected: Set[str] = set()
 
     def union(self, other: "Cluster") -> None:
         # self.cluster = self.cluster.union(other.cluster)
@@ -38,7 +28,10 @@ class Cluster:
         # Get elems from other leader
         if self.leader != other.leader:
             self.leader.merged_with.extend(
-                filter(lambda x: x.my_hash not in self.seen, other.leader.merged_with)
+                filter(
+                    lambda x: x.my_hash not in self.leader.seen,
+                    other.leader.merged_with,
+                )
             )
             self.leader.seen.update(other.leader.seen)
             other_leader = other.leader
@@ -46,6 +39,9 @@ class Cluster:
                 cluster.leader = self.leader
             other_leader.merged_with = []
             other_leader.seen = set()
+
+        self.connected.add(other.transaction_id)
+        other.connected.add(self.transaction_id)
 
 
 class ClusterUnioned:
@@ -63,7 +59,7 @@ class ObjectClustering(Analysis):
 
     def __init__(self, res: Generator[None, Result, None]) -> None:
         super().__init__(res)
-        self.clusters: defaultdict[ChainObject, Cluster] = defaultdict(Cluster)
+        self.clusters: Dict[ChainObject, Cluster] = {}
 
     def __gen_clustering_frequency(self) -> BarChart:
         # define parameters needed for the BarChart result
@@ -99,6 +95,12 @@ class ObjectClustering(Analysis):
             self.__class__.__name__, title, description, x_label, y_label
         )
 
+    def __gen_clusters_result(self) -> ClustersResult:
+        title = "Clusters: All clusters extracted from objects"
+        description = "Disjoint clusters of objects that interact together"
+
+        return ClustersResult(self.__class__.__name__, title, description)
+
     def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of times each object is referenced.
 
@@ -109,51 +111,30 @@ class ObjectClustering(Analysis):
             Result: In this case a barchart object is returned.
         """
 
-        merges_by_clusters: ScatterPlot = self.__gen_merges_against_clustering_size()
-        clustering_freq: BarChart = self.__gen_clustering_frequency()
-        merges_freq: BarChart = self.__gen_merges_frequency()
+        clusters_result: ClustersResult = self.__gen_clusters_result()
 
-        cluster_counts: defaultdict[int, float] = defaultdict(float)
-        merges_counts: defaultdict[int, float] = defaultdict(float)
-        data_points: List[Tuple[float, float]] = []
-
-        # Setup hashmap
-        clusters = defaultdict(list)
-        for data in self.clusters.values():
+        for data in set(self.clusters.values()):
+            # Find the leader
             if data.leader == data:
-                clusters[data.number] = list(map(lambda x: x.cluster, data.merged_with))
+                clusters_result.add_bundle_objects(
+                    [(x.transaction_id, x.connected) for x in data.merged_with]
+                )
 
-        # Perform unions
-        cluster_unions = []
-        for v in clusters.values():
-            if v:
-                cluster_unions.append(ClusterUnioned(set.union(*v), len(v)))
-
-        for cluster in cluster_unions:
-            cluster_counts[len(cluster.cluster)] += 1
-            merges_counts[cluster.merges] += 1
-            data_points.append((len(cluster.cluster), cluster.merges))
-
-        merges_by_clusters.add_data_points(data_points)
-
-        cluster_size, cluster_data = map(list, zip(*cluster_counts.items()))
-        clustering_freq.add_data(cluster_size, cluster_data)
-
-        merges_size, merges_data = map(list, zip(*merges_counts.items()))
-        merges_freq.add_data(merges_size, merges_data)
-
-        return MultipleResult(
-            self.__class__.__name__,
-            "Multiple: Object clustering",
-            "Multiple results for object clustering",
-            [clustering_freq, merges_freq, merges_by_clusters],
-        )
+        return clusters_result
 
     def process(self, tx: Tx) -> None:
-        our_cluster = Cluster().add_items(set(tx.objects))
+
+        def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
+            return sum(map(lambda x: hash(x.address), cs))
+
+        h: int = hashChainObjectList(tx.objects)
+
+        our_cluster = Cluster(h, tx.transaction_id)
         for object in tx.objects:
             if object in self.clusters:
                 our_cluster.union(self.clusters[object])
 
-        for x in our_cluster.cluster:
-            self.clusters[x] = our_cluster
+        for object in tx.objects:
+            self.clusters[object] = our_cluster.leader
+        # for x in our_cluster.cluster:
+        #     self.clusters[x] = our_cluster

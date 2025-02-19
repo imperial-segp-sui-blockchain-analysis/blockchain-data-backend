@@ -12,7 +12,10 @@ def get_online_input_stream(
 ) -> Generator[Tx, None, None]:
     ingestor = IngestorPool(NUM_INGEST_THREADS, start, end, transport_str=transport_str)
     json_data = ingestor.run()
+
     for transaction in json_data:
+        # print(transaction)
+        # print("transaction here")
         unix_time: int = transaction["timestamp"]
         # print(round(((unix_time - start) / (end - start)) * 100))
 
@@ -37,7 +40,8 @@ def get_online_input_stream(
             ChainObject(obj_json["address"]) for obj_json in all_objects
         ]
         user: Sender = Sender(transaction["sender"]["address"])
-        yield Tx(unix_time, objects, user)
+        transaction_id: str = transaction["transactionId"]
+        yield Tx(unix_time, objects, user, transaction_id)
 
 
 def get_offline_input_stream() -> Generator[Tx, None, None]:
@@ -51,4 +55,5 @@ def get_offline_input_stream() -> Generator[Tx, None, None]:
             ChainObject(obj_json["address"]) for obj_json in transaction["objects"]
         ]
         user: Sender = Sender(transaction["sender"]["address"])
-        yield Tx(unix_time, objects, user)
+        transaction_id: str = transaction["transaction_id"]
+        yield Tx(unix_time, objects, user, transaction_id)

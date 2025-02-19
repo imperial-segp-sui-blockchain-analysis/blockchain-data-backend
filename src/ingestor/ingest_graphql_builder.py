@@ -148,6 +148,7 @@ def build_ingestor_query() -> str:
                     GraphQLField("timestamp"),
                     objects,
                     GraphQLAddressField("sender"),
+                    GraphQLField("transactionId"),
                 ],
             )
         ],

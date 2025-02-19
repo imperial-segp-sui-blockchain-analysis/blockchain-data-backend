@@ -1,7 +1,7 @@
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.result_generator import dummmy_res_generator
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
-from src.analysis.analysis import LineChart, Result
+from src.analysis.result import LineChart, Result
 from datetime import datetime
 
 # Create a history to use
@@ -14,13 +14,17 @@ tx1 = Tx(
     int(datetime(2025, 1, 13, 19, 8, 36).timestamp()),
     [obj1, obj2, obj3],
     Sender("0x1234"),
+    "1234",
 )
 tx2 = Tx(
     int(datetime(2025, 1, 14, 14, 30, 0).timestamp()),
     [obj1, obj2, obj3],
     Sender("0x1234"),
+    "1234",
 )
-tx3 = Tx(int(datetime(2025, 1, 14, 14, 30, 0).timestamp()), [obj1], Sender("0x1234"))
+tx3 = Tx(
+    int(datetime(2025, 1, 14, 14, 30, 0).timestamp()), [obj1], Sender("0x1234"), "1234"
+)
 
 
 def test_objects_per_transaction() -> None:

@@ -5,6 +5,7 @@ import strawberry
 
 from typing import AsyncGenerator, Optional, List, Type
 import datetime
+from src.analysis.db_entity import DBEntity
 from endpoint.data_fetcher import OnlineEndpoint
 
 from endpoint.persistence import (
@@ -13,32 +14,36 @@ from endpoint.persistence import (
     fetch_result,
     persist_metadata,
 )
-from src.analysis.analysis import (
-    Analysis,
+from src.analysis.result import (
     BarChart,
+    ClustersResult,
     EmptyResult,
     LineChart,
     MultipleResult,
-    Result,
     ScatterPlot,
+    AggegrateResult,
 )
-from src.aggregate import TPS
-from src.analysis.analysis import AggegrateResult
+from src.analysis.analysis import Analysis
+from src.aggregate import TxPerSecond, ObjectsPerTx, TxPerUser, Aggregate
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.analysis.object_popularity import ObjectPopularity
 from src.analysis.object_clustering import ObjectClustering
 from src.analysis.object_periodicity import ObjectPeriodicity
 
 from endpoint.primitives import (
+    Cluster,
+    ClusterData,
+    Data,
     FloatPoint,
-    PairData,
+    Link,
+    Node,
     PairFloatData,
     PairStrData,
     StrPoint,
 )
 
 
-def res_to_pairdata(value: Result) -> List[PairData]:
+def res_to_data(value: DBEntity) -> List[Data]:
     """Maps individual Result objects into PairData
 
     Args:
@@ -78,10 +83,12 @@ def res_to_pairdata(value: Result) -> List[PairData]:
         ]
 
     elif isinstance(value, MultipleResult):
+        print("getting multiple results", flush=True)
+
         # Loop through each result and map them
-        aggregate: List[PairData] = []
+        aggregate: List[Data] = []
         for res in value.results:
-            aggregate.extend(res_to_pairdata(res))
+            aggregate.extend(res_to_data(res))
 
         return aggregate
 
@@ -100,6 +107,22 @@ def res_to_pairdata(value: Result) -> List[PairData]:
                 y_axis=value.y_label,
             )
         ]
+
+    elif isinstance(value, ClustersResult):
+        clusters: List[Cluster] = [
+            Cluster(
+                clusterId=c.id,
+                nodes=[Node(id=node.id) for node in c.nodes],
+                links=[
+                    Link(source=str(link.source), target=str(link.target))
+                    for link in c.links
+                ],
+            )
+            for c in value.clusters
+        ]
+
+        return [ClusterData(clusters=clusters, label=value.description)]
+
     elif isinstance(value, EmptyResult):
         return []
     else:
@@ -150,22 +173,20 @@ class AnalysisResolver:
         ]
 
     @strawberry.field
-    def object_per_transaction(self) -> List[PairData]:
-        return res_to_pairdata(
-            fetch_result(self.report_id, ObjectsPerTransaction.__name__)
-        )
+    def object_per_transaction(self) -> List[Data]:
+        return res_to_data(fetch_result(self.report_id, ObjectsPerTransaction.__name__))
 
     @strawberry.field
-    def object_popularity(self) -> List[PairData]:
-        return res_to_pairdata(fetch_result(self.report_id, ObjectPopularity.__name__))
+    def object_popularity(self) -> List[Data]:
+        return res_to_data(fetch_result(self.report_id, ObjectPopularity.__name__))
 
     @strawberry.field
-    def object_clustering(self) -> List[PairData]:
-        return res_to_pairdata(fetch_result(self.report_id, ObjectClustering.__name__))
+    def object_clustering(self) -> List[Data]:
+        return res_to_data(fetch_result(self.report_id, ObjectClustering.__name__))
 
     @strawberry.field
-    def object_periodicity(self) -> List[PairData]:
-        return res_to_pairdata(fetch_result(self.report_id, ObjectPeriodicity.__name__))
+    def object_periodicity(self) -> List[Data]:
+        return res_to_data(fetch_result(self.report_id, ObjectPeriodicity.__name__))
 
 
 @strawberry.type
@@ -224,23 +245,56 @@ class Mutation:
         return AnalysisResolver(analysis_id)
 
 
-@strawberry.type
-class Subscription:
-    @strawberry.subscription
-    async def transactions_per_second(self) -> AsyncGenerator[List[FloatPoint], None]:
-        data = TPS().gen_res()
-        chunk_size = 50
-        chunky = []
-        count = 0
-        if isinstance(data, AggegrateResult):
-            for x, y in data.points:
-                count += 1
-                chunky.append(FloatPoint(x=float(x), y=float(y)))
-                if count == chunk_size:
-                    yield chunky
-                    count = 0
-                    chunky = []
+async def _stream_metric_data(
+    metric_class: Type[Aggregate], start: str, end: str
+) -> AsyncGenerator[List[FloatPoint], None]:
+    start_timestamp = int(datetime.datetime.fromisoformat(start).timestamp() * 1000)
+    end_timestamp = int(datetime.datetime.fromisoformat(end).timestamp() * 1000)
+
+    data = metric_class(start_timestamp, end_timestamp).gen_res()
+    chunk_size = 50
+    chunky = []
+    count = 0
+
+    if isinstance(data, AggegrateResult):
+        for x, y in data.points:
+            count += 1
+            chunky.append(FloatPoint(x=float(x), y=float(y)))
+
+            if count == chunk_size:
+                yield chunky
+                count = 0
+                chunky = []
+
+    if chunky:
         yield chunky
 
 
-schema = strawberry.Schema(query=Query, subscription=Subscription, mutation=Mutation)
+@strawberry.type
+class Subscription:
+
+    @strawberry.subscription
+    async def transactions_per_second(
+        self, start: str, end: str
+    ) -> AsyncGenerator[List[FloatPoint], None]:
+        return _stream_metric_data(TxPerSecond, start, end)
+
+    @strawberry.subscription
+    async def objects_per_transaction(
+        self, start: str, end: str
+    ) -> AsyncGenerator[List[FloatPoint], None]:
+        return _stream_metric_data(ObjectsPerTx, start, end)
+
+    @strawberry.subscription
+    async def transactions_per_user(
+        self, start: str, end: str
+    ) -> AsyncGenerator[List[FloatPoint], None]:
+        return _stream_metric_data(TxPerUser, start, end)
+
+
+schema = strawberry.Schema(
+    query=Query,
+    subscription=Subscription,
+    types=[PairFloatData, PairStrData, ClusterData],
+    mutation=Mutation,
+)

@@ -2,7 +2,8 @@ from collections import defaultdict
 
 import numpy as np
 from src.transaction_history import Tx
-from src.analysis.analysis import Analysis, LineChart, Result, fit_kde_dist
+from src.analysis.result import LineChart, Result
+from src.analysis.analysis import Analysis, fit_kde_dist
 from typing import Generator
 
 

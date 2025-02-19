@@ -19,8 +19,8 @@ class ObjectPeriodicityState(AnalysisState):
     def compose(self, other: "AnalysisState") -> AnalysisState:
         return self
 
-    def to_dict(self, add_type: bool = True) -> Dict[str, Any]:
-        return DBEntity.to_dict(self)
+    def to_dict(self) -> Dict[str, Any]:
+        return DBEntity.type_to_dict(self)
 
     def gen_res(self) -> Result:
         """Generate a distribution of the interval times between object references across transaction

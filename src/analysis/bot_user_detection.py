@@ -35,8 +35,8 @@ class BotDetectionState(AnalysisState):
     def compose(self, other: "AnalysisState") -> AnalysisState:
         return self
 
-    def to_dict(self, add_type: bool = True) -> Dict[str, Any]:
-        return DBEntity.to_dict(self)
+    def to_dict(self) -> Dict[str, Any]:
+        return DBEntity.type_to_dict(self)
 
     @staticmethod
     def __filter_data(

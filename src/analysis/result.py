@@ -1,4 +1,4 @@
-from typing import Generator, Iterable, List, Set, Tuple
+from typing import Any, Dict, Generator, Iterable, List, Set, Tuple
 from src.analysis.db_entity import DBEntity
 from src.transaction_history import ChainObject
 import uuid
@@ -36,6 +36,9 @@ class MultipleResult(Result):
         super().__init__(producer, title, description)
         self.results = results
 
+    def to_dict(self) -> Dict[str, Any]:
+        return DBEntity.type_to_dict(self)
+
 
 class ScatterPlot(Result):
     """An analysis result that can be interpreted as a scatter plot
@@ -72,6 +75,9 @@ class ScatterPlot(Result):
     def add_data_points(self, data_points: List[Tuple[float, float]]) -> None:
         self.data_points = data_points
 
+    def to_dict(self) -> Dict[str, Any]:
+        return DBEntity.type_to_dict(self)
+
 
 class LineChart(Result):
     """A result object represented by a linechart
@@ -99,6 +105,9 @@ class LineChart(Result):
     def add_data(self, x_data: List[float], y_data: List[float]) -> None:
         self.x_data = x_data
         self.y_data = y_data
+
+    def to_dict(self) -> Dict[str, Any]:
+        return DBEntity.type_to_dict(self)
 
 
 class BarChart(Result):
@@ -139,6 +148,9 @@ class BarChart(Result):
         self.x_data = x_data
         self.y_data = y_data
 
+    def to_dict(self) -> Dict[str, Any]:
+        return DBEntity.type_to_dict(self)
+
 
 class Link(DBEntity):
     def __init__(self, source: str, target: str):
@@ -154,10 +166,16 @@ class Link(DBEntity):
             or (self.source == other.target and self.target == other.source)
         )
 
+    def to_dict(self) -> Dict[str, Any]:
+        return DBEntity.type_to_dict(self)
+
 
 class Node(DBEntity):
     def __init__(self, id: str):
         self.id = id
+
+    def to_dict(self) -> Dict[str, Any]:
+        return DBEntity.type_to_dict(self)
 
 
 class Cluster(DBEntity):
@@ -165,6 +183,9 @@ class Cluster(DBEntity):
         self.id = id
         self.nodes = nodes
         self.links = links
+
+    def to_dict(self) -> Dict[str, Any]:
+        return DBEntity.type_to_dict(self)
 
 
 class ClustersResult(Result):
@@ -195,10 +216,16 @@ class ClustersResult(Result):
             )
         )
 
+    def to_dict(self) -> Dict[str, Any]:
+        return DBEntity.type_to_dict(self)
+
 
 class EmptyResult(Result):
     def __init__(self) -> None:
         super().__init__("", "", "")
+
+    def to_dict(self) -> Dict[str, Any]:
+        return DBEntity.type_to_dict(self)
 
 
 class AggegrateResult(Result):
@@ -211,3 +238,6 @@ class AggegrateResult(Result):
     ):
         super().__init__(id, title, description)
         self.points = data
+
+    def to_dict(self) -> Dict[str, Any]:
+        return DBEntity.type_to_dict(self)

@@ -26,7 +26,8 @@ class Analysis(ResultProducer):
                 analyser.process(task)
 
             analyser.result = analyser.gen_res()
-        except Exception:
+        except Exception as e:
+            print("[ERROR] Received error in worker ", str(e))
             analyser.result = EmptyResult()
 
     def __init__(self, res: Generator[None, Result, None]) -> None:

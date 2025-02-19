@@ -6,7 +6,7 @@ from pymongo.synchronous.cursor import Cursor
 from collections import defaultdict
 
 from src.analysis.result import AggegrateResult, Result
-from src.result_producer import ResultProducer
+from src.analysis_state_producer import AnalysisStateProducer
 from src.utils import get_online_input_stream
 import os
 
@@ -61,7 +61,7 @@ class AggregateDataBuilder:
             yield (int(doc["x"]), float(doc["y"]))
 
 
-class Aggregate(ResultProducer):
+class Aggregate(AnalysisStateProducer):
     """Parent class to fetch data from MongoDB and generate aggregate results."""
 
     NAME: str

@@ -1,7 +1,7 @@
 from typing import Any, Generator, Iterable
 from collections import deque
+from src.analysis.analysis_state import AnalysisState
 from src.analysis.analysis import Analysis
-from src.analysis.result import Result
 from src.transaction_history import Tx
 
 
@@ -11,7 +11,7 @@ class Pipeline:
         self,
         analysers: Iterable[Any],
         input_stream: Generator[Tx, None, None],
-        reg_get: Generator[None, Result, None],
+        reg_get: Generator[None, AnalysisState, None],
     ) -> None:
         self.analysers: map[Analysis] = map(lambda x: x(reg_get), analysers)
         self.input_stream = input_stream
@@ -24,5 +24,6 @@ class Pipeline:
         curr = self.input_stream
         for analyser in self.analysers:
             curr = analyser.analyse(curr)
+
         # Needed so that the data goes through because it is lazy
         Pipeline.consumer(curr)

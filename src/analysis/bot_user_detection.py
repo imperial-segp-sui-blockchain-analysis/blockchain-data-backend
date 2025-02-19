@@ -95,7 +95,7 @@ class BotDetection(Analysis):
 
     THRESHOLD = 20
 
-    def __init__(self, res: Generator[None, Result, None]) -> None:
+    def __init__(self, res: Generator[None, AnalysisState, None]) -> None:
         super().__init__(res, BotDetectionState())
 
     def gen_res(self) -> Result:

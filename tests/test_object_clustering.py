@@ -1,5 +1,5 @@
 from src.analysis.object_clustering import ObjectClustering
-from src.result_generator import dummmy_res_generator
+from src.analysis_state_generator import dummmy_res_generator
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
 from src.analysis.result import Result, ClustersResult
 from datetime import datetime

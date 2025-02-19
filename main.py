@@ -6,7 +6,7 @@ from src.analysis.object_periodicity import ObjectPeriodicity
 from src.analysis.object_popularity import ObjectPopularity
 from src.pipeline import Pipeline
 from src.report_builder import Report
-from src.result_generator import ResultGenerator
+from src.analysis_state_generator import AnalysisStateGenerator
 from src.transaction_history import Tx
 from src.analysis.analysis import Analysis
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
@@ -41,7 +41,7 @@ def main() -> None:
         ChainLoad,
         ObjectPeriodicity,
     ]
-    res_get = ResultGenerator(Report(), len(anal_list)).generator()
+    res_get = AnalysisStateGenerator(Report(), len(anal_list)).generator()
 
     # 3. Run pipeline
     pipeline: Pipeline = Pipeline(anal_list, input_stream, res_get)

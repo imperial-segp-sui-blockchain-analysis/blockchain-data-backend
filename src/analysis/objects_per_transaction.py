@@ -45,7 +45,7 @@ class ObjectsPerTransaction(Analysis):
 
     """Find the number of objects involved in each transaction"""
 
-    def __init__(self, res: Generator[None, Result, None]) -> None:
+    def __init__(self, res: Generator[None, AnalysisState, None]) -> None:
         super().__init__(res, ObjectsPerTransactionState())
 
     def gen_res(self) -> Result:

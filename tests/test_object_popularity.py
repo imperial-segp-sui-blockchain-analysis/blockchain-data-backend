@@ -1,4 +1,4 @@
-from src.result_generator import dummmy_res_generator
+from src.analysis_state_generator import dummmy_res_generator
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
 from src.analysis.object_popularity import ObjectPopularity
 from src.analysis.result import LineChart, Result

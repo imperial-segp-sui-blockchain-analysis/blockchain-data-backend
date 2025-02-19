@@ -1,9 +1,9 @@
+from src.analysis.analysis_state import AnalysisState
 from endpoint.persistence import persist_completion, persist_result
-from src.result_consumer import ResultConsumer
-from src.analysis.analysis import Result
+from src.analysis_state_consumer import AnalysisConsumer
 
 
-class CollectResultConsumer(ResultConsumer):
+class CollectResultConsumer(AnalysisConsumer):
     def __init__(self, analysis_id: str) -> None:
         self.finished: bool = False
         self.analysis_id = analysis_id
@@ -13,5 +13,5 @@ class CollectResultConsumer(ResultConsumer):
         persist_completion(self.analysis_id)
 
     # Collect stream
-    def consume(self, res: Result) -> None:
-        persist_result(self.analysis_id, res)
+    def consume(self, state: AnalysisState) -> None:
+        persist_result(self.analysis_id, state.gen_res())

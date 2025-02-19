@@ -4,7 +4,7 @@ from typing import Generator, List, Type
 
 from src.analysis.analysis import Analysis
 from src.pipeline import Pipeline
-from src.result_generator import ResultGenerator
+from src.analysis_state_generator import AnalysisStateGenerator
 from src.transaction_history import Tx
 
 
@@ -22,7 +22,7 @@ class AnalysisCollector:
     def run(self) -> None:
         # Setup pipeline data
         consumer = CollectResultConsumer(self.analysis_id)
-        res_get = ResultGenerator(consumer, len(self.anal_list)).generator()
+        res_get = AnalysisStateGenerator(consumer, len(self.anal_list)).generator()
         pipeline = Pipeline(self.anal_list, self.input_stream, res_get)
 
         pipeline.run()

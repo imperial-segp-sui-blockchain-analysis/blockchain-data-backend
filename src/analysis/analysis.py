@@ -2,16 +2,15 @@ from abc import abstractmethod
 
 import multiprocessing
 from typing import Any, Generator, List, Optional, Tuple
-from src.analysis.analysis_state import AnalysisState
-from src.analysis.result import EmptyResult, Result
-from src.result_producer import ResultProducer
+from src.analysis.analysis_state import AnalysisState, EmptyState
+from src.analysis_state_producer import AnalysisStateProducer
 from src.transaction_history import Tx
 import threading
 from scipy.stats import gaussian_kde
 import numpy as np
 
 
-class Analysis(ResultProducer):
+class Analysis(AnalysisStateProducer):
 
     @staticmethod
     def worker(analyser: "Analysis", q: Any) -> None:
@@ -26,18 +25,15 @@ class Analysis(ResultProducer):
 
                 analyser.process(task)
 
-            analyser.result = analyser.gen_res()
         except Exception as e:
             print("[ERROR] Received error in worker ", str(e))
-            analyser.result = EmptyResult()
+            analyser.state = EmptyState()
 
     def __init__(
-        self, res: Generator[None, Result, None], state: AnalysisState
+        self, res: Generator[None, AnalysisState, None], state: AnalysisState
     ) -> None:
         self.res = res
         self.state = state
-
-        self.result: Result
 
     # FP
     def analyse(self, mine: Generator[Tx, None, None]) -> Generator[Tx, None, None]:
@@ -58,8 +54,8 @@ class Analysis(ResultProducer):
         q.put(None)
         worker_thread.join()
 
-        # Create the results
-        self.res.send(self.result)
+        # Create the state
+        self.res.send(self.state)
 
     @abstractmethod
     def process(self, tx: Tx) -> None:

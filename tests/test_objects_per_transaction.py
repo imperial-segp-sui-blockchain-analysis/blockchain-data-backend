@@ -1,5 +1,5 @@
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
-from src.result_generator import dummmy_res_generator
+from src.analysis_state_generator import dummmy_res_generator
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
 from src.analysis.result import LineChart, Result
 from datetime import datetime

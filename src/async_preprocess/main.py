@@ -11,7 +11,7 @@ from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.async_preprocess.chunker import chunked_generator, list_to_generator
 from src.async_preprocess.consumer import MongoConsumer
 from src.pipeline import Pipeline
-from src.result_generator import ResultGenerator
+from src.analysis_state_generator import AnalysisStateGenerator
 from src.transaction_history import Tx
 from src.utils import get_online_input_stream
 
@@ -73,7 +73,7 @@ def main() -> None:
     for chunk, start_chunk, end_chunk in chunked_generator(
         input_stream, args.range, args.start, args.end, predicate
     ):
-        res_get = ResultGenerator(
+        res_get = AnalysisStateGenerator(
             MongoConsumer(client, start_chunk, end_chunk), len(anal_list)
         ).generator()
 

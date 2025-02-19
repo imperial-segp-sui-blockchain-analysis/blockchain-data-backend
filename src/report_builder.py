@@ -3,6 +3,8 @@ from pylatex import Document, Section, Subsection, Figure, NewPage
 from pylatex.utils import NoEscape
 import matplotlib
 
+from src.analysis.analysis_state import AnalysisState
+
 # Configure matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -15,10 +17,10 @@ from src.analysis.result import (
     ScatterPlot,
     LineChart,
 )
-from src.result_consumer import ResultConsumer
+from src.analysis_state_consumer import AnalysisConsumer
 
 
-class Report(ResultConsumer):
+class Report(AnalysisConsumer):
     """Generates a report based on a series of requirements"""
 
     def __init__(self) -> None:
@@ -53,7 +55,10 @@ class Report(ResultConsumer):
             if os.path.exists(image_path):
                 os.remove(image_path)
 
-    def consume(self, res: Result, section: bool = True) -> None:
+    def consume(self, state: AnalysisState) -> None:
+        self.consume_res(state.gen_res())
+
+    def consume_res(self, res: Result, section: bool = True) -> None:
         """Add a new analyses section to the report, based on the type of result
 
         Args:
@@ -79,23 +84,6 @@ class Report(ResultConsumer):
         else:
             raise NotImplementedError
 
-    # def __add_node_graph(self, data: NodeGraph) -> None:
-
-    #     # # Save to HTML file
-    #     rand: str = uuid.uuid4().hex
-    #     path: str = os.path.join(self.tmp_dir, f"{rand}.html")
-
-    #     data.graph.toggle_physics(False)
-    #     print("[DEBUG] Outputting to html file")
-    #     data.graph.write_html(path)
-
-    #     # self.doc.append(Hyperref(path, "Open Interactive Graph"))
-    #     self.doc.append(
-    #         NoEscape(
-    #             "\\href{{{}}}{{{}}}".format(f"{rand}.html", "Open Interactive Graph")
-    #         )
-    #     )
-
     def __add_multiple_results(self, data: MultipleResult) -> None:
         """Adds sections for multiple results
 
@@ -103,7 +91,7 @@ class Report(ResultConsumer):
             data (MultipleResult): _description_
         """
         for res in data.results:
-            self.consume(res, False)
+            self.consume_res(res, False)
 
     def __add_scatter_plot(self, data: ScatterPlot) -> None:
         """Adds a section for analysis with a scatter plot to the report

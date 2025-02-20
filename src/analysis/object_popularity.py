@@ -36,30 +36,28 @@ class ObjectPopularityState(AnalysisState):
 
         return res
 
-    def compose(self, other: "AnalysisState") -> AnalysisState:
-        # If multiple objects appear, then simply add the counts together
-        if not isinstance(other, self.__class__):
-            raise TypeError("Can only compose with the same type")
-        else:
-            self.d = merge_dicts(self.d, other.d, add_merge, float)
-            return self
 
-
-class ObjectPopularity(Analysis):
-    state: ObjectPopularityState
-
+class ObjectPopularity(Analysis[ObjectPopularityState]):
     """Find the distribution of how many times objects are accessed
 
     Args:
         Analysis: Extends the analysis abstract class
     """
 
-    def __init__(self, res: Generator[None, AnalysisState, None]) -> None:
-        super().__init__(res, ObjectPopularityState())
+    def __init__(self, res: Generator[None, Analysis[AnalysisState], None]) -> None:
+        super().__init__(res, ObjectPopularityState)
 
-    def gen_res(self) -> Result:
-        return self.state.gen_res()
+    @staticmethod
+    def compose(
+        this: ObjectPopularityState, other: ObjectPopularityState
+    ) -> ObjectPopularityState:
+        # If multiple objects appear, then simply add the counts together
+        this.d = merge_dicts(this.d, other.d, add_merge, float)
+        return this
 
-    def process(self, tx: Tx) -> None:
+    @staticmethod
+    def process(state: ObjectPopularityState, tx: Tx) -> ObjectPopularityState:
         for object in tx.objects:
-            self.state.d[object.address] += 1
+            state.d[object.address] += 1
+
+        return state

@@ -1,5 +1,5 @@
 import argparse
-from typing import Generator, List, Type
+from typing import Any, Generator, List, Type
 from src.analysis.bot_user_detection import BotDetection
 from src.analysis.chain_load import ChainLoad
 from src.analysis.object_periodicity import ObjectPeriodicity
@@ -34,7 +34,7 @@ def main() -> None:
         raise ValueError("Either --online or --offline must be specified.")
 
     # 2. setup pipeline data
-    anal_list: List[Type[Analysis]] = [
+    anal_list: List[Type[Analysis[Any]]] = [
         ObjectPopularity,
         BotDetection,
         ObjectsPerTransaction,

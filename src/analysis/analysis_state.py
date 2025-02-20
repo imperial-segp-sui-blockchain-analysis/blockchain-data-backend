@@ -1,4 +1,3 @@
-from abc import abstractmethod
 from src.analysis.result import EmptyResult, Result
 from src.analysis_state_producer import AnalysisStateProducer
 from src.analysis.db_entity import DBEntity
@@ -44,15 +43,10 @@ def add_merge(key: Any, val1: float, val2: float) -> float:
 
 
 class AnalysisState(DBEntity, AnalysisStateProducer):
-    @abstractmethod
-    # If two states overlap in time, then this code will be incorrect
-    def compose(self, other: "AnalysisState") -> "AnalysisState":
-        pass
+    pass
 
 
+# fix this to be any of the subclasses
 class EmptyState(AnalysisState):
-    def compose(self, other: AnalysisState) -> AnalysisState:
-        return self
-
     def gen_res(self) -> Result:
         return EmptyResult()

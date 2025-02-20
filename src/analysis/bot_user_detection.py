@@ -60,15 +60,6 @@ class BotDetectionState(AnalysisState):
     def __init__(self) -> None:
         self.user_data: defaultdict[Sender, UserData] = defaultdict(UserData)
 
-    def compose(self, other: "AnalysisState") -> AnalysisState:
-        if not isinstance(other, self.__class__):
-            raise TypeError("Can only compose with the same type")
-        else:
-            self.user_data = merge_dicts(
-                self.user_data, other.user_data, merge_user_data, UserData
-            )
-            return self
-
     @staticmethod
     def __filter_data(
         data: Iterable[UserData], cond: Callable[[UserData], bool]
@@ -121,28 +112,34 @@ class BotDetectionState(AnalysisState):
         )
 
 
-class BotDetection(Analysis):
-    state: BotDetectionState
-
+class BotDetection(Analysis[BotDetectionState]):
     THRESHOLD = 20
 
-    def __init__(self, res: Generator[None, AnalysisState, None]) -> None:
-        super().__init__(res, BotDetectionState())
+    def __init__(self, res: Generator[None, Analysis[AnalysisState], None]) -> None:
+        super().__init__(res, BotDetectionState)
 
-    def gen_res(self) -> Result:
-        return self.state.gen_res()
+    @staticmethod
+    def compose(this: BotDetectionState, other: BotDetectionState) -> BotDetectionState:
+        this.user_data = merge_dicts(
+            this.user_data, other.user_data, merge_user_data, UserData
+        )
 
-    def process(self, tx: Tx) -> None:
+        return this
+
+    @staticmethod
+    def process(state: BotDetectionState, tx: Tx) -> BotDetectionState:
         # Assuming data is in order
         user = tx.user
         time = tx.unix_time
         # High volume + any high frequency
-        self.state.user_data[user].volume += 1
-        last_time = self.state.user_data[user].last_seen
+        state.user_data[user].volume += 1
+        last_time = state.user_data[user].last_seen
         if last_time:
             diff = time - last_time
             if diff < BotDetection.THRESHOLD:
-                self.state.user_data[user].fast_transaction = True
+                state.user_data[user].fast_transaction = True
         else:
-            self.state.user_data[user].first_seen = time
-        self.state.user_data[user].last_seen = time
+            state.user_data[user].first_seen = time
+        state.user_data[user].last_seen = time
+
+        return state

@@ -1,3 +1,4 @@
+from src.analysis.analysis_state import EmptyState
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.analysis_state_generator import dummmy_res_generator
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
@@ -33,9 +34,11 @@ def test_objects_per_transaction() -> None:
 
     # Process transactions in a functional manner
     for tx in (tx1, tx2, tx3):
-        analyser.process(tx)
+        if isinstance(analyser.state, EmptyState):
+            break
+        analyser.state = analyser.process(analyser.state, tx)
 
-    result: Result = analyser.gen_res()
+    result: Result = analyser.state.gen_res()
 
     # Assertions
     assert isinstance(result, LineChart)

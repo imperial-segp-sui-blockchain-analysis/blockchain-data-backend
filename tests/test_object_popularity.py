@@ -1,3 +1,4 @@
+from src.analysis.analysis_state import EmptyState
 from src.analysis_state_generator import dummmy_res_generator
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
 from src.analysis.object_popularity import ObjectPopularity
@@ -33,9 +34,12 @@ def test_object_popularity() -> None:
 
     # Process transactions in a functional manner
     for tx in (tx1, tx2, tx3):
-        analyser.process(tx)
+        if isinstance(analyser.state, EmptyState):
+            break
 
-    result: Result = analyser.gen_res()
+        analyser.state = analyser.process(analyser.state, tx)
+
+    result: Result = analyser.state.gen_res()
 
     # Assertions
 

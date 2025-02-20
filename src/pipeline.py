@@ -11,9 +11,11 @@ class Pipeline:
         self,
         analysers: Iterable[Any],
         input_stream: Generator[Tx, None, None],
-        reg_get: Generator[None, AnalysisState, None],
+        reg_get: Generator[None, Analysis[AnalysisState], None],
     ) -> None:
-        self.analysers: map[Analysis] = map(lambda x: x(reg_get), analysers)
+        self.analysers: map[Analysis[AnalysisState]] = map(
+            lambda x: x(reg_get), analysers
+        )
         self.input_stream = input_stream
 
     @staticmethod

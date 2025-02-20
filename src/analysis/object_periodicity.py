@@ -20,18 +20,6 @@ class ObjectPeriodicityState(AnalysisState):
         self.d: defaultdict[str, List[int]] = defaultdict(list)
         self.start_times: defaultdict[str, float] = defaultdict(float)
 
-    def compose(self, other: "AnalysisState") -> AnalysisState:
-        # We should only be able to compoese the same type
-        if not isinstance(other, self.__class__):
-            raise TypeError("Can only compose with the same type")
-        else:
-            # We assume that the two states do not overlap!
-            self.d = merge_dicts(self.d, other.d, append_list, list)
-            self.start_times = merge_dicts(
-                self.start_times, other.start_times, choose_max, float
-            )
-            return self
-
     def gen_res(self) -> Result:
         """Generate a distribution of the interval times between object references across transaction
 
@@ -59,32 +47,43 @@ class ObjectPeriodicityState(AnalysisState):
         return res
 
 
-class ObjectPeriodicity(Analysis):
-    state: ObjectPeriodicityState
-
+class ObjectPeriodicity(Analysis[ObjectPeriodicityState]):
     """Find the patterns in the periodcity of object accesses
 
     Args:
         Analysis: Extends the analysis abstract class
     """
 
-    def __init__(self, res: Generator[None, AnalysisState, None]) -> None:
-        super().__init__(res, ObjectPeriodicityState())
+    def __init__(self, res: Generator[None, Analysis[AnalysisState], None]) -> None:
+        super().__init__(res, ObjectPeriodicityState)
 
-    def gen_res(self) -> Result:
-        return self.state.gen_res()
+    @staticmethod
+    def process(state: ObjectPeriodicityState, tx: Tx) -> ObjectPeriodicityState:
 
-    def process(self, tx: Tx) -> None:
         # Assume transactions are ordered in ascending timestamp order
         for obj in tx.objects:
             address = obj.address
             time = tx.unix_time
 
-            if address not in self.state.start_times:
-                self.state.start_times[address] = time
+            if address not in state.start_times:
+                state.start_times[address] = time
             else:
                 # Calculate the interval since the last access
-                interval = round(time - self.state.start_times[address])
-                self.state.d[address].append(interval)
+                interval = round(time - state.start_times[address])
+                state.d[address].append(interval)
                 # Update the last access time to the current time
-                self.state.start_times[address] = time
+                state.start_times[address] = time
+
+        return state
+
+    @staticmethod
+    def compose(
+        this: ObjectPeriodicityState, other: ObjectPeriodicityState
+    ) -> ObjectPeriodicityState:
+        # We assume that the two states do not overlap!
+        this.d = merge_dicts(this.d, other.d, append_list, list)
+        this.start_times = merge_dicts(
+            this.start_times, other.start_times, choose_max, float
+        )
+
+        return this

@@ -10,14 +10,6 @@ class ObjectsPerTransactionState(AnalysisState):
     def __init__(self) -> None:
         self.obj_lens: List[float] = []
 
-    def compose(self, other: "AnalysisState") -> AnalysisState:
-        # Simply append the same type of state together
-        if not isinstance(other, self.__class__):
-            raise TypeError("Can only compose with the same type")
-        else:
-            self.obj_lens.extend(other.obj_lens)
-            return self
-
     def gen_res(self) -> Result:
         """Create a DS that holds information to store the number of objects involved in each transaction
 
@@ -41,17 +33,25 @@ class ObjectsPerTransactionState(AnalysisState):
         return res
 
 
-class ObjectsPerTransaction(Analysis):
-    state: ObjectsPerTransactionState
-
+class ObjectsPerTransaction(Analysis[ObjectsPerTransactionState]):
     """Find the number of objects involved in each transaction"""
 
-    def __init__(self, res: Generator[None, AnalysisState, None]) -> None:
-        super().__init__(res, ObjectsPerTransactionState())
+    def __init__(self, res: Generator[None, Analysis[AnalysisState], None]) -> None:
+        super().__init__(res, ObjectsPerTransactionState)
 
-    def gen_res(self) -> Result:
-        return self.state.gen_res()
+    @staticmethod
+    def compose(
+        this: ObjectsPerTransactionState, other: ObjectsPerTransactionState
+    ) -> ObjectsPerTransactionState:
+        # Simply append the same type of state together
+        this.obj_lens.extend(other.obj_lens)
+        return this
 
-    def process(self, tx: Tx) -> None:
+    @staticmethod
+    def process(
+        state: ObjectsPerTransactionState, tx: Tx
+    ) -> ObjectsPerTransactionState:
         object_len = len(tx.objects)
-        self.state.obj_lens.append(object_len)
+        state.obj_lens.append(object_len)
+
+        return state

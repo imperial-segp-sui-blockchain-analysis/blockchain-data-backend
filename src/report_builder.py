@@ -4,6 +4,7 @@ from pylatex.utils import NoEscape
 import matplotlib
 
 from src.analysis.analysis_state import AnalysisState
+from src.analysis.analysis import Analysis
 
 # Configure matplotlib
 matplotlib.use("Agg")
@@ -55,8 +56,8 @@ class Report(AnalysisConsumer):
             if os.path.exists(image_path):
                 os.remove(image_path)
 
-    def consume(self, state: AnalysisState) -> None:
-        self.consume_res(state.gen_res())
+    def consume(self, analysis: Analysis[AnalysisState]) -> None:
+        self.consume_res(analysis.state.gen_res())
 
     def consume_res(self, res: Result, section: bool = True) -> None:
         """Add a new analyses section to the report, based on the type of result

@@ -13,20 +13,6 @@ class ChainLoadState(AnalysisState):
         self.txs: List[float] = []
         self.objs: List[float] = []
 
-    def compose(self, other: "AnalysisState") -> AnalysisState:
-        # TODO: Right now naive is way to simply merge lists
-        # However, we should track transaction timestamps and to check for overlap
-        # Additionally, we have a strong assumption on the correctness here: this code works iff these two states are "adjacent" in time
-        if not isinstance(other, self.__class__):
-            raise TypeError("Can only compose with the same type")
-        # Ensure that we append in the correct order as this data is not time invariant
-        elif self.clock < other.clock:
-            self.txs.extend(other.txs)
-            self.objs.extend(other.objs)
-            return self
-        else:
-            return other.compose(self)
-
     def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of times each object is referenced.
 
@@ -115,27 +101,38 @@ class ChainLoadState(AnalysisState):
         return res
 
 
-class ChainLoad(Analysis):
-    state: ChainLoadState
-
+class ChainLoad(Analysis[ChainLoadState]):
     """Find the patterns in the load over time
 
     Args:
         Analysis: Extends the analysis abstract class
     """
 
-    def __init__(self, res: Generator[None, AnalysisState, None]) -> None:
-        super().__init__(res, ChainLoadState())
+    def __init__(self, res: Generator[None, Analysis[AnalysisState], None]) -> None:
+        super().__init__(res, ChainLoadState)
 
-    def gen_res(self) -> Result:
-        return self.state.gen_res()
-
-    def process(self, tx: Tx) -> None:
-        # These must come in order
-        if tx.unix_time == self.state.clock:
-            self.state.txs[-1] += 1
-            self.state.objs[-1] += len(tx.objects)
+    @staticmethod
+    def compose(this: ChainLoadState, other: ChainLoadState) -> ChainLoadState:
+        # TODO: Right now naive is way to simply merge lists
+        # However, we should track transaction timestamps and to check for overlap
+        # Additionally, we have a strong assumption on the correctness here: this code works iff these two states are "adjacent" in time
+        # Ensure that we append in the correct order as this data is not time invariant
+        if this.clock < other.clock:
+            this.txs.extend(other.txs)
+            this.objs.extend(other.objs)
+            return this
         else:
-            self.state.clock = tx.unix_time
-            self.state.txs.append(1)
-            self.state.objs.append(len(tx.objects))
+            return ChainLoad.compose(other, this)
+
+    @staticmethod
+    def process(state: ChainLoadState, tx: Tx) -> ChainLoadState:
+        # These must come in order
+        if tx.unix_time == state.clock:
+            state.txs[-1] += 1
+            state.objs[-1] += len(tx.objects)
+        else:
+            state.clock = tx.unix_time
+            state.txs.append(1)
+            state.objs.append(len(tx.objects))
+
+        return state

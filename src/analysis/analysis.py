@@ -1,19 +1,20 @@
 from abc import abstractmethod
 
 import multiprocessing
-from typing import Any, Generator, List, Optional, Tuple
+from typing import Any, Generator, Generic, List, Optional, Tuple, Type, TypeVar
 from src.analysis.analysis_state import AnalysisState, EmptyState
-from src.analysis_state_producer import AnalysisStateProducer
 from src.transaction_history import Tx
 import threading
 from scipy.stats import gaussian_kde
 import numpy as np
 
+T = TypeVar("T", bound="AnalysisState")
 
-class Analysis(AnalysisStateProducer):
+
+class Analysis(Generic[T]):
 
     @staticmethod
-    def worker(analyser: "Analysis", q: Any) -> None:
+    def worker(analyser: "Analysis[T]", q: Any, state: T | EmptyState) -> None:
         try:
             while True:
                 # Poll queue with blocking behaviour (wait for something in queue)
@@ -23,17 +24,30 @@ class Analysis(AnalysisStateProducer):
                 if task is None:
                     break
 
-                analyser.process(task)
+                if isinstance(state, EmptyState):
+                    break
+
+                state = analyser.process(state, task)
 
         except Exception as e:
             print("[ERROR] Received error in worker ", str(e))
-            analyser.state = EmptyState()
+            state = EmptyState()
 
     def __init__(
-        self, res: Generator[None, AnalysisState, None], state: AnalysisState
+        self, res: Generator[None, "Analysis[Any]", None], state_cls: Type[T]
     ) -> None:
         self.res = res
-        self.state = state
+        self.state: T | EmptyState = state_cls()
+
+    @staticmethod
+    @abstractmethod
+    def process(state: T, tx: Tx) -> T:
+        pass
+
+    @staticmethod
+    @abstractmethod
+    def compose(this: T, other: T) -> T:
+        pass
 
     # FP
     def analyse(self, mine: Generator[Tx, None, None]) -> Generator[Tx, None, None]:
@@ -41,7 +55,7 @@ class Analysis(AnalysisStateProducer):
         # Initialise queue
         q: multiprocessing.Queue[Optional[Tx]] = multiprocessing.Queue()
         worker_thread = threading.Thread(
-            target=Analysis.worker, daemon=True, args=(self, q)
+            target=Analysis.worker, daemon=True, args=(self, q, self.state)
         )
         worker_thread.start()
 
@@ -54,12 +68,7 @@ class Analysis(AnalysisStateProducer):
         q.put(None)
         worker_thread.join()
 
-        # Create the state
-        self.res.send(self.state)
-
-    @abstractmethod
-    def process(self, tx: Tx) -> None:
-        pass
+        self.res.send(self)
 
 
 def fit_kde_dist(xs: List[float]) -> Tuple[List[float], List[Any]]:

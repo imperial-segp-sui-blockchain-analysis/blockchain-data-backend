@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 
 from src.analysis.analysis_state import AnalysisState
+from src.analysis.analysis import Analysis
 
 
 class AnalysisConsumer(ABC):
@@ -10,7 +11,7 @@ class AnalysisConsumer(ABC):
         pass
 
     @abstractmethod
-    def consume(self, state: AnalysisState) -> None:
+    def consume(self, analysis: Analysis[AnalysisState]) -> None:
         pass
 
 
@@ -18,5 +19,5 @@ class NullConsumer(AnalysisConsumer):
     def save(self) -> None:
         pass
 
-    def consume(self, state: AnalysisState) -> None:
+    def consume(self, analysis: Analysis[AnalysisState]) -> None:
         pass

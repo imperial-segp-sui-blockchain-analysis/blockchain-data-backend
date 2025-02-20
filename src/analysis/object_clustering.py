@@ -50,23 +50,6 @@ class ObjectClusteringState(AnalysisState):
     def __init__(self) -> None:
         self.clusters: Dict[int, Cluster] = {}
 
-    # This code will be more efficient done left associative
-    def compose(self, other: AnalysisState) -> AnalysisState:
-        if not isinstance(other, ObjectClusteringState):
-            raise TypeError("Can only compose with the same type")
-
-        # Iterate over each ChainObject and its cluster in the other state
-        for obj, other_cluster in other.clusters.items():
-            if obj in self.clusters:
-                # If the object exists in self, union the two clusters
-                self_cluster = self.clusters[obj]
-                self_cluster.union(other_cluster)
-            else:
-                # Otherwise, add the mapping from other (pointing to its leader)
-                self.clusters[obj] = other_cluster.leader
-
-        return self
-
     def __gen_clustering_frequency(self) -> BarChart:
         # define parameters needed for the BarChart result
         x_label = "cluster length"
@@ -129,22 +112,35 @@ class ObjectClusteringState(AnalysisState):
         return clusters_result
 
 
-class ObjectClustering(Analysis):
-    state: ObjectClusteringState
-
+class ObjectClustering(Analysis[ObjectClusteringState]):
     """Find the number of clusters of objects of a particular length
 
     Args:
         Analysis: Extends the analysis abstract class
     """
 
-    def __init__(self, res: Generator[None, AnalysisState, None]) -> None:
-        super().__init__(res, ObjectClusteringState())
+    def __init__(self, res: Generator[None, Analysis[AnalysisState], None]) -> None:
+        super().__init__(res, ObjectClusteringState)
 
-    def gen_res(self) -> Result:
-        return self.state.gen_res()
+    # This code will be more efficient done left associative
+    @staticmethod
+    def compose(
+        this: ObjectClusteringState, other: ObjectClusteringState
+    ) -> ObjectClusteringState:
+        # Iterate over each ChainObject and its cluster in the other state
+        for obj, other_cluster in other.clusters.items():
+            if obj in this.clusters:
+                # If the object exists in self, union the two clusters
+                self_cluster = this.clusters[obj]
+                self_cluster.union(other_cluster)
+            else:
+                # Otherwise, add the mapping from other (pointing to its leader)
+                this.clusters[obj] = other_cluster.leader
 
-    def process(self, tx: Tx) -> None:
+        return this
+
+    @staticmethod
+    def process(state: ObjectClusteringState, tx: Tx) -> ObjectClusteringState:
 
         def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
             return sum(map(lambda x: hash(x.address), cs))
@@ -153,10 +149,12 @@ class ObjectClustering(Analysis):
         our_cluster = Cluster(h, tx.transaction_id)
 
         for object in tx.objects:
-            if hash(object) in self.state.clusters:
-                our_cluster.union(self.state.clusters[hash(object)])
+            if hash(object) in state.clusters:
+                our_cluster.union(state.clusters[hash(object)])
 
         for object in tx.objects:
-            self.state.clusters[hash(object)] = our_cluster.leader
+            state.clusters[hash(object)] = our_cluster.leader
         # for x in our_cluster.cluster:
         #     self.clusters[x] = our_cluster
+
+        return state

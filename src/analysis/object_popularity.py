@@ -8,6 +8,8 @@ from src.analysis.result import LineChart, Result
 from src.analysis.analysis import Analysis, fit_kde_dist
 from typing import Any, Dict, Generator
 
+from src.utils import add_merge, merge_dicts
+
 
 class ObjectPopularityState(AnalysisState):
     def __init__(self) -> None:
@@ -38,7 +40,12 @@ class ObjectPopularityState(AnalysisState):
         return res
 
     def compose(self, other: "AnalysisState") -> AnalysisState:
-        return self
+        # If multiple objects appear, then simply add the counts together
+        if not isinstance(other, self.__class__):
+            raise TypeError("Can only compose with the same type")
+        else:
+            self.d = merge_dicts(self.d, other.d, add_merge, float)
+            return self
 
     def to_dict(self) -> Dict[str, Any]:
         return DBEntity.type_to_dict(self)

@@ -12,7 +12,12 @@ class ObjectsPerTransactionState(AnalysisState):
         self.obj_lens: List[float] = []
 
     def compose(self, other: "AnalysisState") -> AnalysisState:
-        return self
+        # Simply append the same type of state together
+        if not isinstance(other, self.__class__):
+            raise TypeError("Can only compose with the same type")
+        else:
+            self.obj_lens.extend(other.obj_lens)
+            return self
 
     def to_dict(self) -> Dict[str, Any]:
         return DBEntity.type_to_dict(self)

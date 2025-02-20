@@ -15,7 +15,18 @@ class ChainLoadState(AnalysisState):
         self.objs: List[float] = []
 
     def compose(self, other: "AnalysisState") -> AnalysisState:
-        return self
+        # TODO: Right now naive is way to simply merge lists
+        # However, we should track transaction timestamps and to check for overlap
+        # Additionally, we have a strong assumption on the correctness here: this code works iff these two states are "adjacent" in time
+        if not isinstance(other, self.__class__):
+            raise TypeError("Can only compose with the same type")
+        # Ensure that we append in the correct order as this data is not time invariant
+        elif self.clock < other.clock:
+            self.txs.extend(other.txs)
+            self.objs.extend(other.objs)
+            return self
+        else:
+            return other.compose(self)
 
     def to_dict(self) -> Dict[str, Any]:
         return DBEntity.type_to_dict(self)

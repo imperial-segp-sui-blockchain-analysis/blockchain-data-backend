@@ -10,6 +10,8 @@ from typing import Any, Dict, Generator, List
 import numpy as np
 from numpy import ndarray
 
+from src.utils import append_list, choose_max, merge_dicts
+
 
 class ObjectPeriodicityState(AnalysisState):
     def __init__(self) -> None:
@@ -17,7 +19,16 @@ class ObjectPeriodicityState(AnalysisState):
         self.start_times: defaultdict[str, float] = defaultdict(float)
 
     def compose(self, other: "AnalysisState") -> AnalysisState:
-        return self
+        # We should only be able to compoese the same type
+        if not isinstance(other, self.__class__):
+            raise TypeError("Can only compose with the same type")
+        else:
+            # We assume that the two states do not overlap!
+            self.d = merge_dicts(self.d, other.d, append_list, list)
+            self.start_times = merge_dicts(
+                self.start_times, other.start_times, choose_max, float
+            )
+            return self
 
     def to_dict(self) -> Dict[str, Any]:
         return DBEntity.type_to_dict(self)
@@ -65,6 +76,7 @@ class ObjectPeriodicity(Analysis):
         return self.state.gen_res()
 
     def process(self, tx: Tx) -> None:
+        # Assume transactions are ordered in ascending timestamp order
         for obj in tx.objects:
             address = obj.address
             time = tx.unix_time

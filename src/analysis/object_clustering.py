@@ -57,7 +57,10 @@ class ObjectClusteringState(AnalysisState):
         self.clusters: Dict[ChainObject, Cluster] = {}
 
     def compose(self, other: "AnalysisState") -> AnalysisState:
-        return self
+        if not isinstance(other, self.__class__):
+            raise TypeError("Can only compose with the same type")
+        else:
+            raise NotImplementedError("Not implemented")
 
     def to_dict(self) -> Dict[str, Any]:
         return DBEntity.type_to_dict(self)

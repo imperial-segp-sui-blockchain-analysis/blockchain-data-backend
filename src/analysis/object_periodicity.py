@@ -1,15 +1,18 @@
 from collections import defaultdict
 from itertools import chain
 
-from src.analysis.analysis_state import AnalysisState
+from src.analysis.analysis_state import (
+    AnalysisState,
+    append_list,
+    choose_max,
+    merge_dicts,
+)
 from src.transaction_history import Tx
 from src.analysis.result import LineChart, Result
 from src.analysis.analysis import Analysis, fit_kde_dist
 from typing import Any, Generator, List
 import numpy as np
 from numpy import ndarray
-
-from src.utils import append_list, choose_max, merge_dicts
 
 
 class ObjectPeriodicityState(AnalysisState):

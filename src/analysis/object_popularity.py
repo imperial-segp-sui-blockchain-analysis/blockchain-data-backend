@@ -1,13 +1,11 @@
 from collections import defaultdict
 
 import numpy as np
-from src.analysis.analysis_state import AnalysisState
+from src.analysis.analysis_state import AnalysisState, add_merge, merge_dicts
 from src.transaction_history import Tx
 from src.analysis.result import LineChart, Result
 from src.analysis.analysis import Analysis, fit_kde_dist
 from typing import Generator
-
-from src.utils import add_merge, merge_dicts
 
 
 class ObjectPopularityState(AnalysisState):

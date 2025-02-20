@@ -11,7 +11,12 @@ class ObjectsPerTransactionState(AnalysisState):
         self.obj_lens: List[float] = []
 
     def compose(self, other: "AnalysisState") -> AnalysisState:
-        return self
+        # Simply append the same type of state together
+        if not isinstance(other, self.__class__):
+            raise TypeError("Can only compose with the same type")
+        else:
+            self.obj_lens.extend(other.obj_lens)
+            return self
 
     def gen_res(self) -> Result:
         """Create a DS that holds information to store the number of objects involved in each transaction

@@ -5,6 +5,7 @@ from src.analysis.analysis_state import AnalysisState
 from src.analysis.result import MultipleResult, Result, ScatterPlot
 from src.analysis.analysis import Analysis
 from src.transaction_history import Sender, Tx
+from src.utils import merge_dicts
 
 
 @dataclass(frozen=False)
@@ -27,12 +28,47 @@ class UserData:
         return (self.last_seen - self.first_seen) / self.volume
 
 
+def merge_user_data(key: Sender, self: UserData, other: UserData) -> UserData:
+    # Merge volume assuming they are numeric and not optional
+    volume = self.volume + other.volume
+
+    # For last_seen, choose the later timestamp, handling None.
+    if self.last_seen is None:
+        last_seen = other.last_seen
+    elif other.last_seen is None:
+        last_seen = self.last_seen
+    else:
+        last_seen = (
+            self.last_seen if self.last_seen > other.last_seen else other.last_seen
+        )
+
+    # For first_seen, choose the earlier timestamp, handling None.
+    if self.first_seen is None:
+        first_seen = other.first_seen
+    elif other.first_seen is None:
+        first_seen = self.first_seen
+    else:
+        first_seen = (
+            self.first_seen if self.first_seen < other.first_seen else other.first_seen
+        )
+
+    fast_transaction = self.fast_transaction or other.fast_transaction
+
+    return UserData(volume, last_seen, first_seen, fast_transaction)
+
+
 class BotDetectionState(AnalysisState):
     def __init__(self) -> None:
         self.user_data: defaultdict[Sender, UserData] = defaultdict(UserData)
 
     def compose(self, other: "AnalysisState") -> AnalysisState:
-        return self
+        if not isinstance(other, self.__class__):
+            raise TypeError("Can only compose with the same type")
+        else:
+            self.user_data = merge_dicts(
+                self.user_data, other.user_data, merge_user_data, UserData
+            )
+            return self
 
     @staticmethod
     def __filter_data(

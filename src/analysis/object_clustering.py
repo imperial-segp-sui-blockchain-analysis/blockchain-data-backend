@@ -56,6 +56,7 @@ class ObjectClusteringState(AnalysisState):
     def __init__(self) -> None:
         self.clusters: Dict[ChainObject, Cluster] = {}
 
+    # This code will be more efficient done left associative
     def compose(self, other: AnalysisState) -> AnalysisState:
         if not isinstance(other, ObjectClusteringState):
             raise TypeError("Can only compose with the same type")

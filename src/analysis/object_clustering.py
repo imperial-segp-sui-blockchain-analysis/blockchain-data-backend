@@ -56,11 +56,21 @@ class ObjectClusteringState(AnalysisState):
     def __init__(self) -> None:
         self.clusters: Dict[ChainObject, Cluster] = {}
 
-    def compose(self, other: "AnalysisState") -> AnalysisState:
-        if not isinstance(other, self.__class__):
+    def compose(self, other: AnalysisState) -> AnalysisState:
+        if not isinstance(other, ObjectClusteringState):
             raise TypeError("Can only compose with the same type")
-        else:
-            raise NotImplementedError("Not implemented")
+
+        # Iterate over each ChainObject and its cluster in the other state
+        for obj, other_cluster in other.clusters.items():
+            if obj in self.clusters:
+                # If the object exists in self, union the two clusters
+                self_cluster = self.clusters[obj]
+                self_cluster.union(other_cluster)
+            else:
+                # Otherwise, add the mapping from other (pointing to its leader)
+                self.clusters[obj] = other_cluster.leader
+
+        return self
 
     def to_dict(self) -> Dict[str, Any]:
         return DBEntity.type_to_dict(self)

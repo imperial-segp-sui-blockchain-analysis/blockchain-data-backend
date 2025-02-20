@@ -1,3 +1,4 @@
+from src.analysis.db_entity import DBEntity
 from src.analysis.object_clustering import ObjectClustering
 from src.analysis_state_generator import dummmy_res_generator
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
@@ -21,10 +22,10 @@ tx2 = Tx(
     int(datetime(2025, 1, 14, 14, 30, 0).timestamp()),
     [obj1, obj3],
     Sender("0x1234"),
-    "1234",
+    "1235",
 )
 tx3 = Tx(
-    int(datetime(2025, 1, 14, 14, 30, 0).timestamp()), [obj4], Sender("0x1234"), "1234"
+    int(datetime(2025, 1, 14, 14, 30, 0).timestamp()), [obj4], Sender("0x1234"), "1236"
 )
 
 
@@ -77,6 +78,7 @@ def test_objects_merges_against_clustering__frequency() -> None:
         analyser.process(tx)
 
     result: Result = analyser.gen_res()
+    result = DBEntity.to_entity(analyser.state.to_dict()).gen_res()  # type: ignore
 
     # Assertions
     assert isinstance(result, ClustersResult)

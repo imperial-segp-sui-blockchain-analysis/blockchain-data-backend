@@ -2,11 +2,10 @@ from collections import defaultdict
 
 import numpy as np
 from src.analysis.analysis_state import AnalysisState
-from src.analysis.db_entity import DBEntity
 from src.transaction_history import Tx
 from src.analysis.result import LineChart, Result
 from src.analysis.analysis import Analysis, fit_kde_dist
-from typing import Any, Dict, Generator
+from typing import Generator
 
 
 class ObjectPopularityState(AnalysisState):
@@ -39,9 +38,6 @@ class ObjectPopularityState(AnalysisState):
 
     def compose(self, other: "AnalysisState") -> AnalysisState:
         return self
-
-    def to_dict(self) -> Dict[str, Any]:
-        return DBEntity.type_to_dict(self)
 
 
 class ObjectPopularity(Analysis):

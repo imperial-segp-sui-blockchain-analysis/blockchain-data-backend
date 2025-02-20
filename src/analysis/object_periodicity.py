@@ -2,11 +2,10 @@ from collections import defaultdict
 from itertools import chain
 
 from src.analysis.analysis_state import AnalysisState
-from src.analysis.db_entity import DBEntity
 from src.transaction_history import Tx
 from src.analysis.result import LineChart, Result
 from src.analysis.analysis import Analysis, fit_kde_dist
-from typing import Any, Dict, Generator, List
+from typing import Any, Generator, List
 import numpy as np
 from numpy import ndarray
 
@@ -18,9 +17,6 @@ class ObjectPeriodicityState(AnalysisState):
 
     def compose(self, other: "AnalysisState") -> AnalysisState:
         return self
-
-    def to_dict(self) -> Dict[str, Any]:
-        return DBEntity.type_to_dict(self)
 
     def gen_res(self) -> Result:
         """Generate a distribution of the interval times between object references across transaction

@@ -1,90 +1,51 @@
-from abc import ABC, abstractmethod
-from typing import Any, Dict, Type
+from abc import ABC
+import json
+from typing import Any, Dict
+
+import jsonpickle
+
+from src.analysis.signature_provider import generate_hmac, verify_hmac
 
 
 # This class informs of all the objects that can be stored into the Database
 class DBEntity(ABC):
-    _subclasses: Dict[str, Type["DBEntity"]] = {}
-
-    @staticmethod
-    def _get_all_subclasses(
-        type: Type["DBEntity"],
-    ) -> Dict[str, Type["DBEntity"]]:
-        if DBEntity._subclasses:
-            return DBEntity._subclasses
-
-        subclasses = {}
-        for subclass in type.__subclasses__():
-            subclasses[subclass.__name__] = subclass
-            subclasses.update(DBEntity._get_all_subclasses(subclass))  # Recursive call
-
-        return subclasses
-
-    @abstractmethod
     def to_dict(self) -> Dict[str, Any]:
-        pass
+        # Serialize the object to a string using jsonpickle
+        serialized_obj: str = str(jsonpickle.encode(self, indent=4))
 
-    @staticmethod
-    # This function converts the object into a dictionary to be stored in the DB
-    def type_to_dict(type: "DBEntity", add_type: bool = True) -> Dict[str, Any]:
+        # Generate the HMAC of the serialized string
+        hmac_signature = generate_hmac(serialized_obj)
 
-        # helper function that recurses on the item only if it can be converted to a dict
-        def to_dict_element(item: Any) -> Dict[str, Any] | str:
-            if hasattr(item, "__dict__") or hasattr(item, "to_dict"):
-                return DBEntity.type_to_dict(item, isinstance(item, DBEntity))
-
-            elif hasattr(item, "__str__"):
-                return str(item)
-
-            else:
-                raise TypeError(
-                    "Item cannot be written to the DB, implement a __str__ or make it a DBEntity"
-                )
-
-        result_dict: dict[str, Any] = {}
-
-        # iterate through all the fields of the object
-        for key, value in vars(type).items():
-            if isinstance(value, list):
-                result_dict[key] = [to_dict_element(item) for item in value]
-            elif hasattr(value, "__dict__") or isinstance(value, DBEntity):
-                result_dict[key] = {
-                    k: to_dict_element(v) for k, v in vars(value).items()
-                }
-            elif hasattr(value, "__str__"):
-                result_dict[key] = value  # Store primitive types directly
-            else:
-                raise TypeError(
-                    f"The class {value.__class__} of attribute {key} cannot be written to DB. Supported types are list, dict and types implementing __str__"
-                )
-        # Store the most specific subclass type for rebuilding
-        if add_type:
-            result_dict["_type"] = type.__class__.__name__
+        # Return the object and its HMAC signature as a dictionary
+        result_dict = {
+            "serialized_obj": json.loads(serialized_obj),
+            "hmac_signature": hmac_signature,
+        }
 
         return result_dict
 
-    # this function takes a dictionary from the database and converts it back into the entity
     @staticmethod
     def to_entity(data_dict: Dict[str, Any]) -> "DBEntity":
-        if "_type" in data_dict:
-            class_type = data_dict.pop("_type")
-        else:
+        # Retrieve the serialized object and HMAC signature from the dictionary
+        serialized_obj = data_dict.get("serialized_obj")
+        stored_hmac = data_dict.get("hmac_signature")
+
+        if not serialized_obj or not stored_hmac:
+            raise ValueError("Missing serialized object or HMAC signature.")
+
+        obj_string: str = json.dumps(serialized_obj, indent=4)
+
+        # Verify if the HMAC matches the original message
+        if not verify_hmac(obj_string, stored_hmac):
+            raise ValueError("Data has been tampered with, HMAC verification failed.")
+
+        # Deserialize the object back to its original form
+        original_obj = jsonpickle.decode(obj_string)
+
+        if not isinstance(original_obj, DBEntity):
             raise ValueError(
-                "Missing '_type' field in the entity, database entity is malformed."
+                "Object of incorrect type deserialised, ensure that DBEntity is storeed"
             )
 
-        # Resolve to the correct constructor
-        cls: Type[DBEntity] = DBEntity._get_all_subclasses(DBEntity).get(class_type, DBEntity)  # type: ignore
-
-        for key, value in data_dict.items():
-            if isinstance(value, list):
-                data_dict[key] = [
-                    DBEntity.to_entity(item) if isinstance(item, Dict) else item
-                    for item in value
-                ]
-            elif isinstance(value, dict):
-                data_dict[key] = DBEntity.to_entity(value)
-            else:
-                data_dict[key] = value
-
-        return cls(**data_dict)
+        # Return the deserialized object (which is assumed to be of type DBEntity)
+        return original_obj

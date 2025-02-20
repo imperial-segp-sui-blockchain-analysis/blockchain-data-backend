@@ -1,9 +1,8 @@
 from src.analysis.analysis_state import AnalysisState
-from src.analysis.db_entity import DBEntity
 from src.transaction_history import Tx
 from src.analysis.result import LineChart, MultipleResult, Result
 from src.analysis.analysis import Analysis
-from typing import Any, Dict, Generator, List, Tuple
+from typing import Generator, List, Tuple
 import numpy as np
 
 
@@ -16,9 +15,6 @@ class ChainLoadState(AnalysisState):
 
     def compose(self, other: "AnalysisState") -> AnalysisState:
         return self
-
-    def to_dict(self) -> Dict[str, Any]:
-        return DBEntity.type_to_dict(self)
 
     def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of times each object is referenced.

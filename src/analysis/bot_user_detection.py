@@ -1,7 +1,6 @@
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Generator, Iterable, List, Optional, Tuple
-from src.analysis.db_entity import DBEntity
+from typing import Callable, Generator, Iterable, List, Optional, Tuple
 from src.analysis.analysis_state import AnalysisState
 from src.analysis.result import MultipleResult, Result, ScatterPlot
 from src.analysis.analysis import Analysis
@@ -34,9 +33,6 @@ class BotDetectionState(AnalysisState):
 
     def compose(self, other: "AnalysisState") -> AnalysisState:
         return self
-
-    def to_dict(self) -> Dict[str, Any]:
-        return DBEntity.type_to_dict(self)
 
     @staticmethod
     def __filter_data(

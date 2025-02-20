@@ -5,9 +5,11 @@ import pandas as pd
 from pandas import DataFrame
 from typing import Generator
 
+from src.analysis.db_entity import DBEntity
+
 
 @dataclass(frozen=True)
-class ChainObject:
+class ChainObject(DBEntity):
     """Store general information on an object that is stored on-chain"""
 
     """Creates a representation of an object on chain

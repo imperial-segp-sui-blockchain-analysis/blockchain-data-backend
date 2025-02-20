@@ -1,6 +1,5 @@
 from abc import abstractmethod
-from typing import Any, Dict
-from src.analysis.result import EmptyResult
+from src.analysis.result import EmptyResult, Result
 from src.analysis_state_producer import AnalysisStateProducer
 from src.analysis.db_entity import DBEntity
 
@@ -15,8 +14,5 @@ class EmptyState(AnalysisState):
     def compose(self, other: AnalysisState) -> AnalysisState:
         return self
 
-    def to_dict(self) -> Dict[str, Any]:
-        return DBEntity.type_to_dict(self)
-
-    def gen_res(self) -> Any:
+    def gen_res(self) -> Result:
         return EmptyResult()

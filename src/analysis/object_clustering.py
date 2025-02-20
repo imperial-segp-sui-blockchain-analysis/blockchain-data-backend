@@ -8,10 +8,10 @@ from src.analysis.result import (
     ScatterPlot,
 )
 from src.analysis.analysis import Analysis
-from typing import Any, Dict, Generator, Iterable, List, Set
+from typing import Dict, Generator, Iterable, List, Set
 
 
-class Cluster:
+class Cluster(DBEntity):
     init_number: int = 0
 
     def __init__(self, my_hash: int, transaction_id: str) -> None:
@@ -46,21 +46,12 @@ class Cluster:
         other.connected.add(self.transaction_id)
 
 
-class ClusterUnioned:
-    def __init__(self, cluster: Set[ChainObject], merges: int) -> None:
-        self.cluster = cluster
-        self.merges = merges
-
-
 class ObjectClusteringState(AnalysisState):
     def __init__(self) -> None:
-        self.clusters: Dict[ChainObject, Cluster] = {}
+        self.clusters: Dict[int, Cluster] = {}
 
     def compose(self, other: "AnalysisState") -> AnalysisState:
         return self
-
-    def to_dict(self) -> Dict[str, Any]:
-        return DBEntity.type_to_dict(self)
 
     def __gen_clustering_frequency(self) -> BarChart:
         # define parameters needed for the BarChart result
@@ -145,13 +136,13 @@ class ObjectClustering(Analysis):
             return sum(map(lambda x: hash(x.address), cs))
 
         h: int = hashChainObjectList(tx.objects)
-
         our_cluster = Cluster(h, tx.transaction_id)
-        for object in tx.objects:
-            if object in self.state.clusters:
-                our_cluster.union(self.state.clusters[object])
 
         for object in tx.objects:
-            self.state.clusters[object] = our_cluster.leader
+            if hash(object) in self.state.clusters:
+                our_cluster.union(self.state.clusters[hash(object)])
+
+        for object in tx.objects:
+            self.state.clusters[hash(object)] = our_cluster.leader
         # for x in our_cluster.cluster:
         #     self.clusters[x] = our_cluster

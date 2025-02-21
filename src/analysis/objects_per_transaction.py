@@ -2,7 +2,7 @@ from src.analysis.analysis_state import AnalysisState
 from src.analysis.analysis import Analysis, fit_kde_dist
 from src.transaction_history import Tx
 from src.analysis.result import LineChart, Result
-from typing import Generator, List
+from typing import List
 import numpy as np
 
 
@@ -36,8 +36,8 @@ class ObjectsPerTransactionState(AnalysisState):
 class ObjectsPerTransaction(Analysis[ObjectsPerTransactionState]):
     """Find the number of objects involved in each transaction"""
 
-    def __init__(self, res: Generator[None, Analysis[AnalysisState], None]) -> None:
-        super().__init__(res, ObjectsPerTransactionState)
+    def __init__(self) -> None:
+        super().__init__(ObjectsPerTransactionState)
 
     @staticmethod
     def compose(
@@ -48,7 +48,7 @@ class ObjectsPerTransaction(Analysis[ObjectsPerTransactionState]):
         return this
 
     @staticmethod
-    def process(
+    def process_analysis(
         state: ObjectsPerTransactionState, tx: Tx
     ) -> ObjectsPerTransactionState:
         object_len = len(tx.objects)

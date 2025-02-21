@@ -1,6 +1,6 @@
 from abc import ABC
 import json
-from typing import Any, Dict
+from typing import Any, Dict, Self, Type
 
 import jsonpickle
 
@@ -24,8 +24,8 @@ class DBEntity(ABC):
 
         return result_dict
 
-    @staticmethod
-    def to_entity(data_dict: Dict[str, Any]) -> "DBEntity":
+    @classmethod
+    def to_entity(cls: Type[Self], data_dict: Dict[str, Any]) -> Self:
         # Retrieve the serialized object and HMAC signature from the dictionary
         serialized_obj = data_dict.get("serialized_obj")
         stored_hmac = data_dict.get("hmac_signature")
@@ -42,9 +42,9 @@ class DBEntity(ABC):
         # Deserialize the object back to its original form
         original_obj = jsonpickle.decode(obj_string)
 
-        if not isinstance(original_obj, DBEntity):
+        if not isinstance(original_obj, cls):
             raise ValueError(
-                "Object of incorrect type deserialised, ensure that DBEntity is storeed"
+                f"Object of incorrect type deserialised, ensure that '{cls}' is stored"
             )
 
         # Return the deserialized object (which is assumed to be of type DBEntity)

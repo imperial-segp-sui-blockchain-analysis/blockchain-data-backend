@@ -1,6 +1,6 @@
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Callable, Generator, Iterable, List, Optional, Tuple
+from typing import Callable, Iterable, List, Optional, Tuple
 from src.analysis.analysis_state import AnalysisState, merge_dicts
 from src.analysis.result import MultipleResult, Result, ScatterPlot
 from src.analysis.analysis import Analysis
@@ -115,8 +115,8 @@ class BotDetectionState(AnalysisState):
 class BotDetection(Analysis[BotDetectionState]):
     THRESHOLD = 20
 
-    def __init__(self, res: Generator[None, Analysis[AnalysisState], None]) -> None:
-        super().__init__(res, BotDetectionState)
+    def __init__(self) -> None:
+        super().__init__(BotDetectionState)
 
     @staticmethod
     def compose(this: BotDetectionState, other: BotDetectionState) -> BotDetectionState:
@@ -127,7 +127,7 @@ class BotDetection(Analysis[BotDetectionState]):
         return this
 
     @staticmethod
-    def process(state: BotDetectionState, tx: Tx) -> BotDetectionState:
+    def process_analysis(state: BotDetectionState, tx: Tx) -> BotDetectionState:
         # Assuming data is in order
         user = tx.user
         time = tx.unix_time

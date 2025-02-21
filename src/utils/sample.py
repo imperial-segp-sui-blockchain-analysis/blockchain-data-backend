@@ -1,4 +1,4 @@
-from src.ingestor.ingest import IngestorPool
+from src.pipeline.ingestor_pipeline.ingest_online import IngestorPool
 from pathlib import Path
 import json
 

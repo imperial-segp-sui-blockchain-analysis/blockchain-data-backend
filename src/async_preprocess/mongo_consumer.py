@@ -1,11 +1,12 @@
 from typing import Any, Dict, List
 from pymongo import MongoClient
 from src.analysis.analysis_state import AnalysisState
-from src.analysis_state_consumer import AnalysisConsumer
+from src.pipeline.consumer import Consumer
 
 
-class MongoConsumer(AnalysisConsumer):
+class MongoConsumer(Consumer[AnalysisState]):
     def __init__(self, mongo_client: MongoClient[Any], start: int, end: int) -> None:
+
         self.db = mongo_client["preprocess"]
         self.data = self.db.get_collection("results")
         self.chunk_metadata = self.db.get_collection("chunk_metadata")
@@ -25,5 +26,5 @@ class MongoConsumer(AnalysisConsumer):
         }
         self.chunk_metadata.insert_one(metadata)
 
-    def consume(self, state: AnalysisState) -> None:
-        self.chunk.append(state.to_dict())
+    def consume(self, out: AnalysisState) -> None:
+        self.chunk.append(out.to_dict())

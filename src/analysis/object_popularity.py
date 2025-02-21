@@ -5,7 +5,6 @@ from src.analysis.analysis_state import AnalysisState, add_merge, merge_dicts
 from src.transaction_history import Tx
 from src.analysis.result import LineChart, Result
 from src.analysis.analysis import Analysis, fit_kde_dist
-from typing import Generator
 
 
 class ObjectPopularityState(AnalysisState):
@@ -44,8 +43,8 @@ class ObjectPopularity(Analysis[ObjectPopularityState]):
         Analysis: Extends the analysis abstract class
     """
 
-    def __init__(self, res: Generator[None, Analysis[AnalysisState], None]) -> None:
-        super().__init__(res, ObjectPopularityState)
+    def __init__(self) -> None:
+        super().__init__(ObjectPopularityState)
 
     @staticmethod
     def compose(
@@ -56,7 +55,7 @@ class ObjectPopularity(Analysis[ObjectPopularityState]):
         return this
 
     @staticmethod
-    def process(state: ObjectPopularityState, tx: Tx) -> ObjectPopularityState:
+    def process_analysis(state: ObjectPopularityState, tx: Tx) -> ObjectPopularityState:
         for object in tx.objects:
             state.d[object.address] += 1
 

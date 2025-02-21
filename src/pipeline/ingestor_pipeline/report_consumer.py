@@ -4,7 +4,7 @@ from pylatex.utils import NoEscape
 import matplotlib
 
 from src.analysis.analysis_state import AnalysisState
-from src.analysis.analysis import Analysis
+from src.pipeline.consumer import Consumer
 
 # Configure matplotlib
 matplotlib.use("Agg")
@@ -18,10 +18,9 @@ from src.analysis.result import (
     ScatterPlot,
     LineChart,
 )
-from src.analysis_state_consumer import AnalysisConsumer
 
 
-class Report(AnalysisConsumer):
+class ReportConsumer(Consumer[AnalysisState]):
     """Generates a report based on a series of requirements"""
 
     def __init__(self) -> None:
@@ -56,8 +55,8 @@ class Report(AnalysisConsumer):
             if os.path.exists(image_path):
                 os.remove(image_path)
 
-    def consume(self, analysis: Analysis[AnalysisState]) -> None:
-        self.consume_res(analysis.state.gen_res())
+    def consume(self, out: AnalysisState) -> None:
+        self.consume_res(out.gen_res())
 
     def consume_res(self, res: Result, section: bool = True) -> None:
         """Add a new analyses section to the report, based on the type of result

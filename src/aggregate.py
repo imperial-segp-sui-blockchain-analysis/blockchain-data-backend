@@ -5,9 +5,9 @@ from pymongo.synchronous.collection import Collection
 from pymongo.synchronous.cursor import Cursor
 from collections import defaultdict
 
+from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 from src.analysis.result import AggegrateResult, Result
-from src.analysis_state_producer import AnalysisStateProducer
-from src.utils import get_online_input_stream
+from src.result_producer import ResultProducer
 import os
 
 TMP_DIR = "../tmp/reports"
@@ -61,7 +61,7 @@ class AggregateDataBuilder:
             yield (int(doc["x"]), float(doc["y"]))
 
 
-class Aggregate(AnalysisStateProducer):
+class Aggregate(ResultProducer):
     """Parent class to fetch data from MongoDB and generate aggregate results."""
 
     NAME: str
@@ -121,7 +121,7 @@ def populate_tps() -> None:
     start = 1739793600000
     end = start + 60 * 60 * 1000
 
-    input_stream = get_online_input_stream(start, end)
+    input_stream = OnlineIngestorSource(start, end).get_input_stream()
     collection = db["transactionsPerSecond"]
     data_points = []
 
@@ -150,7 +150,7 @@ def populate_objects_per_transaction() -> None:
     start = 1739793600000
     end = start + 60 * 60 * 1000
 
-    input_stream = get_online_input_stream(start, end)
+    input_stream = OnlineIngestorSource(start, end).get_input_stream()
     collection = db["objectsPerTransaction"]
     data_points = []
 
@@ -182,7 +182,7 @@ def populate_transactions_per_user() -> None:
     start = 1739793600000
     end = start + 60 * 60 * 1000
 
-    input_stream = get_online_input_stream(start, end)
+    input_stream = OnlineIngestorSource(start, end).get_input_stream()
     collection = db["transactionsPerUser"]
     data_points = []
 

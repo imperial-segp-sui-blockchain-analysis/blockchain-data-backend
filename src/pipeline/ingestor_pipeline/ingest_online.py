@@ -2,11 +2,13 @@ import os
 import asyncio
 import queue
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Dict, Generator, Optional
+from typing import Any, Dict, Generator, List, Optional
 from gql import Client, gql
 from gql.transport.websockets import WebsocketsTransport
 
-from src.ingestor.ingest_graphql_builder import build_ingestor_query
+from src.pipeline.ingestor_pipeline.ingest_graphql_builder import build_ingestor_query
+from src.transaction_history import ChainObject, Sender, Tx
+from src.pipeline.stage import Source
 
 
 class Ingestor:
@@ -90,9 +92,56 @@ class IngestorPool:
                     future.cancel()
 
 
-if __name__ == "__main__":
-    start = 1737373456000
-    end = start + 60 * 1000 * 60 * 24
-    ingestor_pool = IngestorPool(threads=8, start=start, end=end)
-    for data in ingestor_pool.run():
-        print(data)
+NUM_INGEST_THREADS = 1
+
+
+class OnlineIngestorSource(Source[Tx]):
+
+    def __init__(
+        self,
+        start: int,
+        end: int,
+        transport_str: Optional[str] = None,
+        tot_threads: int = 1,
+    ):
+        self.start = start
+        self.end = end
+        self.transport_str = transport_str
+        self.tot_threads = tot_threads
+
+    def get_input_stream(self) -> Generator[Tx, None, None]:
+        ingestor = IngestorPool(
+            self.tot_threads, self.start, self.end, transport_str=self.transport_str
+        )
+        json_data = ingestor.run()
+
+        for transaction in json_data:
+            unix_time: int = transaction["timestamp"]
+            unwrapped_objects = transaction["objects"]["unwrappedObjects"]
+            mutated_objects = transaction["objects"]["mutatedObjects"]
+            deleted_objects = transaction["objects"]["deletedObjects"]
+            new_objects = transaction["objects"]["newObjects"]
+            wrapped_objects = transaction["objects"]["wrappedObjects"]
+
+            all_objects = (
+                unwrapped_objects
+                + mutated_objects
+                + deleted_objects
+                + new_objects
+                + wrapped_objects
+            )
+
+            objects: List[ChainObject] = [
+                ChainObject(obj_json["address"]) for obj_json in all_objects
+            ]
+            user: Sender = Sender(transaction["sender"]["address"])
+            transaction_id: str = transaction["transactionId"]
+            yield Tx(unix_time, objects, user, transaction_id)
+
+
+# if __name__ == "__main__":
+#     start = 1737373456000
+#     end = start + 60 * 1000 * 60 * 24
+#     ingestor_pool = IngestorPool(threads=8, start=start, end=end)
+#     for data in ingestor_pool.run():
+#         print(data)

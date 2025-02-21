@@ -1,5 +1,5 @@
 from src.analysis.result import EmptyResult, Result
-from src.analysis_state_producer import AnalysisStateProducer
+from src.result_producer import ResultProducer
 from src.analysis.db_entity import DBEntity
 
 from typing import Any, Callable, DefaultDict, List, TypeVar
@@ -42,7 +42,7 @@ def add_merge(key: Any, val1: float, val2: float) -> float:
     return val1 + val2
 
 
-class AnalysisState(DBEntity, AnalysisStateProducer):
+class AnalysisState(DBEntity, ResultProducer):
     pass
 
 

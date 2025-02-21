@@ -8,7 +8,7 @@ from src.analysis.result import (
     ScatterPlot,
 )
 from src.analysis.analysis import Analysis
-from typing import Dict, Generator, Iterable, List, Set
+from typing import Dict, Iterable, List, Set
 
 
 class Cluster(DBEntity):
@@ -119,8 +119,8 @@ class ObjectClustering(Analysis[ObjectClusteringState]):
         Analysis: Extends the analysis abstract class
     """
 
-    def __init__(self, res: Generator[None, Analysis[AnalysisState], None]) -> None:
-        super().__init__(res, ObjectClusteringState)
+    def __init__(self) -> None:
+        super().__init__(ObjectClusteringState)
 
     # This code will be more efficient done left associative
     @staticmethod
@@ -140,7 +140,7 @@ class ObjectClustering(Analysis[ObjectClusteringState]):
         return this
 
     @staticmethod
-    def process(state: ObjectClusteringState, tx: Tx) -> ObjectClusteringState:
+    def process_analysis(state: ObjectClusteringState, tx: Tx) -> ObjectClusteringState:
 
         def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
             return sum(map(lambda x: hash(x.address), cs))

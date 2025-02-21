@@ -1,17 +1,28 @@
 from abc import abstractmethod
 
 import multiprocessing
-from typing import Any, Generator, Generic, List, Optional, Tuple, Type, TypeVar
+from typing import (
+    Any,
+    Generator,
+    List,
+    Optional,
+    Tuple,
+    Type,
+    TypeVar,
+)
 from src.analysis.analysis_state import AnalysisState, EmptyState
 from src.transaction_history import Tx
 import threading
 from scipy.stats import gaussian_kde
 import numpy as np
 
-T = TypeVar("T", bound="AnalysisState")
+from src.pipeline.stage import Stage
+from src.pipeline.consumer import Consumer
+
+T = TypeVar("T", bound=AnalysisState)
 
 
-class Analysis(Generic[T]):
+class Analysis(Stage[Tx, T | EmptyState]):
 
     @staticmethod
     def worker(analyser: "Analysis[T]", q: Any, state: T | EmptyState) -> None:
@@ -27,30 +38,26 @@ class Analysis(Generic[T]):
                 if isinstance(state, EmptyState):
                     break
 
-                state = analyser.process(state, task)
+                state = analyser.process_analysis(state, task)
 
         except Exception as e:
             print("[ERROR] Received error in worker ", str(e))
             state = EmptyState()
 
-    def __init__(
-        self, res: Generator[None, "Analysis[Any]", None], state_cls: Type[T]
-    ) -> None:
-        self.res = res
+    def __init__(self, state_cls: Type[T]) -> None:
         self.state: T | EmptyState = state_cls()
 
     @staticmethod
     @abstractmethod
-    def process(state: T, tx: Tx) -> T:
-        pass
-
-    @staticmethod
-    @abstractmethod
-    def compose(this: T, other: T) -> T:
+    def process_analysis(state: T, tx: Tx) -> T:
         pass
 
     # FP
-    def analyse(self, mine: Generator[Tx, None, None]) -> Generator[Tx, None, None]:
+    def process(
+        self,
+        in_stream: Generator[Tx, None, None],
+        out_consumer: Consumer[T | EmptyState],
+    ) -> Generator[Tx, None, None]:
 
         # Initialise queue
         q: multiprocessing.Queue[Optional[Tx]] = multiprocessing.Queue()
@@ -59,7 +66,7 @@ class Analysis(Generic[T]):
         )
         worker_thread.start()
 
-        for data in mine:
+        for data in in_stream:
             # Place into queue in non-blocking operation
             q.put(data, block=False)
             yield data
@@ -68,7 +75,7 @@ class Analysis(Generic[T]):
         q.put(None)
         worker_thread.join()
 
-        self.res.send(self)
+        out_consumer.send(self.state)
 
 
 def fit_kde_dist(xs: List[float]) -> Tuple[List[float], List[Any]]:

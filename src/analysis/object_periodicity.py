@@ -10,7 +10,7 @@ from src.analysis.analysis_state import (
 from src.transaction_history import Tx
 from src.analysis.result import LineChart, Result
 from src.analysis.analysis import Analysis, fit_kde_dist
-from typing import Any, Generator, List
+from typing import Any, List
 import numpy as np
 from numpy import ndarray
 
@@ -54,11 +54,13 @@ class ObjectPeriodicity(Analysis[ObjectPeriodicityState]):
         Analysis: Extends the analysis abstract class
     """
 
-    def __init__(self, res: Generator[None, Analysis[AnalysisState], None]) -> None:
-        super().__init__(res, ObjectPeriodicityState)
+    def __init__(self) -> None:
+        super().__init__(ObjectPeriodicityState)
 
     @staticmethod
-    def process(state: ObjectPeriodicityState, tx: Tx) -> ObjectPeriodicityState:
+    def process_analysis(
+        state: ObjectPeriodicityState, tx: Tx
+    ) -> ObjectPeriodicityState:
 
         # Assume transactions are ordered in ascending timestamp order
         for obj in tx.objects:

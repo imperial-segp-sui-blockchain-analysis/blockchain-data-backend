@@ -1,5 +1,7 @@
-from typing import Any, Generator, List, Tuple
-from src.async_preprocess.chunker import chunked_generator, list_to_generator
+from typing import Any, List, Tuple
+
+from src.pipeline.stage import NewSource
+from src.async_preprocess.chunker import ChunkedIngestorSource
 
 
 # Dummy transaction class for testing
@@ -22,10 +24,10 @@ def predicate(tx: DummyTx, start: int, end: int) -> bool:
 
 
 def test_empty_data() -> None:
-    data: Generator[DummyTx, None, None] = list_to_generator([])
+    data: NewSource[DummyTx] = NewSource.from_iterable([])
     # Expect no chunks when there is no data.
     result: List[Tuple[List[DummyTx], int, int]] = list(
-        chunked_generator(data, 10, 0, 100, predicate)
+        ChunkedIngestorSource(data, 10, 0, 100, predicate).get_input_stream()
     )
     assert result == []
 
@@ -33,8 +35,11 @@ def test_empty_data() -> None:
 def test_all_in_one_chunk() -> None:
     # All items fall in the first chunk [0, 10)
     txs = [DummyTx(1), DummyTx(5), DummyTx(9)]
-    data = list_to_generator(txs)
-    result = list(chunked_generator(data, 10, 0, 100, predicate))
+    data: NewSource[DummyTx] = NewSource.from_iterable(txs)
+
+    result: List[Tuple[List[DummyTx], int, int]] = list(
+        ChunkedIngestorSource(data, 10, 0, 100, predicate).get_input_stream()
+    )
     print(result)
     # We expect a single chunk spanning [0,10)
     assert len(result) == 1
@@ -50,8 +55,11 @@ def test_multiple_chunks() -> None:
     # Second chunk [10,20): contains tx with unix_time 12, 15.
     # Third chunk [20,30): contains tx with unix_time 22, 29.
     txs = [DummyTx(1), DummyTx(5), DummyTx(12), DummyTx(15), DummyTx(22), DummyTx(29)]
-    data = list_to_generator(txs)
-    result = list(chunked_generator(data, 10, 0, 30, predicate))
+    data: NewSource[DummyTx] = NewSource.from_iterable(txs)
+
+    result: List[Tuple[List[DummyTx], int, int]] = list(
+        ChunkedIngestorSource(data, 10, 0, 30, predicate).get_input_stream()
+    )
     print(result)
 
     assert len(result) == 3
@@ -73,8 +81,11 @@ def test_boundary_values() -> None:
     # Test that an item exactly at the lower boundary is included and one at the upper boundary is not.
     # For chunk [0,10), a tx at time 0 should be included but a tx at time 10 should not.
     txs = [DummyTx(0), DummyTx(10), DummyTx(15)]
-    data = list_to_generator(txs)
-    result = list(chunked_generator(data, 10, 0, 20, predicate))
+    data: NewSource[DummyTx] = NewSource.from_iterable(txs)
+
+    result: List[Tuple[List[DummyTx], int, int]] = list(
+        ChunkedIngestorSource(data, 10, 0, 20, predicate).get_input_stream()
+    )
 
     # Process first item:
     # - tx 0: 0 <= 0 < 10 is True, so it is added.

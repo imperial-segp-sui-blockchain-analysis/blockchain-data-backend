@@ -1,20 +1,20 @@
 import argparse
-from typing import Any, List, Type
+from typing import Any, List
 
 from pymongo import MongoClient
 
+from src.analysis.analysis_state import AnalysisState
+from src.async_preprocess.chunker import ChunkedIngestorSource
+from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 from src.aggregate import MONGO_URI
-from src.analysis.analysis import Analysis
 from src.analysis.chain_load import ChainLoad
 from src.analysis.object_periodicity import ObjectPeriodicity
 from src.analysis.object_popularity import ObjectPopularity
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
-from src.async_preprocess.chunker import chunked_generator, list_to_generator
-from src.async_preprocess.consumer import MongoConsumer
-from src.pipeline import Pipeline
-from src.analysis_state_generator import AnalysisStateGenerator
+from src.async_preprocess.mongo_consumer import MongoConsumer
 from src.transaction_history import Tx
-from src.utils import get_online_input_stream
+from src.pipeline.pipeline import Pipeline
+from src.pipeline.stage import NewSource, Stage
 
 
 def predicate(item: Tx, start: int, end_mini: int) -> bool:
@@ -44,29 +44,30 @@ def main() -> None:
     args = parser.parse_args()
 
     # Start running the ingestor service
-    input_stream = get_online_input_stream(args.start, args.end)
+    input_stream = OnlineIngestorSource(args.start, args.end)
 
-    anal_list: List[Type[Analysis]] = [
-        ObjectPopularity,
-        ObjectsPerTransaction,
-        ChainLoad,
-        ObjectPeriodicity,
+    anal_list: List[Stage[Any, Any]] = [
+        ObjectPopularity(),
+        ObjectsPerTransaction(),
+        ChainLoad(),
+        ObjectPeriodicity(),
     ]
 
-    client: MongoClient[Any] = MongoClient(MONGO_URI)
-
-    for chunk, start_chunk, end_chunk in chunked_generator(
+    for chunk, start_chunk, end_chunk in ChunkedIngestorSource(
         input_stream, args.range, args.start, args.end, predicate
-    ):
-        res_get = AnalysisStateGenerator(
-            MongoConsumer(client, start_chunk, end_chunk), len(anal_list)
-        ).generator()
+    ).get_input_stream():
 
-        pipeline: Pipeline = Pipeline(anal_list, list_to_generator(chunk), res_get)
+        mongo_consumer = MongoConsumer(MongoClient(MONGO_URI), start_chunk, end_chunk)
+
+        chunk_source: NewSource[Tx] = NewSource.from_iterable(chunk)
+
+        pipeline: Pipeline[Tx, AnalysisState] = Pipeline(
+            chunk_source, anal_list, mongo_consumer
+        )
 
         pipeline.run()
 
-        res_get.close()
+        mongo_consumer.close()
         print("[INFO] Written to database.")
 
 

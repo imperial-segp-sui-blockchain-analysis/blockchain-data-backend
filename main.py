@@ -1,16 +1,17 @@
 import argparse
-from typing import Any, Generator, List, Type
+from typing import Any, List
+from src.analysis.analysis_state import AnalysisState
+from src.pipeline.ingestor_pipeline.ingest_offline import OfflineIngestorSource
+from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 from src.analysis.bot_user_detection import BotDetection
 from src.analysis.chain_load import ChainLoad
 from src.analysis.object_periodicity import ObjectPeriodicity
 from src.analysis.object_popularity import ObjectPopularity
-from src.pipeline import Pipeline
-from src.report_builder import Report
-from src.analysis_state_generator import AnalysisStateGenerator
+from src.pipeline.ingestor_pipeline.report_consumer import ReportConsumer
 from src.transaction_history import Tx
-from src.analysis.analysis import Analysis
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
-from src.utils import get_online_input_stream, get_offline_input_stream
+from src.pipeline.stage import Source, Stage
+from src.pipeline.pipeline import Pipeline
 
 
 def main() -> None:
@@ -23,31 +24,33 @@ def main() -> None:
     parser.add_argument("--offline", action="store_true", help="Use offline JSON file.")
     args = parser.parse_args()
 
-    input_stream: Generator[Tx, None, None]
+    ingestor_source: Source[Tx]
     if args.online:
         start = 1737373456000
         end = start + 1000 * 60
-        input_stream = get_online_input_stream(start, end)
+        ingestor_source = OnlineIngestorSource(start, end)
     elif args.offline:
-        input_stream = get_offline_input_stream()
+        ingestor_source = OfflineIngestorSource()
     else:
         raise ValueError("Either --online or --offline must be specified.")
 
     # 2. setup pipeline data
-    anal_list: List[Type[Analysis[Any]]] = [
-        ObjectPopularity,
-        BotDetection,
-        ObjectsPerTransaction,
-        ChainLoad,
-        ObjectPeriodicity,
+    anal_list: List[Stage[Any, Any]] = [
+        ObjectPopularity(),
+        BotDetection(),
+        ObjectsPerTransaction(),
+        ChainLoad(),
+        ObjectPeriodicity(),
     ]
-    res_get = AnalysisStateGenerator(Report(), len(anal_list)).generator()
+    report_consumer = ReportConsumer()
 
     # 3. Run pipeline
-    pipeline: Pipeline = Pipeline(anal_list, input_stream, res_get)
+    pipeline: Pipeline[Tx, AnalysisState] = Pipeline(
+        ingestor_source, anal_list, report_consumer
+    )
 
     pipeline.run()
-    res_get.close()
+    report_consumer.close()
 
 
 if __name__ == "__main__":

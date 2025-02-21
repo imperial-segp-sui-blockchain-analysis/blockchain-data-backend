@@ -1,7 +1,5 @@
 from src.analysis.analysis_state import EmptyState
-from src.analysis.db_entity import DBEntity
 from src.analysis.object_clustering import ObjectClustering
-from src.analysis_state_generator import dummmy_res_generator
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
 from src.analysis.result import Result, ClustersResult
 from datetime import datetime
@@ -72,17 +70,16 @@ tx3 = Tx(
 
 def test_objects_merges_against_clustering__frequency() -> None:
     """Test the analyse method: object per transaction"""
-    analyser = ObjectClustering(dummmy_res_generator())
+    analyser = ObjectClustering()
 
     # Process transactions in a functional manner
     for tx in (tx1, tx2, tx3):
         if isinstance(analyser.state, EmptyState):
             break
 
-        analyser.state = analyser.process(analyser.state, tx)
+        analyser.state = analyser.process_analysis(analyser.state, tx)
 
     result: Result = analyser.state.gen_res()
-    result = DBEntity.to_entity(analyser.state.to_dict()).gen_res()  # type: ignore
 
     # Assertions
     assert isinstance(result, ClustersResult)

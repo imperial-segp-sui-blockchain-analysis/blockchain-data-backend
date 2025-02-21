@@ -2,7 +2,7 @@ from src.analysis.analysis_state import AnalysisState
 from src.transaction_history import Tx
 from src.analysis.result import LineChart, MultipleResult, Result
 from src.analysis.analysis import Analysis
-from typing import Generator, List, Tuple
+from typing import List, Tuple
 import numpy as np
 
 
@@ -108,8 +108,8 @@ class ChainLoad(Analysis[ChainLoadState]):
         Analysis: Extends the analysis abstract class
     """
 
-    def __init__(self, res: Generator[None, Analysis[AnalysisState], None]) -> None:
-        super().__init__(res, ChainLoadState)
+    def __init__(self) -> None:
+        super().__init__(ChainLoadState)
 
     @staticmethod
     def compose(this: ChainLoadState, other: ChainLoadState) -> ChainLoadState:
@@ -125,7 +125,7 @@ class ChainLoad(Analysis[ChainLoadState]):
             return ChainLoad.compose(other, this)
 
     @staticmethod
-    def process(state: ChainLoadState, tx: Tx) -> ChainLoadState:
+    def process_analysis(state: ChainLoadState, tx: Tx) -> ChainLoadState:
         # These must come in order
         if tx.unix_time == state.clock:
             state.txs[-1] += 1

@@ -3,12 +3,12 @@ import threading
 import uuid
 import strawberry
 
-from typing import AsyncGenerator, Optional, List, Type
+from typing import Any, AsyncGenerator, Optional, List, Type
 import datetime
 from src.analysis.db_entity import DBEntity
-from endpoint.data_fetcher import OnlineEndpoint
+from src.endpoint.data_fetcher import OnlineEndpoint
 
-from endpoint.persistence import (
+from src.endpoint.persistence import (
     ReportMetaData,
     fetch_metadata,
     fetch_result,
@@ -23,7 +23,6 @@ from src.analysis.result import (
     ScatterPlot,
     AggegrateResult,
 )
-from src.analysis.analysis import Analysis
 from src.aggregate import TxPerSecond, ObjectsPerTx, TxPerUser, Aggregate
 from src.analysis.objects_per_transaction import (
     ObjectsPerTransaction,
@@ -33,7 +32,7 @@ from src.analysis.object_popularity import ObjectPopularity, ObjectPopularitySta
 from src.analysis.object_clustering import ObjectClustering, ObjectClusteringState
 from src.analysis.object_periodicity import ObjectPeriodicity, ObjectPeriodicityState
 
-from endpoint.primitives import (
+from src.endpoint.primitives import (
     Cluster,
     ClusterData,
     Data,
@@ -44,6 +43,7 @@ from endpoint.primitives import (
     PairStrData,
     StrPoint,
 )
+from src.pipeline.stage import Stage
 
 
 def res_to_data(value: DBEntity) -> List[Data]:
@@ -141,10 +141,10 @@ class AnalysisType(Enum):
 
 
 analysis_class_mapping = {
-    AnalysisType.OBJECT_PER_TRANSACTION: ObjectsPerTransaction,
-    AnalysisType.OBJECT_POPULARITY: ObjectPopularity,
-    AnalysisType.OBJECT_PERIODICITY: ObjectPeriodicity,
-    AnalysisType.OBJECT_CLUSTERING: ObjectClustering,
+    AnalysisType.OBJECT_PER_TRANSACTION: ObjectsPerTransaction(),
+    AnalysisType.OBJECT_POPULARITY: ObjectPopularity(),
+    AnalysisType.OBJECT_PERIODICITY: ObjectPeriodicity(),
+    AnalysisType.OBJECT_CLUSTERING: ObjectClustering(),
 }
 
 
@@ -214,14 +214,14 @@ class Mutation:
         print(f"[DEBUG] storing on id: {analysis_id}")
 
         metadata = ReportMetaData(
-            id=analysis_id,
+            report_id=analysis_id,
             start=start,
             end=end,
             status="PENDING",
             selected_analyses=[a.value for a in analyses],
         )
 
-        persist_metadata(analysis_id, metadata)
+        persist_metadata(metadata)
 
         start_time: int = int(datetime.datetime.fromisoformat(start).timestamp() * 1000)
         end_time: int = int(datetime.datetime.fromisoformat(end).timestamp() * 1000)
@@ -234,7 +234,7 @@ class Mutation:
         print("[DEBUG] my anal list: ", anal_list)
 
         def run_in_background(
-            anal_list: List[Type[Analysis]],
+            anal_list: List[Stage[Any, Any]],
             start_time: int,
             end_time: int,
             analysis_id: str,

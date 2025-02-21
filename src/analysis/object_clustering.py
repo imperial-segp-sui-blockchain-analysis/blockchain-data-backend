@@ -1,7 +1,7 @@
-from src.analysis.db_entity import DBEntity
+from src.database.db_entity import DBEntity
 from src.analysis.analysis_state import AnalysisState
 from src.transaction_history import ChainObject, Tx
-from src.analysis.result import (
+from src.result import (
     ClustersResult,
     Result,
     BarChart,

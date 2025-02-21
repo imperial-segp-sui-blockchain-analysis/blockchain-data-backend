@@ -6,7 +6,7 @@ from pymongo.synchronous.cursor import Cursor
 from collections import defaultdict
 
 from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
-from src.analysis.result import AggegrateResult, Result
+from src.result import AggegrateResult, Result
 from src.result_producer import ResultProducer
 import os
 

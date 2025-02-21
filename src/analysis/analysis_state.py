@@ -1,6 +1,6 @@
-from src.analysis.result import EmptyResult, Result
+from src.result import EmptyResult, Result
 from src.result_producer import ResultProducer
-from src.analysis.db_entity import DBEntity
+from src.database.db_entity import DBEntity
 
 from typing import Any, Callable, DefaultDict, List, TypeVar
 from collections import defaultdict

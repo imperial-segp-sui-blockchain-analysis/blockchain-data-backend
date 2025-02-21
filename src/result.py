@@ -1,5 +1,5 @@
 from typing import Generator, Iterable, List, Set, Tuple
-from src.analysis.db_entity import DBEntity
+from src.database.db_entity import DBEntity
 from src.transaction_history import ChainObject
 import uuid
 

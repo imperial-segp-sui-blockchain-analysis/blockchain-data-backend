@@ -4,7 +4,7 @@ from typing import Any, Dict, Self, Type
 
 import jsonpickle
 
-from src.analysis.signature_provider import generate_hmac, verify_hmac
+from src.database.signature_provider import generate_hmac, verify_hmac
 
 
 # This class informs of all the objects that can be stored into the Database

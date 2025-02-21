@@ -1,6 +1,6 @@
 from src.analysis.analysis_state import AnalysisState
 from src.transaction_history import Tx
-from src.analysis.result import LineChart, MultipleResult, Result
+from src.result import LineChart, MultipleResult, Result
 from src.analysis.analysis import Analysis
 from typing import List, Tuple
 import numpy as np

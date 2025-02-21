@@ -5,7 +5,7 @@ import pandas as pd
 from pandas import DataFrame
 from typing import Generator
 
-from src.analysis.db_entity import DBEntity
+from src.database.db_entity import DBEntity
 
 
 @dataclass(frozen=True)

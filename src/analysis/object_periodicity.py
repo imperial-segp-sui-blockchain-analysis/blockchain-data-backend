@@ -8,7 +8,7 @@ from src.analysis.analysis_state import (
     merge_dicts,
 )
 from src.transaction_history import Tx
-from src.analysis.result import LineChart, Result
+from src.result import LineChart, Result
 from src.analysis.analysis import Analysis, fit_kde_dist
 from typing import Any, List
 import numpy as np

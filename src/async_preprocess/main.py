@@ -6,7 +6,7 @@ from pymongo import MongoClient
 from src.analysis.analysis_state import AnalysisState
 from src.async_preprocess.chunker import ChunkedIngestorSource
 from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
-from src.aggregate import MONGO_URI
+from src.aggregate.aggregate import MONGO_URI
 from src.analysis.chain_load import ChainLoad
 from src.analysis.object_periodicity import ObjectPeriodicity
 from src.analysis.object_popularity import ObjectPopularity

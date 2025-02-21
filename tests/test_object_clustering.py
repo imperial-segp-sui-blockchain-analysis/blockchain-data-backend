@@ -1,7 +1,7 @@
 from src.analysis.analysis_state import EmptyState
 from src.analysis.object_clustering import ObjectClustering
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
-from src.analysis.result import Result, ClustersResult
+from src.result import Result, ClustersResult
 from datetime import datetime
 
 # Create a history to use

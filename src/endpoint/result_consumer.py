@@ -1,7 +1,7 @@
 from src.endpoint.persistence import ReportMetaData
 from src.analysis.analysis_state import AnalysisState
 from src.pipeline.consumer import Consumer
-from src.utils.mongo_client import mongo_client
+from src.database.mongo_client import mongo_client
 
 
 class ResultConsumer(Consumer[AnalysisState]):

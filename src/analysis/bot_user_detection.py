@@ -2,7 +2,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Callable, Iterable, List, Optional, Tuple
 from src.analysis.analysis_state import AnalysisState, merge_dicts
-from src.analysis.result import MultipleResult, Result, ScatterPlot
+from src.result import MultipleResult, Result, ScatterPlot
 from src.analysis.analysis import Analysis
 from src.transaction_history import Sender, Tx
 

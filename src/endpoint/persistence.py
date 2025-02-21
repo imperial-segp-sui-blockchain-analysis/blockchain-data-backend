@@ -1,8 +1,8 @@
 from typing import List
 
-from src.analysis.db_entity import DBEntity
-from src.analysis.result import EmptyResult, Result
-from src.utils.mongo_client import mongo_client
+from src.database.db_entity import DBEntity
+from src.result import EmptyResult, Result
+from src.database.mongo_client import mongo_client
 
 
 class ReportMetaData(DBEntity):

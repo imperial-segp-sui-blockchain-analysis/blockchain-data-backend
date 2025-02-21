@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from src.analysis.result import Result
+from src.result import Result
 
 
 class ResultProducer(ABC):

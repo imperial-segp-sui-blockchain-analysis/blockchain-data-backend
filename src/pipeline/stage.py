@@ -1,5 +1,5 @@
 from abc import abstractmethod
-from typing import Any, Generator, Generic, Iterable, TypeVar
+from typing import Generator, Generic, Iterable, TypeVar
 
 from src.pipeline.consumer import Consumer
 
@@ -15,21 +15,20 @@ class Stage(Generic[T, S]):
     ) -> Generator[T, None, None]:
         pass
 
-
-# class ComposeStage(Stage[AnalysisState, AnalysisState]):
-#     def process(
-#         self, in_stream: Generator[AnalysisState, None, None], out_consumer: Consumer[AnalysisState]
-#     ) -> Generator[AnalysisState, None, None]:
-#         pass
+    def __init__(self, state: S) -> None:
+        self.state = state
 
 
-class Source(Stage[T, Any], Generic[T]):
+class Source(Stage[T, None], Generic[T]):
+    def __init__(self) -> None:
+        super().__init__(None)
+
     @abstractmethod
     def get_input_stream(self) -> Generator[T, None, None]:
         pass
 
     def process(
-        self, in_stream: Generator[T, None, None], out_consumer: Consumer[Any]
+        self, in_stream: Generator[T, None, None], out_consumer: Consumer[None]
     ) -> Generator[T, None, None]:
         return self.get_input_stream()
 

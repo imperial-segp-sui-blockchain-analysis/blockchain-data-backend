@@ -7,7 +7,6 @@ from typing import (
     List,
     Optional,
     Tuple,
-    Type,
     TypeVar,
 )
 from src.analysis.analysis_state import AnalysisState, EmptyState
@@ -19,10 +18,10 @@ import numpy as np
 from src.pipeline.stage import Stage
 from src.pipeline.consumer import Consumer
 
-T = TypeVar("T", bound=AnalysisState)
+T = TypeVar("T", bound="AnalysisState")
 
 
-class Analysis(Stage[Tx, T | EmptyState]):
+class Analysis(Stage[Tx, T]):
 
     @staticmethod
     def worker(analyser: "Analysis[T]", q: Any, state: T | EmptyState) -> None:
@@ -44,9 +43,6 @@ class Analysis(Stage[Tx, T | EmptyState]):
             print("[ERROR] Received error in worker ", str(e))
             state = EmptyState()
 
-    def __init__(self, state_cls: Type[T]) -> None:
-        self.state: T | EmptyState = state_cls()
-
     @staticmethod
     @abstractmethod
     def process_analysis(state: T, tx: Tx) -> T:
@@ -56,7 +52,7 @@ class Analysis(Stage[Tx, T | EmptyState]):
     def process(
         self,
         in_stream: Generator[Tx, None, None],
-        out_consumer: Consumer[T | EmptyState],
+        out_consumer: Consumer[T],
     ) -> Generator[Tx, None, None]:
 
         # Initialise queue

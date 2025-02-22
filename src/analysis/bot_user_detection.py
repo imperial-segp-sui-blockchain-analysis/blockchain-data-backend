@@ -1,6 +1,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Callable, Iterable, List, Optional, Tuple
+from src.endpoint.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState, merge_dicts
 from src.result import MultipleResult, Result, ScatterPlot
 from src.analysis.analysis import Analysis
@@ -58,6 +59,7 @@ def merge_user_data(key: Sender, self: UserData, other: UserData) -> UserData:
 
 class BotDetectionState(AnalysisState):
     def __init__(self) -> None:
+        super().__init__(BotDetection.__name__, BotDetectionCompose.__name__)
         self.user_data: defaultdict[Sender, UserData] = defaultdict(UserData)
 
     @staticmethod
@@ -116,22 +118,12 @@ class BotDetection(Analysis[BotDetectionState]):
     THRESHOLD = 20
 
     def __init__(self) -> None:
-        super().__init__(BotDetectionState)
-
-    @staticmethod
-    def compose(this: BotDetectionState, other: BotDetectionState) -> BotDetectionState:
-        this.user_data = merge_dicts(
-            this.user_data, other.user_data, merge_user_data, UserData
-        )
-
-        return this
+        super().__init__(BotDetectionState())
 
     @staticmethod
     def process_analysis(state: BotDetectionState, tx: Tx) -> BotDetectionState:
-        # Assuming data is in order
         user = tx.user
         time = tx.unix_time
-        # High volume + any high frequency
         state.user_data[user].volume += 1
         last_time = state.user_data[user].last_seen
         if last_time:
@@ -141,5 +133,16 @@ class BotDetection(Analysis[BotDetectionState]):
         else:
             state.user_data[user].first_seen = time
         state.user_data[user].last_seen = time
-
         return state
+
+
+class BotDetectionCompose(ComposeAnalysis[BotDetectionState]):
+    def __init__(self) -> None:
+        super().__init__(BotDetectionState())
+
+    @staticmethod
+    def compose(this: BotDetectionState, other: BotDetectionState) -> BotDetectionState:
+        this.user_data = merge_dicts(
+            this.user_data, other.user_data, merge_user_data, UserData
+        )
+        return this

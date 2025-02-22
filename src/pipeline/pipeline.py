@@ -6,6 +6,7 @@ from src.pipeline.consumer import Consumer
 
 T = TypeVar("T")  # input data type
 S = TypeVar("S")  # output data type
+StageType = TypeVar("StageType", bound=Stage[Any, Any])
 
 
 class Pipeline(Generic[T, S]):
@@ -14,7 +15,7 @@ class Pipeline(Generic[T, S]):
         self,
         source: Source[T],
         # TODO: make type checking more strict between stages
-        stages: List[Stage[Any, Any]],
+        stages: List[StageType],
         out_consumer: Consumer[S],
     ) -> None:
         self.source = source

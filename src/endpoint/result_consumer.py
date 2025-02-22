@@ -5,9 +5,9 @@ from src.database.mongo_client import mongo_client
 
 
 class ResultConsumer(Consumer[AnalysisState]):
-    def __init__(self, analysis_id: str) -> None:
+    def __init__(self, report_id: str) -> None:
         self.finished: bool = False
-        self.analysis_id = analysis_id
+        self.report_id = report_id
 
         self.db = mongo_client["results"]
         self.metadata = self.db["metadata"]
@@ -16,7 +16,7 @@ class ResultConsumer(Consumer[AnalysisState]):
     def save(self) -> None:
         self.finished = True
         record = self.db["metadata"].find_one(
-            {"serialized_obj.report_id": self.analysis_id}
+            {"serialized_obj.report_id": self.report_id}
         )
 
         if record:
@@ -24,19 +24,20 @@ class ResultConsumer(Consumer[AnalysisState]):
             metadata.status = "COMPLETE"
 
             self.metadata.update_one(
-                {"serialized_obj.report_id": self.analysis_id},
+                {"serialized_obj.report_id": self.report_id},
                 {"$set": metadata.to_dict()},
             )
         else:
-            error_str = f"Trying to save '{self.analysis_id}', but it does not exist."
+            error_str = f"Trying to save '{self.report_id}', but it does not exist."
             raise ValueError(error_str)
 
     # Collect stream
     def consume(self, out: AnalysisState) -> None:
         res = out.gen_res()
+        print("CONSUMIGN")
         self.result_data.insert_one(
             {
-                "report_id": self.analysis_id,
+                "report_id": self.report_id,
                 "producer": res.producer,
                 "result": res.to_dict(),
             }

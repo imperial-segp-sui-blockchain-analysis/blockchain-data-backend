@@ -1,13 +1,15 @@
+from src.analysis.analysis import Analysis
+from src.endpoint.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState
 from src.transaction_history import Tx
 from src.result import LineChart, MultipleResult, Result
-from src.analysis.analysis import Analysis
 from typing import List, Tuple
 import numpy as np
 
 
 class ChainLoadState(AnalysisState):
     def __init__(self) -> None:
+        super().__init__(ChainLoad.__name__, ChainLoadCompose.__name__)
         # transactions per second
         self.clock: float = 0
         self.txs: List[float] = []
@@ -102,31 +104,13 @@ class ChainLoadState(AnalysisState):
 
 
 class ChainLoad(Analysis[ChainLoadState]):
-    """Find the patterns in the load over time
-
-    Args:
-        Analysis: Extends the analysis abstract class
-    """
+    """Find the patterns in the load over time"""
 
     def __init__(self) -> None:
-        super().__init__(ChainLoadState)
-
-    @staticmethod
-    def compose(this: ChainLoadState, other: ChainLoadState) -> ChainLoadState:
-        # TODO: Right now naive is way to simply merge lists
-        # However, we should track transaction timestamps and to check for overlap
-        # Additionally, we have a strong assumption on the correctness here: this code works iff these two states are "adjacent" in time
-        # Ensure that we append in the correct order as this data is not time invariant
-        if this.clock < other.clock:
-            this.txs.extend(other.txs)
-            this.objs.extend(other.objs)
-            return this
-        else:
-            return ChainLoad.compose(other, this)
+        super().__init__(ChainLoadState())
 
     @staticmethod
     def process_analysis(state: ChainLoadState, tx: Tx) -> ChainLoadState:
-        # These must come in order
         if tx.unix_time == state.clock:
             state.txs[-1] += 1
             state.objs[-1] += len(tx.objects)
@@ -134,5 +118,18 @@ class ChainLoad(Analysis[ChainLoadState]):
             state.clock = tx.unix_time
             state.txs.append(1)
             state.objs.append(len(tx.objects))
-
         return state
+
+
+class ChainLoadCompose(ComposeAnalysis[ChainLoadState]):
+    def __init__(self) -> None:
+        super().__init__(ChainLoadState())
+
+    @staticmethod
+    def compose(this: ChainLoadState, other: ChainLoadState) -> ChainLoadState:
+        if this.clock < other.clock:
+            this.txs.extend(other.txs)
+            this.objs.extend(other.objs)
+            return this
+        else:
+            return ChainLoadCompose.compose(other, this)

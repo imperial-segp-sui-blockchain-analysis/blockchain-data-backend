@@ -3,9 +3,9 @@ from typing import Any, List
 
 from pymongo import MongoClient
 
+from src.analysis.analysis import Analysis
 from src.analysis.analysis_state import AnalysisState
 from src.async_preprocess.chunker import ChunkedIngestorSource
-from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 from src.aggregate.aggregate import MONGO_URI
 from src.analysis.chain_load import ChainLoad
 from src.analysis.object_periodicity import ObjectPeriodicity
@@ -14,11 +14,7 @@ from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.async_preprocess.mongo_consumer import MongoConsumer
 from src.transaction_history import Tx
 from src.pipeline.pipeline import Pipeline
-from src.pipeline.stage import NewSource, Stage
-
-
-def predicate(item: Tx, start: int, end_mini: int) -> bool:
-    return start <= item.unix_time < end_mini
+from src.pipeline.stage import NewSource
 
 
 def main() -> None:
@@ -41,12 +37,11 @@ def main() -> None:
         help="Maximum timestamp (ms) range for MongoDB chunk",
     )
 
-    args = parser.parse_args()
+    # args = parser.parse_args()
 
     # Start running the ingestor service
-    input_stream = OnlineIngestorSource(args.start, args.end)
 
-    anal_list: List[Stage[Any, Any]] = [
+    anal_list: List[Analysis[Any]] = [
         ObjectPopularity(),
         ObjectsPerTransaction(),
         ChainLoad(),
@@ -54,7 +49,7 @@ def main() -> None:
     ]
 
     for chunk, start_chunk, end_chunk in ChunkedIngestorSource(
-        input_stream, args.range, args.start, args.end, predicate
+        1000, 1737373466000, 1737373476000
     ).get_input_stream():
 
         mongo_consumer = MongoConsumer(MongoClient(MONGO_URI), start_chunk, end_chunk)

@@ -42,11 +42,33 @@ def add_merge(key: Any, val1: float, val2: float) -> float:
     return val1 + val2
 
 
+def validate_class(class_name: str, base_type: type) -> bool:
+    """
+    Validate if the given class name corresponds to a subclass of the specified base type.
+
+    Args:
+        class_name (str): The name of the class to check.
+        base_type (type): The base type to check against.
+
+    Returns:
+        bool: True if the class is a subclass of base_type, False otherwise.
+    """
+    cls = globals().get(class_name)  # Retrieve class by name
+    return isinstance(cls, type) and issubclass(cls, base_type)
+
+
 class AnalysisState(DBEntity, ResultProducer):
-    pass
+    def __init__(self, producer: str, composer: str) -> None:
+        # TODO: validate producer and composer with the relevant types avoiding the circular imports problems
+        self.producer = producer
+        self.composer = composer
 
 
 # fix this to be any of the subclasses
 class EmptyState(AnalysisState):
+
+    def __init__(self) -> None:
+        super().__init__("", "")
+
     def gen_res(self) -> Result:
         return EmptyResult()

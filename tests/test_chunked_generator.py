@@ -2,11 +2,13 @@ from typing import Any, List, Tuple
 
 from src.pipeline.stage import NewSource
 from src.async_preprocess.chunker import ChunkedIngestorSource
+from src.transaction_history import Sender, Tx
 
 
 # Dummy transaction class for testing
-class DummyTx:
-    def __init__(self, unix_time: int):
+class DummyTx(Tx):
+    def __init__(self, unix_time: int) -> None:
+        super().__init__(unix_time, [], Sender(""), "")
         self.unix_time = unix_time
 
     def __repr__(self) -> str:
@@ -18,27 +20,22 @@ class DummyTx:
         return False
 
 
-# Predicate takes an item and the current chunk boundaries (start, end)
-def predicate(tx: DummyTx, start: int, end: int) -> bool:
-    return start <= tx.unix_time < end
-
-
 def test_empty_data() -> None:
-    data: NewSource[DummyTx] = NewSource.from_iterable([])
+    data: NewSource[Tx] = NewSource.from_iterable([])
     # Expect no chunks when there is no data.
-    result: List[Tuple[List[DummyTx], int, int]] = list(
-        ChunkedIngestorSource(data, 10, 0, 100, predicate).get_input_stream()
+    result: List[Tuple[List[Tx], int, int]] = list(
+        ChunkedIngestorSource(10, 0, 100, data).get_input_stream()
     )
     assert result == []
 
 
 def test_all_in_one_chunk() -> None:
     # All items fall in the first chunk [0, 10)
-    txs = [DummyTx(1), DummyTx(5), DummyTx(9)]
-    data: NewSource[DummyTx] = NewSource.from_iterable(txs)
+    txs: list[Tx] = [DummyTx(1), DummyTx(5), DummyTx(9)]
+    data: NewSource[Tx] = NewSource.from_iterable(txs)
 
-    result: List[Tuple[List[DummyTx], int, int]] = list(
-        ChunkedIngestorSource(data, 10, 0, 100, predicate).get_input_stream()
+    result: List[Tuple[List[Tx], int, int]] = list(
+        ChunkedIngestorSource(10, 0, 100, data).get_input_stream()
     )
     print(result)
     # We expect a single chunk spanning [0,10)
@@ -55,10 +52,10 @@ def test_multiple_chunks() -> None:
     # Second chunk [10,20): contains tx with unix_time 12, 15.
     # Third chunk [20,30): contains tx with unix_time 22, 29.
     txs = [DummyTx(1), DummyTx(5), DummyTx(12), DummyTx(15), DummyTx(22), DummyTx(29)]
-    data: NewSource[DummyTx] = NewSource.from_iterable(txs)
+    data: NewSource[Tx] = NewSource.from_iterable(txs)
 
-    result: List[Tuple[List[DummyTx], int, int]] = list(
-        ChunkedIngestorSource(data, 10, 0, 30, predicate).get_input_stream()
+    result: List[Tuple[List[Tx], int, int]] = list(
+        ChunkedIngestorSource(10, 0, 30, data).get_input_stream()
     )
     print(result)
 
@@ -81,10 +78,10 @@ def test_boundary_values() -> None:
     # Test that an item exactly at the lower boundary is included and one at the upper boundary is not.
     # For chunk [0,10), a tx at time 0 should be included but a tx at time 10 should not.
     txs = [DummyTx(0), DummyTx(10), DummyTx(15)]
-    data: NewSource[DummyTx] = NewSource.from_iterable(txs)
+    data: NewSource[Tx] = NewSource.from_iterable(txs)
 
-    result: List[Tuple[List[DummyTx], int, int]] = list(
-        ChunkedIngestorSource(data, 10, 0, 20, predicate).get_input_stream()
+    result: List[Tuple[List[Tx], int, int]] = list(
+        ChunkedIngestorSource(10, 0, 20, data).get_input_stream()
     )
 
     # Process first item:

@@ -1,5 +1,6 @@
 from typing import Any, List
 
+from src.analysis.analysis import Analysis
 from src.endpoint.result_consumer import ResultConsumer
 from src.pipeline.ingestor_pipeline.ingest_offline import OfflineIngestorSource
 from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
@@ -7,7 +8,6 @@ from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 from abc import ABC, abstractmethod
 
 from src.pipeline.pipeline import Pipeline
-from src.pipeline.stage import Stage
 
 
 class Endpoint(ABC):
@@ -28,7 +28,7 @@ class Endpoint(ABC):
 
 
 class OfflineEndpoint(Endpoint):
-    def __init__(self, anal_list: List[Stage[Any, Any]]):
+    def __init__(self, anal_list: List[Analysis[Any]]):
         self.anal_list = anal_list
 
     def run(self) -> None:
@@ -40,7 +40,7 @@ class OfflineEndpoint(Endpoint):
 
 class OnlineEndpoint(Endpoint):
     def __init__(
-        self, anal_list: List[Stage[Any, Any]], start: int, end: int, analysis_id: str
+        self, anal_list: List[Analysis[Any]], start: int, end: int, analysis_id: str
     ):
         self.start = start
         self.end = end

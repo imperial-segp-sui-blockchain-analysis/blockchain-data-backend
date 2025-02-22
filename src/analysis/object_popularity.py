@@ -1,6 +1,7 @@
 from collections import defaultdict
 
 import numpy as np
+from src.endpoint.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState, add_merge, merge_dicts
 from src.transaction_history import Tx
 from src.result import LineChart, Result
@@ -9,6 +10,7 @@ from src.analysis.analysis import Analysis, fit_kde_dist
 
 class ObjectPopularityState(AnalysisState):
     def __init__(self) -> None:
+        super().__init__(ObjectPopularity.__name__, ObjectPopularityCompose.__name__)
         self.d: defaultdict[str, float] = defaultdict(float)
 
     def gen_res(self) -> Result:
@@ -44,7 +46,19 @@ class ObjectPopularity(Analysis[ObjectPopularityState]):
     """
 
     def __init__(self) -> None:
-        super().__init__(ObjectPopularityState)
+        super().__init__(ObjectPopularityState())
+
+    @staticmethod
+    def process_analysis(state: ObjectPopularityState, tx: Tx) -> ObjectPopularityState:
+        for object in tx.objects:
+            state.d[object.address] += 1
+
+        return state
+
+
+class ObjectPopularityCompose(ComposeAnalysis[ObjectPopularityState]):
+    def __init__(self) -> None:
+        super().__init__(ObjectPopularityState())
 
     @staticmethod
     def compose(
@@ -53,10 +67,3 @@ class ObjectPopularity(Analysis[ObjectPopularityState]):
         # If multiple objects appear, then simply add the counts together
         this.d = merge_dicts(this.d, other.d, add_merge, float)
         return this
-
-    @staticmethod
-    def process_analysis(state: ObjectPopularityState, tx: Tx) -> ObjectPopularityState:
-        for object in tx.objects:
-            state.d[object.address] += 1
-
-        return state

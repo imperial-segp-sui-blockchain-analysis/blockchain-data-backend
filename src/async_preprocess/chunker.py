@@ -1,47 +1,47 @@
-from typing import Callable, Generator, List, Tuple, TypeVar
+from typing import Generator, List, Optional, Tuple, TypeVar
 
+from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 from src.pipeline.stage import Source
+from src.transaction_history import Tx
 
 T = TypeVar("T")
 
-# A predicate that takes an item of type T and returns a boolean.
-Predicate = Callable[[T, int, int], bool]
 
-
-class ChunkedIngestorSource(Source[Tuple[List[T], int, int]]):
+class ChunkedIngestorSource(Source[Tuple[List[Tx], int, int]]):
     def __init__(
         self,
-        data: Source[T],
         chunk_range: int,
         start: int,
         end: int,
-        predicate: Predicate[T],
+        data: Optional[Source[Tx]] = None,
     ) -> None:
-        self.data = data
+        self.data = data or OnlineIngestorSource(start, end)
+
         self.chunk_range = chunk_range
         self.start = start
         self.end = end
-        self.predicate = predicate
 
-    def get_input_stream(self) -> Generator[Tuple[List[T], int, int], None, None]:
+    def get_input_stream(self) -> Generator[Tuple[List[Tx], int, int], None, None]:
         end_mini = self.start + self.chunk_range
-        chunk: List[T] = []
+        curr = self.start
+        chunk: List[Tx] = []
 
         for item in self.data.get_input_stream():
             # End condition: if our current window exceeds the overall end time, break.
             if end_mini > self.end:
                 break
             # Use the predicate to decide if the item belongs in the current chunk.
-            elif self.predicate(item, self.start, end_mini):
+            elif curr <= item.unix_time < end_mini:
                 chunk.append(item)
             else:
                 # If we've accumulated items for this chunk, yield them.
                 if chunk:
-                    yield chunk, self.start, end_mini
-                    chunk = [item]
+                    yield chunk, curr, end_mini
+                chunk = [item]
+
                 # Move to the next chunk
-                self.start = end_mini
-                end_mini += self.chunk_range
+                curr = item.unix_time - item.unix_time % self.chunk_range
+                end_mini = curr + self.chunk_range
         # Finally if we have left over data, the return non-complete chunk
         if chunk:
-            yield chunk, self.start, end_mini
+            yield chunk, curr, end_mini

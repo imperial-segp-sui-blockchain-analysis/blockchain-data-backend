@@ -1,3 +1,4 @@
+from src.endpoint.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState
 from src.analysis.analysis import Analysis, fit_kde_dist
 from src.transaction_history import Tx
@@ -8,6 +9,9 @@ import numpy as np
 
 class ObjectsPerTransactionState(AnalysisState):
     def __init__(self) -> None:
+        super().__init__(
+            ObjectsPerTransaction.__name__, ObjectsPerTransactionCompose.__name__
+        )
         self.obj_lens: List[float] = []
 
     def gen_res(self) -> Result:
@@ -37,7 +41,20 @@ class ObjectsPerTransaction(Analysis[ObjectsPerTransactionState]):
     """Find the number of objects involved in each transaction"""
 
     def __init__(self) -> None:
-        super().__init__(ObjectsPerTransactionState)
+        super().__init__(ObjectsPerTransactionState())
+
+    @staticmethod
+    def process_analysis(
+        state: ObjectsPerTransactionState, tx: Tx
+    ) -> ObjectsPerTransactionState:
+        object_len = len(tx.objects)
+        state.obj_lens.append(object_len)
+        return state
+
+
+class ObjectsPerTransactionCompose(ComposeAnalysis[ObjectsPerTransactionState]):
+    def __init__(self) -> None:
+        super().__init__(ObjectsPerTransactionState())
 
     @staticmethod
     def compose(
@@ -46,12 +63,3 @@ class ObjectsPerTransaction(Analysis[ObjectsPerTransactionState]):
         # Simply append the same type of state together
         this.obj_lens.extend(other.obj_lens)
         return this
-
-    @staticmethod
-    def process_analysis(
-        state: ObjectsPerTransactionState, tx: Tx
-    ) -> ObjectsPerTransactionState:
-        object_len = len(tx.objects)
-        state.obj_lens.append(object_len)
-
-        return state

@@ -1,3 +1,4 @@
+from src.endpoint.compose_pipeline.compose_stage import ComposeAnalysis
 from src.database.db_entity import DBEntity
 from src.analysis.analysis_state import AnalysisState
 from src.transaction_history import ChainObject, Tx
@@ -48,6 +49,7 @@ class Cluster(DBEntity):
 
 class ObjectClusteringState(AnalysisState):
     def __init__(self) -> None:
+        super().__init__(ObjectClustering.__name__, ObjectClusteringCompose.__name__)
         self.clusters: Dict[int, Cluster] = {}
 
     def __gen_clustering_frequency(self) -> BarChart:
@@ -113,35 +115,13 @@ class ObjectClusteringState(AnalysisState):
 
 
 class ObjectClustering(Analysis[ObjectClusteringState]):
-    """Find the number of clusters of objects of a particular length
-
-    Args:
-        Analysis: Extends the analysis abstract class
-    """
+    """Find the number of clusters of objects of a particular length"""
 
     def __init__(self) -> None:
-        super().__init__(ObjectClusteringState)
-
-    # This code will be more efficient done left associative
-    @staticmethod
-    def compose(
-        this: ObjectClusteringState, other: ObjectClusteringState
-    ) -> ObjectClusteringState:
-        # Iterate over each ChainObject and its cluster in the other state
-        for obj, other_cluster in other.clusters.items():
-            if obj in this.clusters:
-                # If the object exists in self, union the two clusters
-                self_cluster = this.clusters[obj]
-                self_cluster.union(other_cluster)
-            else:
-                # Otherwise, add the mapping from other (pointing to its leader)
-                this.clusters[obj] = other_cluster.leader
-
-        return this
+        super().__init__(ObjectClusteringState())
 
     @staticmethod
     def process_analysis(state: ObjectClusteringState, tx: Tx) -> ObjectClusteringState:
-
         def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
             return sum(map(lambda x: hash(x.address), cs))
 
@@ -154,7 +134,22 @@ class ObjectClustering(Analysis[ObjectClusteringState]):
 
         for object in tx.objects:
             state.clusters[hash(object)] = our_cluster.leader
-        # for x in our_cluster.cluster:
-        #     self.clusters[x] = our_cluster
 
         return state
+
+
+class ObjectClusteringCompose(ComposeAnalysis[ObjectClusteringState]):
+    def __init__(self) -> None:
+        super().__init__(ObjectClusteringState())
+
+    @staticmethod
+    def compose(
+        this: ObjectClusteringState, other: ObjectClusteringState
+    ) -> ObjectClusteringState:
+        for obj, other_cluster in other.clusters.items():
+            if obj in this.clusters:
+                self_cluster = this.clusters[obj]
+                self_cluster.union(other_cluster)
+            else:
+                this.clusters[obj] = other_cluster.leader
+        return this

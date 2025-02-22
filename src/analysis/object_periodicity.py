@@ -1,6 +1,7 @@
 from collections import defaultdict
 from itertools import chain
 
+from src.endpoint.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import (
     AnalysisState,
     append_list,
@@ -17,6 +18,7 @@ from numpy import ndarray
 
 class ObjectPeriodicityState(AnalysisState):
     def __init__(self) -> None:
+        super().__init__(ObjectPeriodicity.__name__, ObjectPeriodicityCompose.__name__)
         self.d: defaultdict[str, List[int]] = defaultdict(list)
         self.start_times: defaultdict[str, float] = defaultdict(float)
 
@@ -48,21 +50,15 @@ class ObjectPeriodicityState(AnalysisState):
 
 
 class ObjectPeriodicity(Analysis[ObjectPeriodicityState]):
-    """Find the patterns in the periodcity of object accesses
-
-    Args:
-        Analysis: Extends the analysis abstract class
-    """
+    """Find the patterns in the periodicity of object accesses"""
 
     def __init__(self) -> None:
-        super().__init__(ObjectPeriodicityState)
+        super().__init__(ObjectPeriodicityState())
 
     @staticmethod
     def process_analysis(
         state: ObjectPeriodicityState, tx: Tx
     ) -> ObjectPeriodicityState:
-
-        # Assume transactions are ordered in ascending timestamp order
         for obj in tx.objects:
             address = obj.address
             time = tx.unix_time
@@ -70,22 +66,23 @@ class ObjectPeriodicity(Analysis[ObjectPeriodicityState]):
             if address not in state.start_times:
                 state.start_times[address] = time
             else:
-                # Calculate the interval since the last access
                 interval = round(time - state.start_times[address])
                 state.d[address].append(interval)
-                # Update the last access time to the current time
                 state.start_times[address] = time
 
         return state
+
+
+class ObjectPeriodicityCompose(ComposeAnalysis[ObjectPeriodicityState]):
+    def __init__(self) -> None:
+        super().__init__(ObjectPeriodicityState())
 
     @staticmethod
     def compose(
         this: ObjectPeriodicityState, other: ObjectPeriodicityState
     ) -> ObjectPeriodicityState:
-        # We assume that the two states do not overlap!
         this.d = merge_dicts(this.d, other.d, append_list, list)
         this.start_times = merge_dicts(
             this.start_times, other.start_times, choose_max, float
         )
-
         return this

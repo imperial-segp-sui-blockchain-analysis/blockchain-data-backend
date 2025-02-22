@@ -1,5 +1,6 @@
 import argparse
 from typing import Any, List
+from src.analysis.analysis import Analysis
 from src.analysis.analysis_state import AnalysisState
 from src.pipeline.ingestor_pipeline.ingest_offline import OfflineIngestorSource
 from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
@@ -10,7 +11,7 @@ from src.analysis.object_popularity import ObjectPopularity
 from src.pipeline.ingestor_pipeline.report_consumer import ReportConsumer
 from src.transaction_history import Tx
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
-from src.pipeline.stage import Source, Stage
+from src.pipeline.stage import Source
 from src.pipeline.pipeline import Pipeline
 
 
@@ -35,7 +36,7 @@ def main() -> None:
         raise ValueError("Either --online or --offline must be specified.")
 
     # 2. setup pipeline data
-    anal_list: List[Stage[Any, Any]] = [
+    anal_list: List[Analysis[Any]] = [
         ObjectPopularity(),
         BotDetection(),
         ObjectsPerTransaction(),

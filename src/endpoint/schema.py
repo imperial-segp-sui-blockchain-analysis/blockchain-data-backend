@@ -5,6 +5,7 @@ import strawberry
 
 from typing import Any, AsyncGenerator, Optional, List, Type
 import datetime
+from src.analysis.analysis import Analysis
 from src.database.db_entity import DBEntity
 from src.endpoint.data_fetcher import OnlineEndpoint
 
@@ -43,7 +44,6 @@ from src.endpoint.primitives import (
     PairStrData,
     StrPoint,
 )
-from src.pipeline.stage import Stage
 
 
 def res_to_data(value: DBEntity) -> List[Data]:
@@ -234,7 +234,7 @@ class Mutation:
         print("[DEBUG] my anal list: ", anal_list)
 
         def run_in_background(
-            anal_list: List[Stage[Any, Any]],
+            anal_list: List[Analysis[Any]],
             start_time: int,
             end_time: int,
             analysis_id: str,

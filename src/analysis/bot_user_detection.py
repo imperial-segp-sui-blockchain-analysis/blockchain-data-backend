@@ -1,7 +1,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Callable, Iterable, List, Optional, Tuple
-from src.endpoint.compose_pipeline.compose_stage import ComposeAnalysis
+from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState, merge_dicts
 from src.result import MultipleResult, Result, ScatterPlot
 from src.analysis.analysis import Analysis
@@ -61,6 +61,10 @@ class BotDetectionState(AnalysisState):
     def __init__(self) -> None:
         super().__init__(BotDetection.__name__, BotDetectionCompose.__name__)
         self.user_data: defaultdict[Sender, UserData] = defaultdict(UserData)
+
+    @staticmethod
+    def empty() -> "BotDetectionState":
+        return BotDetectionState()
 
     @staticmethod
     def __filter_data(

@@ -34,7 +34,7 @@ class ResultConsumer(Consumer[AnalysisState]):
     # Collect stream
     def consume(self, out: AnalysisState) -> None:
         res = out.gen_res()
-        print("CONSUMIGN")
+
         self.result_data.insert_one(
             {
                 "report_id": self.report_id,

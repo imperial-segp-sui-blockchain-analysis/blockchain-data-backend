@@ -1,6 +1,5 @@
-from typing import Generator, Iterable, List, Set, Tuple
+from typing import Generator, List, Set, Tuple
 from src.database.db_entity import DBEntity
-from src.transaction_history import ChainObject
 import uuid
 
 
@@ -175,10 +174,6 @@ class ClustersResult(Result):
         self.title = title
         self.description = description
         self.clusters = clusters
-
-    @staticmethod
-    def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
-        return sum(map(lambda x: hash(x.address), cs))
 
     def add_bundle_objects(self, connections: List[Tuple[str, Set[str]]]) -> None:
         links: set[Link] = set()

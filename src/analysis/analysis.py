@@ -9,7 +9,7 @@ from typing import (
     Tuple,
     TypeVar,
 )
-from src.analysis.analysis_state import AnalysisState, EmptyState
+from src.analysis.analysis_state import AnalysisState
 from src.transaction_history import Tx
 import threading
 from scipy.stats import gaussian_kde
@@ -24,7 +24,9 @@ T = TypeVar("T", bound="AnalysisState")
 class Analysis(Stage[Tx, T]):
 
     @staticmethod
-    def worker(analyser: "Analysis[T]", q: Any, state: T | EmptyState) -> None:
+    def worker(
+        analyser: "Analysis[AnalysisState]", q: Any, state: AnalysisState
+    ) -> None:
         try:
             while True:
                 # Poll queue with blocking behaviour (wait for something in queue)
@@ -34,14 +36,11 @@ class Analysis(Stage[Tx, T]):
                 if task is None:
                     break
 
-                if isinstance(state, EmptyState):
-                    break
-
                 state = analyser.process_analysis(state, task)
 
         except Exception as e:
             print("[ERROR] Received error in worker ", str(e))
-            state = EmptyState()
+            state = state.__class__.empty()
 
     @staticmethod
     @abstractmethod

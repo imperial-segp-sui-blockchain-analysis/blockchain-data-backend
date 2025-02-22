@@ -1,7 +1,7 @@
 from collections import defaultdict
 from itertools import chain
 
-from src.endpoint.compose_pipeline.compose_stage import ComposeAnalysis
+from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import (
     AnalysisState,
     append_list,
@@ -21,6 +21,10 @@ class ObjectPeriodicityState(AnalysisState):
         super().__init__(ObjectPeriodicity.__name__, ObjectPeriodicityCompose.__name__)
         self.d: defaultdict[str, List[int]] = defaultdict(list)
         self.start_times: defaultdict[str, float] = defaultdict(float)
+
+    @staticmethod
+    def empty() -> "ObjectPeriodicityState":
+        return ObjectPeriodicityState()
 
     def gen_res(self) -> Result:
         """Generate a distribution of the interval times between object references across transaction

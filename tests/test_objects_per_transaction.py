@@ -1,4 +1,3 @@
-from src.analysis.analysis_state import EmptyState
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
 from src.result import LineChart, Result
@@ -33,9 +32,6 @@ def test_objects_per_transaction() -> None:
 
     # Process transactions in a functional manner
     for tx in (tx1, tx2, tx3):
-        if isinstance(analyser.state, EmptyState):
-            break
-
         analyser.state = analyser.process_analysis(analyser.state, tx)
 
     result: Result = analyser.state.gen_res()

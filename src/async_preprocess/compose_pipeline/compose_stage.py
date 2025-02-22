@@ -42,6 +42,8 @@ class ComposeAnalysis(Stage[T, T]):
         self, in_stream: Generator[T, None, None], out_consumer: Consumer[T]
     ) -> Generator[T, None, None]:
 
+        # correct as we are evaluating only at the end, with right-assoc- however
+        # TODO: force a new empty state with the empty() function, type issues
         empty = self.state
         state: DList[T] = DList.from_state(self.state, lambda x, y: self.compose(x, y))
         for data in in_stream:

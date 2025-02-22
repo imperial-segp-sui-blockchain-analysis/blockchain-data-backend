@@ -1,7 +1,7 @@
 from collections import defaultdict
 
 import numpy as np
-from src.endpoint.compose_pipeline.compose_stage import ComposeAnalysis
+from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState, add_merge, merge_dicts
 from src.transaction_history import Tx
 from src.result import LineChart, Result
@@ -12,6 +12,10 @@ class ObjectPopularityState(AnalysisState):
     def __init__(self) -> None:
         super().__init__(ObjectPopularity.__name__, ObjectPopularityCompose.__name__)
         self.d: defaultdict[str, float] = defaultdict(float)
+
+    @staticmethod
+    def empty() -> "ObjectPopularityState":
+        return ObjectPopularityState()
 
     def gen_res(self) -> Result:
         """Generate the object popularity result based on transactions that have been processed so far
@@ -46,7 +50,7 @@ class ObjectPopularity(Analysis[ObjectPopularityState]):
     """
 
     def __init__(self) -> None:
-        super().__init__(ObjectPopularityState())
+        super().__init__(ObjectPopularityState.empty())
 
     @staticmethod
     def process_analysis(state: ObjectPopularityState, tx: Tx) -> ObjectPopularityState:

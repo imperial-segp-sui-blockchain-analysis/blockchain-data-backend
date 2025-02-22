@@ -3,6 +3,7 @@ from typing import Any, List
 
 from pymongo import MongoClient
 
+from src.analysis.object_clustering import ObjectClustering
 from src.analysis.analysis import Analysis
 from src.analysis.analysis_state import AnalysisState
 from src.async_preprocess.chunker import ChunkedIngestorSource
@@ -46,6 +47,7 @@ def main() -> None:
         ObjectsPerTransaction(),
         ChainLoad(),
         ObjectPeriodicity(),
+        ObjectClustering(),
     ]
 
     for chunk, start_chunk, end_chunk in ChunkedIngestorSource(

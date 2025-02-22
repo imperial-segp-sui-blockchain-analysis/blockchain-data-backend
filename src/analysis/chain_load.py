@@ -1,5 +1,5 @@
 from src.analysis.analysis import Analysis
-from src.endpoint.compose_pipeline.compose_stage import ComposeAnalysis
+from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState
 from src.transaction_history import Tx
 from src.result import LineChart, MultipleResult, Result
@@ -14,6 +14,10 @@ class ChainLoadState(AnalysisState):
         self.clock: float = 0
         self.txs: List[float] = []
         self.objs: List[float] = []
+
+    @staticmethod
+    def empty() -> "ChainLoadState":
+        return ChainLoadState()
 
     def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of times each object is referenced.

@@ -1,6 +1,7 @@
 from typing import Any, Generator, List
+from src.analysis.object_clustering import ObjectClusteringCompose
 from src.analysis.object_popularity import ObjectPopularityCompose
-from src.endpoint.compose_pipeline.compose_stage import ComposeAnalysis
+from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.endpoint.result_consumer import ResultConsumer
 from src.pipeline.pipeline import Pipeline
 from src.analysis.analysis_state import AnalysisState
@@ -22,6 +23,7 @@ class AnalysisStateSource(Source[AnalysisState]):
     def get_input_stream(self) -> Generator[AnalysisState, None, None]:
         curr = self.start
         # TODO: ensure chunk alignment
+        # TODO: ensure cache miss regen and save state
         while curr < self.end:
             # Search for a metadata record with this range
             metadata = self.chunk_metadata.find_one(
@@ -46,7 +48,10 @@ if __name__ == "__main__":
     source = AnalysisStateSource(1737373466000, 1737373473000, 1000)
     consumer = ResultConsumer("b9121a94-2592-433e-9dd2-13138c45c849")
 
-    compose_stages: List[ComposeAnalysis[Any]] = [ObjectPopularityCompose()]
+    compose_stages: List[ComposeAnalysis[Any]] = [
+        ObjectPopularityCompose(),
+        ObjectClusteringCompose(),
+    ]
 
     pipeline = Pipeline(source, compose_stages, consumer)
     pipeline.run()

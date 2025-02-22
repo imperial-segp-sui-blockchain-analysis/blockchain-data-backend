@@ -1,4 +1,4 @@
-from src.result import EmptyResult, Result
+from abc import abstractmethod
 from src.result_producer import ResultProducer
 from src.database.db_entity import DBEntity
 
@@ -63,12 +63,7 @@ class AnalysisState(DBEntity, ResultProducer):
         self.producer = producer
         self.composer = composer
 
-
-# fix this to be any of the subclasses
-class EmptyState(AnalysisState):
-
-    def __init__(self) -> None:
-        super().__init__("", "")
-
-    def gen_res(self) -> Result:
-        return EmptyResult()
+    @staticmethod
+    @abstractmethod
+    def empty() -> "AnalysisState":
+        pass

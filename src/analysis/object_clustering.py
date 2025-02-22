@@ -1,4 +1,4 @@
-from src.endpoint.compose_pipeline.compose_stage import ComposeAnalysis
+from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.database.db_entity import DBEntity
 from src.analysis.analysis_state import AnalysisState
 from src.transaction_history import ChainObject, Tx
@@ -51,6 +51,10 @@ class ObjectClusteringState(AnalysisState):
     def __init__(self) -> None:
         super().__init__(ObjectClustering.__name__, ObjectClusteringCompose.__name__)
         self.clusters: Dict[int, Cluster] = {}
+
+    @staticmethod
+    def empty() -> "ObjectClusteringState":
+        return ObjectClusteringState()
 
     def __gen_clustering_frequency(self) -> BarChart:
         # define parameters needed for the BarChart result
@@ -123,7 +127,7 @@ class ObjectClustering(Analysis[ObjectClusteringState]):
     @staticmethod
     def process_analysis(state: ObjectClusteringState, tx: Tx) -> ObjectClusteringState:
         def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
-            return sum(map(lambda x: hash(x.address), cs))
+            return sum(map(lambda x: hash(x.address), cs)) % 0xFFFFFFFF
 
         h: int = hashChainObjectList(tx.objects)
         our_cluster = Cluster(h, tx.transaction_id)

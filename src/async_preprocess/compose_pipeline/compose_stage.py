@@ -80,12 +80,17 @@ class ComposeAnalysis(Stage[T, T]):
     def process(
         self, in_stream: Generator[T, None, None], out_consumer: Consumer[T]
     ) -> Generator[T, None, None]:
+        print(
+            f"[DEBUG]: Composing states of type with composer: '{self.__class__.__name__}'"
+        )
 
-        # correct as we are evaluating only at the end, with right-assoc- however
         # TODO: force a new empty state with the empty() function, type issues
+        # correct as we are evaluating only at the end, with right-associative
         empty = self.state
         state: DList[T] = DList.from_state(self.state, lambda x, y: self.compose(x, y))
+
         for data in in_stream:
+            # just consume the state that is relevant to me
             if data.composer == self.__class__.__name__:
                 state = state.append(
                     DList.from_state(data, lambda x, y: self.compose(x, y))

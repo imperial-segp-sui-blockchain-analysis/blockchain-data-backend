@@ -1,5 +1,5 @@
 from abc import abstractmethod
-from typing import Generator, Generic, Iterable, TypeVar
+from typing import Any, Generator, Generic, Iterable, TypeVar
 
 from src.pipeline.consumer import Consumer
 
@@ -17,6 +17,16 @@ class Stage(Generic[T, S]):
 
     def set_state(self, state: S) -> None:
         self.state = state
+
+
+class IdentityStage(Stage[T, Any]):
+    def process(
+        self, in_stream: Generator[T, None, None], out_consumer: Consumer[Any]
+    ) -> Generator[T, None, None]:
+        for data in in_stream:
+            out_consumer.send(data)
+
+            yield data
 
 
 class Source(Stage[T, None], Generic[T]):

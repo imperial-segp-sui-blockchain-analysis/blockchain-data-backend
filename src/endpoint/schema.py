@@ -3,13 +3,17 @@ import threading
 import uuid
 import strawberry
 
-from typing import Any, AsyncGenerator, Optional, List, Type
+from typing import AsyncGenerator, Dict, Optional, List, Type
 import datetime
-from src.analysis.analysis import Analysis
-from src.database.db_entity import DBEntity
-from src.endpoint.data_fetcher import OnlineEndpoint
+from src.async_preprocess.compose_pipeline.analysis_state_source import (
+    AnalysisStateSource,
+)
+from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
+from src.endpoint.result_consumer import ResultConsumer
+from src.pipeline.pipeline import Pipeline
+from src.analysis.analysis_state import AnalysisState
 
-from src.endpoint.persistence import (
+from src.endpoint.report_meta_data import (
     ReportMetaData,
     fetch_metadata,
     fetch_result,
@@ -21,17 +25,16 @@ from src.result import (
     EmptyResult,
     LineChart,
     MultipleResult,
+    Result,
     ScatterPlot,
     AggegrateResult,
 )
 from src.aggregate.aggregate import TxPerSecond, ObjectsPerTx, TxPerUser, Aggregate
-from src.analysis.objects_per_transaction import (
-    ObjectsPerTransaction,
-    ObjectsPerTransactionState,
-)
-from src.analysis.object_popularity import ObjectPopularity, ObjectPopularityState
-from src.analysis.object_clustering import ObjectClustering, ObjectClusteringState
-from src.analysis.object_periodicity import ObjectPeriodicity, ObjectPeriodicityState
+from src.analysis.objects_per_transaction import ObjectsPerTransactionState
+
+from src.analysis.object_popularity import ObjectPopularityState
+from src.analysis.object_clustering import ObjectClusteringState
+from src.analysis.object_periodicity import ObjectPeriodicityState
 
 from src.endpoint.primitives import (
     Cluster,
@@ -46,7 +49,7 @@ from src.endpoint.primitives import (
 )
 
 
-def res_to_data(value: DBEntity) -> List[Data]:
+def res_to_data(value: Result) -> List[Data]:
     """Maps individual Result objects into PairData
 
     Args:
@@ -134,17 +137,14 @@ def res_to_data(value: DBEntity) -> List[Data]:
 
 
 class AnalysisType(Enum):
-    OBJECT_PER_TRANSACTION = "ObjectsPerTransaction"
-    OBJECT_POPULARITY = "ObjectsPopularity"
-    OBJECT_PERIODICITY = "ObjectPeriodicity"
-    OBJECT_CLUSTERING = "ObjectClustering"
+    OBJECT_PER_TRANSACTION = ObjectsPerTransactionState.__name__
+    OBJECT_POPULARITY = ObjectPopularityState.__name__
+    OBJECT_PERIODICITY = ObjectPeriodicityState.__name__
+    OBJECT_CLUSTERING = ObjectClusteringState.__name__
 
 
-analysis_class_mapping = {
-    AnalysisType.OBJECT_PER_TRANSACTION: ObjectsPerTransaction(),
-    AnalysisType.OBJECT_POPULARITY: ObjectPopularity(),
-    AnalysisType.OBJECT_PERIODICITY: ObjectPeriodicity(),
-    AnalysisType.OBJECT_CLUSTERING: ObjectClustering(),
+analysis_state_mapping: Dict[AnalysisType, AnalysisState] = {
+    atype: globals()[atype.value]() for atype in AnalysisType
 }
 
 
@@ -227,21 +227,25 @@ class Mutation:
         end_time: int = int(datetime.datetime.fromisoformat(end).timestamp() * 1000)
 
         anal_list = [
-            analysis_class_mapping[field]
+            analysis_state_mapping[field]
             for field in analyses
-            if field in analysis_class_mapping.keys()
+            if field in analysis_state_mapping.keys()
         ]
         print("[DEBUG] my anal list: ", anal_list)
 
         def run_in_background(
-            anal_list: List[Analysis[Any]],
+            req_states: List[AnalysisState],
             start_time: int,
             end_time: int,
             analysis_id: str,
         ) -> None:
+            input_source = AnalysisStateSource(start_time, end_time, req_states)
+            compose_stages: List[ComposeAnalysis[AnalysisState]] = list(
+                map(ComposeAnalysis.to_compose, req_states)
+            )
 
-            endpoint = OnlineEndpoint(anal_list, start_time, end_time, analysis_id)
-            endpoint.run()
+            consumer = ResultConsumer(analysis_id)
+            Pipeline(input_source, compose_stages, consumer).run()
 
         thread = threading.Thread(
             target=run_in_background,

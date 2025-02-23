@@ -6,7 +6,8 @@ from src.transaction_history import Tx
 
 T = TypeVar("T")
 
-CHUNK_RANGE = 1000
+# one minute time range
+CHUNK_RANGE = 1 * 60 * 1_000
 
 
 class ChunkedIngestorSource(Source[Tuple[List[Tx], int, int]]):
@@ -20,7 +21,7 @@ class ChunkedIngestorSource(Source[Tuple[List[Tx], int, int]]):
         self.chunk_range = chunk_range or CHUNK_RANGE
 
         self.start = start - start % self.chunk_range
-        self.end = self.chunk_range * (1 + end // self.chunk_range)
+        self.end = self.chunk_range * round(end / self.chunk_range)
 
         self.data = data or OnlineIngestorSource(self.start, self.end)
 

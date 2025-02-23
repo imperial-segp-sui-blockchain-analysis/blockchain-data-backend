@@ -50,7 +50,6 @@ def main() -> None:
     )
 
     pipeline.run()
-    report_consumer.close()
 
 
 if __name__ == "__main__":

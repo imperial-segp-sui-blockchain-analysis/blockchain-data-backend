@@ -61,8 +61,6 @@ def main() -> None:
         )
 
         pipeline.run()
-
-        mongo_consumer.close()
         print("[INFO] Written to database.")
 
 

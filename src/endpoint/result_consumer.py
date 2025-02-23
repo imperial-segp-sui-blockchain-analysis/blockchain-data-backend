@@ -1,4 +1,4 @@
-from src.endpoint.persistence import ReportMetaData
+from src.endpoint.report_meta_data import ReportMetaData
 from src.analysis.analysis_state import AnalysisState
 from src.pipeline.consumer import Consumer
 from src.database.mongo_client import mongo_client

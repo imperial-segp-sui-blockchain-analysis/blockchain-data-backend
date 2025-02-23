@@ -1,12 +1,12 @@
 from typing import Generator, List
 
+from src.analysis.object_periodicity import ObjectPeriodicityState
+from src.analysis.objects_per_transaction import ObjectsPerTransactionState
 from src.async_preprocess.chunker import CHUNK_RANGE
 from src.async_preprocess.mongo_consumer import MongoConsumer
 from src.pipeline.consumer import Accumulator
 from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 from src.analysis.analysis import Analysis
-from src.analysis.bot_user_detection import BotDetectionState
-from src.analysis.object_clustering import ObjectClusteringState
 from src.analysis.object_popularity import ObjectPopularityState
 
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
@@ -22,7 +22,7 @@ class AnalysisStateSource(Source[AnalysisState]):
     def __init__(self, start: int, end: int, exp_states: List[AnalysisState]) -> None:
         # align the start and the end to be slightly larger chunk-wise
         self.start = start - start % CHUNK_RANGE
-        self.end = CHUNK_RANGE * (1 + end // CHUNK_RANGE)
+        self.end = CHUNK_RANGE * round(end / CHUNK_RANGE)
         self.chunk_range = CHUNK_RANGE
 
         self.exp_states = {state.__class__.__name__: state for state in exp_states}
@@ -86,11 +86,11 @@ if __name__ == "__main__":
 
     exp_states: List[AnalysisState] = [
         ObjectPopularityState.empty(),
-        ObjectClusteringState.empty(),
-        BotDetectionState.empty(),
+        ObjectsPerTransactionState.empty(),
+        ObjectPeriodicityState.empty(),
     ]
 
-    source = AnalysisStateSource(1737373464999, 1737373473000, exp_states)
+    source = AnalysisStateSource(1739967120000, 1739967180000, exp_states)
     consumer = ResultConsumer("b9121a94-2592-433e-9dd2-13138c45c849")
 
     compose_stages: List[ComposeAnalysis[AnalysisState]] = list(

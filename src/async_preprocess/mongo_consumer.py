@@ -18,15 +18,28 @@ class MongoConsumer(Consumer[AnalysisState]):
         pass
 
     def consume(self, out: AnalysisState) -> None:
-        # insert the state into the results collection
-        result = self.data.insert_one(out.to_dict()).inserted_id
+        """Insert or update an AnalysisState and update chunk_ids by type."""
+        # Convert AnalysisState to dict
+        out_dict = out.to_dict()
+        out_type = out.__class__.__name__
 
-        # Update or create metadata entry with the new result ID
+        # Find an entry with the same type in chunk_ids
+        metadata = self.chunk_metadata.find_one({"start": self.start, "end": self.end})
+        result_id = None
+
+        # if already cached, no need to save it again
+        if metadata and out_type in metadata.get("chunk_ids", {}):
+            return
+
+        # Insert as new entry if type not found in chunk_ids
+        result_id = self.data.insert_one(out_dict).inserted_id
+
+        # Update or create metadata entry with type-to-result_id mapping
         self.chunk_metadata.update_one(
             {"start": self.start, "end": self.end},
             {
                 "$setOnInsert": {"start": self.start, "end": self.end},
-                "$push": {"chunk_ids": result},
+                "$set": {f"chunk_ids.{out_type}": result_id},  # Set or update by type
             },
             upsert=True,
         )

@@ -27,8 +27,9 @@ class Endpoint(ABC):
         pass
 
 
+# TODO: get rid of these classes altogether
 class OfflineEndpoint(Endpoint):
-    def __init__(self, anal_list: List[Analysis[Any]]):
+    def __init__(self, anal_list: List[Analysis[Any]]) -> None:
         self.anal_list = anal_list
 
     def run(self) -> None:
@@ -41,7 +42,7 @@ class OfflineEndpoint(Endpoint):
 class OnlineEndpoint(Endpoint):
     def __init__(
         self, anal_list: List[Analysis[Any]], start: int, end: int, analysis_id: str
-    ):
+    ) -> None:
         self.start = start
         self.end = end
         self.analysis_id = analysis_id

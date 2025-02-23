@@ -36,6 +36,7 @@ class ReportMetaData(DBEntity):
 results_db = mongo_client["results"]
 
 
+# TODO: refactor away
 def persist_metadata(data: ReportMetaData) -> None:
     results_db["metadata"].insert_one(data.to_dict())
 

@@ -3,10 +3,12 @@ from abc import abstractmethod
 import multiprocessing
 from typing import (
     Any,
+    Dict,
     Generator,
     List,
     Optional,
     Tuple,
+    Type,
     TypeVar,
 )
 from src.analysis.analysis_state import AnalysisState
@@ -22,6 +24,41 @@ T = TypeVar("T", bound="AnalysisState")
 
 
 class Analysis(Stage[Tx, T]):
+    def __init__(self, state: Optional[T] = None) -> None:
+        if state:
+            self.set_state(state)
+        else:
+            raise ValueError("Did not provide state to compose analysis stage")
+
+    @classmethod
+    def to_producer(cls, state: T) -> "Analysis[T]":
+        """Finds and returns an instance of the composer class for the given state."""
+
+        producer_name = state.producer  # Get the class name as a string
+
+        # Recursively find all subclasses of ComposeAnalysis
+        def get_all_subclasses(
+            type: Type["Analysis[Any]"],
+        ) -> Dict[str, Type["Analysis[Any]"]]:
+
+            subclasses = {}
+            for subclass in type.__subclasses__():
+                subclasses[subclass.__name__] = subclass
+                subclasses.update(get_all_subclasses(subclass))
+
+            return subclasses
+
+        # Get all ComposeAnalysis subclasses
+        subclasses = get_all_subclasses(cls)
+
+        # Ensure the composer class exists
+        if producer_name not in subclasses:
+            raise ValueError(
+                f"Composer class '{producer_name}' not found in Analysis subclasses."
+            )
+
+        # get class and instantiate it
+        return subclasses[producer_name]()
 
     @staticmethod
     def worker(
@@ -40,6 +77,7 @@ class Analysis(Stage[Tx, T]):
 
         except Exception as e:
             print("[ERROR] Received error in worker ", str(e))
+            # TODO: make this into an error state which generates an error result
             state = state.__class__.empty()
 
     @staticmethod

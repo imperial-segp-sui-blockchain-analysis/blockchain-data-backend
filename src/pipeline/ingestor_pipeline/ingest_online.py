@@ -12,7 +12,9 @@ from src.pipeline.stage import Source
 
 
 class Ingestor:
-    def __init__(self, start: int, end: int, transport_str: Optional[str] = None):
+    def __init__(
+        self, start: int, end: int, transport_str: Optional[str] = None
+    ) -> None:
         self.start = start
         self.end = end
 
@@ -95,6 +97,7 @@ class IngestorPool:
 NUM_INGEST_THREADS = 1
 
 
+# TODO: make ingestor source just create one single pool that is configured in different ways to avoid connecting too many times
 class OnlineIngestorSource(Source[Tx]):
 
     def __init__(
@@ -103,7 +106,7 @@ class OnlineIngestorSource(Source[Tx]):
         end: int,
         transport_str: Optional[str] = None,
         tot_threads: int = 1,
-    ):
+    ) -> None:
         self.start = start
         self.end = end
         self.transport_str = transport_str

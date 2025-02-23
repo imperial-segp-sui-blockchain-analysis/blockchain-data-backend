@@ -17,7 +17,6 @@ from src.pipeline.pipeline import Pipeline
 
 def main() -> None:
     # 1. Get Data
-    # TODO: Connect to an injestor that polls the data from start/end datess
     parser = argparse.ArgumentParser(description="Process transaction history data.")
     parser.add_argument(
         "--online", action="store_true", help="Use online ingestor to fetch data."

@@ -1,4 +1,5 @@
 from abc import abstractmethod
+from src.result import EmptyResult, Result
 from src.result_producer import ResultProducer
 from src.database.db_entity import DBEntity
 
@@ -59,7 +60,6 @@ def validate_class(class_name: str, base_type: type) -> bool:
 
 class AnalysisState(DBEntity, ResultProducer):
     def __init__(self, producer: str, composer: str) -> None:
-        # TODO: validate producer and composer with the relevant types avoiding the circular imports problems
         self.producer = producer
         self.composer = composer
 
@@ -67,3 +67,16 @@ class AnalysisState(DBEntity, ResultProducer):
     @abstractmethod
     def empty() -> "AnalysisState":
         pass
+
+
+class ErrorState(AnalysisState):
+    def __init__(self) -> None:
+        super().__init__("", "")
+
+    # TODO: change this to an error result
+    def gen_res(self) -> Result:
+        return EmptyResult()
+
+    @staticmethod
+    def empty() -> AnalysisState:
+        return ErrorState()

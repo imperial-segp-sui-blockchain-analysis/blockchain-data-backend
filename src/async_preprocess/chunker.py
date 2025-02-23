@@ -6,20 +6,23 @@ from src.transaction_history import Tx
 
 T = TypeVar("T")
 
+CHUNK_RANGE = 1000
+
 
 class ChunkedIngestorSource(Source[Tuple[List[Tx], int, int]]):
     def __init__(
         self,
-        chunk_range: int,
         start: int,
         end: int,
+        chunk_range: Optional[int] = None,
         data: Optional[Source[Tx]] = None,
     ) -> None:
-        self.data = data or OnlineIngestorSource(start, end)
+        self.chunk_range = chunk_range or CHUNK_RANGE
 
-        self.chunk_range = chunk_range
-        self.start = start
-        self.end = end
+        self.start = start - start % self.chunk_range
+        self.end = self.chunk_range * (1 + end // self.chunk_range)
+
+        self.data = data or OnlineIngestorSource(self.start, self.end)
 
     def get_input_stream(self) -> Generator[Tuple[List[Tx], int, int], None, None]:
         end_mini = self.start + self.chunk_range

@@ -1,4 +1,4 @@
-from typing import Any, Generic, List, TypeVar
+from typing import Any, Generic, List, Optional, TypeVar
 from collections import deque
 
 from src.pipeline.stage import Source, Stage
@@ -17,13 +17,15 @@ class Pipeline(Generic[T, S]):
         # TODO: make type checking more strict between stages
         stages: List[StageType],
         out_consumer: Consumer[S],
+        capacity: Optional[int] = None,
     ) -> None:
         self.source = source
         self.stages = stages
         self.out_consumer = out_consumer
+        self.capacity = capacity or len(self.stages)
 
     def run(self) -> None:
-        self.out_consumer.set_capacity(len(self.stages))
+        self.out_consumer.set_capacity(self.capacity)
         curr = self.source.get_input_stream()
 
         for stage in self.stages:

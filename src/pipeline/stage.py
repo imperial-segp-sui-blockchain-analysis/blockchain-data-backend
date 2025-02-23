@@ -15,14 +15,11 @@ class Stage(Generic[T, S]):
     ) -> Generator[T, None, None]:
         pass
 
-    def __init__(self, state: S) -> None:
+    def set_state(self, state: S) -> None:
         self.state = state
 
 
 class Source(Stage[T, None], Generic[T]):
-    def __init__(self) -> None:
-        super().__init__(None)
-
     @abstractmethod
     def get_input_stream(self) -> Generator[T, None, None]:
         pass
@@ -30,11 +27,12 @@ class Source(Stage[T, None], Generic[T]):
     def process(
         self, in_stream: Generator[T, None, None], out_consumer: Consumer[None]
     ) -> Generator[T, None, None]:
+
         return self.get_input_stream()
 
 
 class NewSource(Source[T], Generic[T]):
-    def __init__(self, in_stream: Generator[T, None, None]):
+    def __init__(self, in_stream: Generator[T, None, None]) -> None:
         self.in_stream = in_stream
 
     @staticmethod

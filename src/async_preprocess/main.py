@@ -1,13 +1,12 @@
 import argparse
 from typing import Any, List
 
-from pymongo import MongoClient
 
+from src.database.mongo_client import mongo_client
 from src.analysis.object_clustering import ObjectClustering
 from src.analysis.analysis import Analysis
 from src.analysis.analysis_state import AnalysisState
 from src.async_preprocess.chunker import ChunkedIngestorSource
-from src.aggregate.aggregate import MONGO_URI
 from src.analysis.chain_load import ChainLoad
 from src.analysis.object_periodicity import ObjectPeriodicity
 from src.analysis.object_popularity import ObjectPopularity
@@ -51,12 +50,11 @@ def main() -> None:
     ]
 
     for chunk, start_chunk, end_chunk in ChunkedIngestorSource(
-        1000, 1737373466000, 1737373476000
+        1737373466000, 1737373476000
     ).get_input_stream():
 
-        mongo_consumer = MongoConsumer(MongoClient(MONGO_URI), start_chunk, end_chunk)
-
         chunk_source: NewSource[Tx] = NewSource.from_iterable(chunk)
+        mongo_consumer = MongoConsumer(mongo_client, start_chunk, end_chunk)
 
         pipeline: Pipeline[Tx, AnalysisState] = Pipeline(
             chunk_source, anal_list, mongo_consumer

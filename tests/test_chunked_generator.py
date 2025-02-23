@@ -24,7 +24,7 @@ def test_empty_data() -> None:
     data: NewSource[Tx] = NewSource.from_iterable([])
     # Expect no chunks when there is no data.
     result: List[Tuple[List[Tx], int, int]] = list(
-        ChunkedIngestorSource(10, 0, 100, data).get_input_stream()
+        ChunkedIngestorSource(0, 100, 10, data).get_input_stream()
     )
     assert result == []
 
@@ -35,7 +35,7 @@ def test_all_in_one_chunk() -> None:
     data: NewSource[Tx] = NewSource.from_iterable(txs)
 
     result: List[Tuple[List[Tx], int, int]] = list(
-        ChunkedIngestorSource(10, 0, 100, data).get_input_stream()
+        ChunkedIngestorSource(0, 100, 10, data).get_input_stream()
     )
     print(result)
     # We expect a single chunk spanning [0,10)
@@ -55,7 +55,7 @@ def test_multiple_chunks() -> None:
     data: NewSource[Tx] = NewSource.from_iterable(txs)
 
     result: List[Tuple[List[Tx], int, int]] = list(
-        ChunkedIngestorSource(10, 0, 30, data).get_input_stream()
+        ChunkedIngestorSource(0, 30, 10, data).get_input_stream()
     )
     print(result)
 
@@ -81,7 +81,7 @@ def test_boundary_values() -> None:
     data: NewSource[Tx] = NewSource.from_iterable(txs)
 
     result: List[Tuple[List[Tx], int, int]] = list(
-        ChunkedIngestorSource(10, 0, 20, data).get_input_stream()
+        ChunkedIngestorSource(0, 20, 10, data).get_input_stream()
     )
 
     # Process first item:

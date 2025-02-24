@@ -25,6 +25,12 @@ class Cluster(DBEntity):
         self.seen: Set[int] = set()
         self.connected: Set[str] = set()
 
+    def __str__(self) -> str:
+        return f"Cluster {self.transaction_id} with leader {self.leader.transaction_id}\n\tMerged with: {self.merged_with}\n\tConnected: {self.connected}"
+
+    def __repr__(self) -> str:
+        return f"Cluster {self.transaction_id} with leader {self.leader.transaction_id}"
+
     def union(self, other: "Cluster") -> None:
         # self.cluster = self.cluster.union(other.cluster)
         # Find leader of self
@@ -157,5 +163,4 @@ class ObjectClusteringCompose(ComposeAnalysis[ObjectClusteringState]):
                 self_cluster.union(other_cluster)
             else:
                 this.clusters[obj] = other_cluster.leader
-        print(this)
         return this

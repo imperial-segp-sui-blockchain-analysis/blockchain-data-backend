@@ -1,7 +1,7 @@
 from typing import List
 
 from src.database.db_entity import DBEntity
-from src.result import EmptyResult, Result
+from src.result import ErrorResult, Result
 from src.database.mongo_client import mongo_client
 
 
@@ -56,7 +56,7 @@ def fetch_result(report_id: str, producer_tag: str) -> Result:
     # Check that we have completed execution
     if fetch_metadata(report_id).status != "COMPLETE":
         print("[ERROR] Report not completed")
-        return EmptyResult()
+        return ErrorResult("Report not completed")
 
     record = results_db["result_data"].find_one(
         {"report_id": report_id, "producer": producer_tag}
@@ -66,4 +66,4 @@ def fetch_result(report_id: str, producer_tag: str) -> Result:
         return Result.to_entity(record["result"])
     else:
         print("[ERROR] Result not found")
-        return EmptyResult()
+        return ErrorResult("Result not found")

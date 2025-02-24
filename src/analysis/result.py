@@ -1,6 +1,5 @@
-from typing import Generator, Iterable, List, Set, Tuple
+from typing import Generator, List, Tuple
 from src.analysis.db_entity import DBEntity
-from src.transaction_history import ChainObject
 import uuid
 
 
@@ -169,30 +168,46 @@ class Cluster(DBEntity):
 
 class ClustersResult(Result):
     def __init__(
-        self, producer: str, title: str, description: str, clusters: List[Cluster] = []
+        self,
+        producer: str,
+        title: str,
+        description: str,
+        uuids: List[str],
+        sizes: List[int],
     ) -> None:
         super().__init__(producer, title, description)
         self.title = title
         self.description = description
-        self.clusters = clusters
+        self.uuids = uuids
+        self.sizes = sizes
+
+
+class ClusterResult(Result):
+    def __init__(
+        self,
+        producer: str,
+        title: str,
+        description: str,
+        transactions: List[str],
+        connected_to: List[List[str]],
+    ):
+        super().__init__(producer, title, description)
+        self.transactions = transactions
+        self.connected_to = connected_to
 
     @staticmethod
-    def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
-        return sum(map(lambda x: hash(x.address), cs))
-
-    def add_bundle_objects(self, connections: List[Tuple[str, Set[str]]]) -> None:
+    def to_cluster(connections: List[Tuple[str, List[str]]]) -> Cluster:
         links: set[Link] = set()
         transactions: List[Node] = []
+        print(connections)
         for x, ys in connections:
             transactions.append(Node(x))
             links.update((Link(x, y) for y in ys))
 
-        self.clusters.append(
-            Cluster(
-                str(uuid.uuid1().int),
-                transactions,
-                list(links),
-            )
+        return Cluster(
+            str(uuid.uuid1().int),
+            transactions,
+            list(links),
         )
 
 

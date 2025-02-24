@@ -5,7 +5,7 @@ from pymongo import MongoClient
 import os
 
 from src.analysis.db_entity import DBEntity
-from src.analysis.result import EmptyResult, Result
+from src.analysis.result import EmptyResult, MultipleResult, Result
 
 TMP_DIR = "../tmp/reports"
 MONGO_USERNAME = "toor"
@@ -85,6 +85,12 @@ def fetch_metadata(report_id: str) -> ReportMetaData:
 
 def persist_result(report_id: str, data: Result) -> None:
 
+    if isinstance(data, MultipleResult):
+        for result in data.results:
+            print(result.producer)
+            persist_result(report_id, result)
+        return
+
     result_data.insert_one(
         {
             "report_id": report_id,
@@ -100,6 +106,7 @@ def persist_completion(report_id: str) -> None:
 
 def fetch_result(report_id: str, producer_tag: str) -> DBEntity:
     # Check that we have completed execution
+    print(producer_tag)
     if fetch_metadata(report_id).status != "COMPLETE":
         print("[ERROR] Report not completed")
         return EmptyResult()

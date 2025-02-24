@@ -1,5 +1,5 @@
 from abc import abstractmethod
-from src.result import EmptyResult, Result
+from src.result import EmptyResult, ErrorResult, Result
 from src.result_producer import ResultProducer
 from src.database.db_entity import DBEntity
 
@@ -79,3 +79,15 @@ class EmptyState(AnalysisState):
     @staticmethod
     def empty() -> AnalysisState:
         return EmptyState()
+
+
+class ErrorState(AnalysisState):
+    def __init__(self) -> None:
+        super().__init__("", "")
+
+    def gen_res(self) -> Result:
+        return ErrorResult()
+
+    @staticmethod
+    def empty() -> AnalysisState:
+        return ErrorState()

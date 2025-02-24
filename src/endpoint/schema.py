@@ -23,6 +23,7 @@ from src.result import (
     BarChart,
     ClustersResult,
     EmptyResult,
+    ErrorResult,
     LineChart,
     MultipleResult,
     Result,
@@ -131,6 +132,10 @@ def res_to_data(value: Result) -> List[Data]:
 
     elif isinstance(value, EmptyResult):
         return []
+
+    elif isinstance(value, ErrorResult):
+        raise Exception(f"Error: ErrorResult encountered with message {value.error}")
+
     else:
         # For any result type we do not expect, we panic.
         raise Exception(f"Panic: Unexpected result type: {type(value).__name__}")

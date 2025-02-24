@@ -1,4 +1,4 @@
-from typing import Generator, List, Set, Tuple
+from typing import Generator, List, Optional, Set, Tuple
 from src.database.db_entity import DBEntity
 import uuid
 
@@ -194,6 +194,12 @@ class ClustersResult(Result):
 class EmptyResult(Result):
     def __init__(self) -> None:
         super().__init__("", "", "")
+
+
+class ErrorResult(Result):
+    def __init__(self, error: Optional[str] = None) -> None:
+        super().__init__("", "Error", "")
+        self.error = error or ""
 
 
 class AggegrateResult(Result):

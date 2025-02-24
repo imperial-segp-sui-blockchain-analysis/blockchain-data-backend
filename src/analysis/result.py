@@ -168,7 +168,13 @@ class Cluster(DBEntity):
 
 class ClustersResult(Result):
     def __init__(
-        self, producer: str, title: str, description: str, uuids: List[str], sizes: List[str]) -> None:
+        self,
+        producer: str,
+        title: str,
+        description: str,
+        uuids: List[str],
+        sizes: List[int],
+    ) -> None:
         super().__init__(producer, title, description)
         self.title = title
         self.description = description
@@ -177,7 +183,14 @@ class ClustersResult(Result):
 
 
 class ClusterResult(Result):
-    def __init__(self, producer: str, title: str, description: str, transactions: List[str], connected_to: List[List[str]]):
+    def __init__(
+        self,
+        producer: str,
+        title: str,
+        description: str,
+        transactions: List[str],
+        connected_to: List[List[str]],
+    ):
         super().__init__(producer, title, description)
         self.transactions = transactions
         self.connected_to = connected_to

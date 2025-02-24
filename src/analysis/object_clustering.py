@@ -75,7 +75,6 @@ class ObjectClustering(Analysis):
         title = "Clusters: All clusters extracted from objects"
         description = "Disjoint clusters of objects that interact together"
 
-        
         results: List[Result] = []
         uuids: List[str] = []
         sizes: List[int] = []
@@ -86,9 +85,19 @@ class ObjectClustering(Analysis):
                 producer: str = uuid.uuid1().hex
                 uuids.append(producer)
                 sizes.append(len(data.seen))
-                results.append(ClusterResult(producer, "", "", [x.transaction_id for x in data.merged_with], [list(x.connected) for x in data.merged_with]))
+                results.append(
+                    ClusterResult(
+                        producer,
+                        "",
+                        "",
+                        [x.transaction_id for x in data.merged_with],
+                        [list(x.connected) for x in data.merged_with],
+                    )
+                )
 
-        clusters_result: ClustersResult = ClustersResult(self.__class__.__name__, title, description, uuids, sizes)
+        clusters_result: ClustersResult = ClustersResult(
+            self.__class__.__name__, title, description, uuids, sizes
+        )
         results.append(clusters_result)
 
         return MultipleResult(self.__class__.__name__, "", "", results)

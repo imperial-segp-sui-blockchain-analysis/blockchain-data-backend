@@ -2,6 +2,7 @@ import argparse
 from typing import Any, List
 
 
+from src.async_preprocess import chunker
 from src.database.mongo_client import mongo_client
 from src.analysis.object_clustering import ObjectClustering
 from src.analysis.analysis import Analysis
@@ -30,14 +31,12 @@ def main() -> None:
         "--end", type=int, required=True, help="End timestamp in milliseconds"
     )
 
-    parser.add_argument(
-        "--range",
-        type=int,
-        required=True,
-        help="Maximum timestamp (ms) range for MongoDB chunk",
-    )
-
-    # args = parser.parse_args()
+    # Ensure that the start and end dates are rounded to the nearest chunk range
+    args = parser.parse_args()
+    if (args.start % chunker.CHUNK_RANGE) != 0 or (args.end % chunker.CHUNK_RANGE) != 0:
+        raise ValueError(
+            "Start and end timestamps must be rounded to the nearest chunk range."
+        )
 
     # Start running the ingestor service
 
@@ -50,7 +49,7 @@ def main() -> None:
     ]
 
     for chunk, start_chunk, end_chunk in ChunkedIngestorSource(
-        1737373466000, 1737373476000
+        args.start, args.end
     ).get_input_stream():
 
         chunk_source: NewSource[Tx] = NewSource.from_iterable(chunk)

@@ -1,6 +1,7 @@
 from abc import ABC
 import json
-from typing import Any, Dict, Self, Type
+from typing import Any, Dict, Type
+from typing_extensions import Self
 
 import jsonpickle
 

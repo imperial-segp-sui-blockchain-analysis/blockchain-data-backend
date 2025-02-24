@@ -69,14 +69,13 @@ class AnalysisState(DBEntity, ResultProducer):
         pass
 
 
-class ErrorState(AnalysisState):
+class EmptyState(AnalysisState):
     def __init__(self) -> None:
         super().__init__("", "")
 
-    # TODO: change this to an error result
     def gen_res(self) -> Result:
         return EmptyResult()
 
     @staticmethod
     def empty() -> AnalysisState:
-        return ErrorState()
+        return EmptyState()

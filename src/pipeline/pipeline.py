@@ -30,7 +30,7 @@ class Pipeline(Generic[T, S]):
 
         # if no stages provided, add an identity stage and assume we are consuming from the input stream
         if len(self.stages) == 0:
-            stages = [IdentityStage[Any]]
+            stages = [IdentityStage[Any]()]
 
         self.out_consumer.set_capacity(self.capacity)
         curr = self.source.get_input_stream()

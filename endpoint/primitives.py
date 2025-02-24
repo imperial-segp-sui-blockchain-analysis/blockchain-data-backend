@@ -47,7 +47,7 @@ class Node:
 
 
 @strawberry.type
-class Cluster:
+class Cluster(Data):
     clusterId: str
     nodes: List[Node]
     links: List[Link]
@@ -55,7 +55,8 @@ class Cluster:
 
 @strawberry.type
 class ClusterData(Data):
-    clusters: List[Cluster]
+    sizes: List[int]
+    uuids: List[str]
 
 
 PairData = Annotated[Union[PairStrData, PairFloatData], strawberry.union("PairData")]

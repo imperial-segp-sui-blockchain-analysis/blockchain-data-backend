@@ -3,7 +3,7 @@ import threading
 import uuid
 import strawberry
 
-from typing import AsyncGenerator, Optional, List, Type
+from typing import AsyncGenerator, Optional, List, Type, Union
 import datetime
 from src.analysis.db_entity import DBEntity
 from endpoint.data_fetcher import OnlineEndpoint
@@ -16,6 +16,7 @@ from endpoint.persistence import (
 )
 from src.analysis.result import (
     BarChart,
+    ClusterResult,
     ClustersResult,
     EmptyResult,
     LineChart,
@@ -29,6 +30,7 @@ from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.analysis.object_popularity import ObjectPopularity
 from src.analysis.object_clustering import ObjectClustering
 from src.analysis.object_periodicity import ObjectPeriodicity
+import src.analysis.result as result
 
 from endpoint.primitives import (
     Cluster,
@@ -109,19 +111,11 @@ def res_to_data(value: DBEntity) -> List[Data]:
         ]
 
     elif isinstance(value, ClustersResult):
-        clusters: List[Cluster] = [
-            Cluster(
-                clusterId=c.id,
-                nodes=[Node(id=node.id) for node in c.nodes],
-                links=[
-                    Link(source=str(link.source), target=str(link.target))
-                    for link in c.links
-                ],
-            )
-            for c in value.clusters
-        ]
+        return [ClusterData(label=value.description, uuids=value.uuids, sizes=value.sizes)]
 
-        return [ClusterData(clusters=clusters, label=value.description)]
+    elif isinstance(value, ClusterResult):
+        cluster: result.Cluster  = value.to_cluster(list(zip(value.transactions, value.connected_to)))
+        return [Cluster(label=value.description, clusterId=cluster.id, nodes=[Node(id=n.id) for n in cluster.nodes], links=[Link(source=link.source, target=link.target) for link in cluster.links])]
 
     elif isinstance(value, EmptyResult):
         return []
@@ -181,7 +175,10 @@ class AnalysisResolver:
         return res_to_data(fetch_result(self.report_id, ObjectPopularity.__name__))
 
     @strawberry.field
-    def object_clustering(self) -> List[Data]:
+    def object_clustering(self, cluster_id: Optional[str] = None) -> List[Union[Data, Cluster, ClusterData]]:
+        if cluster_id:
+            return res_to_data(fetch_result(self.report_id, cluster_id))
+        
         return res_to_data(fetch_result(self.report_id, ObjectClustering.__name__))
 
     @strawberry.field

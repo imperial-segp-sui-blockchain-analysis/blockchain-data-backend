@@ -20,7 +20,7 @@ class Cluster:
         Cluster.init_number += 1
         self.leader: Cluster = self
         self.merged_with: List[Cluster] = [self]
-        self.seen: Set[int] = set()
+        self.seen: Set[int] = set([my_hash])
         self.connected: Set[str] = set()
 
     def union(self, other: "Cluster") -> None:

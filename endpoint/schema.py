@@ -3,7 +3,7 @@ import threading
 import uuid
 import strawberry
 
-from typing import AsyncGenerator, Optional, List, Type, Union
+from typing import AsyncGenerator, Optional, List, Type
 import datetime
 from src.analysis.db_entity import DBEntity
 from endpoint.data_fetcher import OnlineEndpoint
@@ -111,11 +111,25 @@ def res_to_data(value: DBEntity) -> List[Data]:
         ]
 
     elif isinstance(value, ClustersResult):
-        return [ClusterData(label=value.description, uuids=value.uuids, sizes=value.sizes)]
+        return [
+            ClusterData(label=value.description, uuids=value.uuids, sizes=value.sizes)
+        ]
 
     elif isinstance(value, ClusterResult):
-        cluster: result.Cluster  = value.to_cluster(list(zip(value.transactions, value.connected_to)))
-        return [Cluster(label=value.description, clusterId=cluster.id, nodes=[Node(id=n.id) for n in cluster.nodes], links=[Link(source=link.source, target=link.target) for link in cluster.links])]
+        cluster: result.Cluster = value.to_cluster(
+            list(zip(value.transactions, value.connected_to))
+        )
+        return [
+            Cluster(
+                label=value.description,
+                clusterId=cluster.id,
+                nodes=[Node(id=n.id) for n in cluster.nodes],
+                links=[
+                    Link(source=link.source, target=link.target)
+                    for link in cluster.links
+                ],
+            )
+        ]
 
     elif isinstance(value, EmptyResult):
         return []
@@ -175,10 +189,10 @@ class AnalysisResolver:
         return res_to_data(fetch_result(self.report_id, ObjectPopularity.__name__))
 
     @strawberry.field
-    def object_clustering(self, cluster_id: Optional[str] = None) -> List[Union[Data, Cluster, ClusterData]]:
+    def object_clustering(self, cluster_id: Optional[str] = None) -> List[Data]:
         if cluster_id:
             return res_to_data(fetch_result(self.report_id, cluster_id))
-        
+
         return res_to_data(fetch_result(self.report_id, ObjectClustering.__name__))
 
     @strawberry.field
@@ -190,7 +204,7 @@ class AnalysisResolver:
 class Query:
     @strawberry.field
     def get_analysis_by_id(self, id: str) -> Optional[AnalysisResolver]:
-        print(f"[DEBUG] received information request for report {id}")
+        print(f"[DEBUG] receivedCluster information request for report {id}")
         return AnalysisResolver(id)
 
 
@@ -240,6 +254,9 @@ class Mutation:
         thread.start()
 
         return AnalysisResolver(analysis_id)
+
+
+Cluster
 
 
 async def _stream_metric_data(

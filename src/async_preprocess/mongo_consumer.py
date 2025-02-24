@@ -1,6 +1,6 @@
 from typing import Any
 from pymongo import MongoClient
-from src.analysis.analysis_state import AnalysisState
+from src.analysis.analysis_state import AnalysisState, ErrorState
 from src.pipeline.consumer import Consumer
 
 
@@ -18,6 +18,9 @@ class MongoConsumer(Consumer[AnalysisState]):
         pass
 
     def consume(self, out: AnalysisState) -> None:
+        if isinstance(out, ErrorState):
+            print("[ERROR] Mongo Consumer received ErrorState")
+            return
         """Insert or update an AnalysisState and update chunk_ids by type."""
         # Convert AnalysisState to dict
         out_dict = out.to_dict()

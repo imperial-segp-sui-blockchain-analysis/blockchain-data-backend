@@ -11,7 +11,7 @@ from typing import (
     Type,
     TypeVar,
 )
-from src.analysis.analysis_state import AnalysisState
+from src.analysis.analysis_state import AnalysisState, ErrorState
 from src.transaction_history import Tx
 import threading
 from scipy.stats import gaussian_kde
@@ -77,8 +77,7 @@ class Analysis(Stage[Tx, T]):
 
         except Exception as e:
             print("[ERROR] Received error in worker ", str(e))
-            # TODO: make this into an error state which generates an error result
-            state = state.__class__.empty()
+            state = ErrorState()
 
     @staticmethod
     @abstractmethod

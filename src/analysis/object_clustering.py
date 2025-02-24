@@ -126,6 +126,7 @@ class ObjectClustering(Analysis[ObjectClusteringState]):
 
     @staticmethod
     def process_analysis(state: ObjectClusteringState, tx: Tx) -> ObjectClusteringState:
+
         def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
             return sum(map(lambda x: hash(x.address), cs)) % 0xFFFFFFFF
 
@@ -156,4 +157,5 @@ class ObjectClusteringCompose(ComposeAnalysis[ObjectClusteringState]):
                 self_cluster.union(other_cluster)
             else:
                 this.clusters[obj] = other_cluster.leader
+        print(this)
         return this

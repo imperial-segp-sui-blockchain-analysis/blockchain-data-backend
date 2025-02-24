@@ -38,19 +38,22 @@ def main() -> None:
             "Start and end timestamps must be rounded to the nearest chunk range."
         )
 
-    # Start running the ingestor service
-
-    anal_list: List[Analysis[Any]] = [
-        ObjectPopularity(),
-        ObjectsPerTransaction(),
-        ChainLoad(),
-        ObjectPeriodicity(),
-        ObjectClustering(),
-    ]
+    # Ensure that the range between start and end can be evenly divdied into chunks
+    if (args.end - args.start) % chunker.CHUNK_RANGE != 0:
+        raise ValueError(
+            "The range between start and end timestamps must be evenly divisible by the chunk range."
+        )
 
     for chunk, start_chunk, end_chunk in ChunkedIngestorSource(
         args.start, args.end
     ).get_input_stream():
+        anal_list: List[Analysis[Any]] = [
+            ObjectPopularity(),
+            ObjectsPerTransaction(),
+            ChainLoad(),
+            ObjectPeriodicity(),
+            ObjectClustering(),
+        ]
 
         chunk_source: NewSource[Tx] = NewSource.from_iterable(chunk)
         mongo_consumer = MongoConsumer(mongo_client, start_chunk, end_chunk)
@@ -60,7 +63,7 @@ def main() -> None:
         )
 
         pipeline.run()
-        print("[INFO] Written to database.")
+        print(f"[INFO] Written to database for time range: {start_chunk}-{end_chunk}.")
 
 
 if __name__ == "__main__":

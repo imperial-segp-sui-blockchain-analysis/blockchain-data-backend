@@ -1,6 +1,7 @@
 from typing import List
 from src.result import (
     BarChart,
+    ClusterResult,
     ClustersResult,
     EmptyResult,
     ErrorResult,
@@ -65,6 +66,8 @@ class ResponseFormatter:
             ]
 
         elif isinstance(value, MultipleResult):
+            print("getting multiple results", flush=True)
+
             # Loop through each result and map them
             aggregate: List[Data] = []
             for res in value.results:
@@ -89,19 +92,27 @@ class ResponseFormatter:
             ]
 
         elif isinstance(value, ClustersResult):
-            clusters: List[Cluster] = [
-                Cluster(
-                    clusterId=c.id,
-                    nodes=[Node(id=node.id) for node in c.nodes],
-                    links=[
-                        Link(source=str(link.source), target=str(link.target))
-                        for link in c.links
-                    ],
+            return [
+                ClusterData(
+                    label=value.description, uuids=value.uuids, sizes=value.sizes
                 )
-                for c in value.clusters
             ]
 
-            return [ClusterData(clusters=clusters, label=value.description)]
+        elif isinstance(value, ClusterResult):
+            cluster = value.to_cluster(
+                list(zip(value.transactions, value.connected_to))
+            )
+            return [
+                Cluster(
+                    label=value.description,
+                    clusterId=cluster.id,
+                    nodes=[Node(id=n.id) for n in cluster.nodes],
+                    links=[
+                        Link(source=link.source, target=link.target)
+                        for link in cluster.links
+                    ],
+                )
+            ]
 
         elif isinstance(value, EmptyResult):
             return []
@@ -113,6 +124,4 @@ class ResponseFormatter:
 
         else:
             # For any result type we do not expect, we panic.
-            raise Exception(
-                f"Panic: Unexpected result type: {type(value).__name__} there is no conversion to a response type for such a result."
-            )
+            raise Exception(f"Panic: Unexpected result type: {type(value).__name__}")

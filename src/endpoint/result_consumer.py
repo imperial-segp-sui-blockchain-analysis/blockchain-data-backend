@@ -21,6 +21,7 @@ class ResultConsumer(Consumer[AnalysisState]):
 
         if record:
             metadata = ReportMetaData.to_entity(record)
+            # TODO: move this into report metadata class
             metadata.status = "COMPLETE"
 
             self.metadata.update_one(
@@ -35,6 +36,7 @@ class ResultConsumer(Consumer[AnalysisState]):
     def consume(self, out: AnalysisState) -> None:
         res = out.gen_res()
 
+        # no need to handle multiple result as to_dict handles nestedness
         self.result_data.insert_one(
             {
                 "report_id": self.report_id,

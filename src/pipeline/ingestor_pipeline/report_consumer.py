@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import List
 from pylatex import Document, Section, Subsection, Figure, NewPage
 from pylatex.utils import NoEscape
@@ -19,6 +20,8 @@ from src.result import (
     LineChart,
 )
 
+REPORT_DIR = "./tmp/reports/"
+
 
 class ReportConsumer(Consumer[AnalysisState]):
     """Generates a report based on a series of requirements"""
@@ -27,12 +30,14 @@ class ReportConsumer(Consumer[AnalysisState]):
         """Creates an empty latex report"""
 
         # save all files into a temporary location
-        tmp_dir = "tmp"
-        if not os.path.exists(tmp_dir):
-            os.makedirs(tmp_dir)
+        if not os.path.exists(REPORT_DIR):
+            os.makedirs(REPORT_DIR)
 
         # set the preamble for the report
-        doc = Document(f"{tmp_dir}/report")
+        # report name has curr date on it
+        doc = Document(
+            f"{REPORT_DIR}/report-{datetime.now().strftime("%d-%m-%Y_%H-%M-%S")}"
+        )
         # package used to make sure figures stay where we place them
         doc.preamble.append(NoEscape(r"\usepackage{float}"))
         doc.preamble.append(NoEscape(r"\usepackage{hyperref}"))
@@ -44,7 +49,7 @@ class ReportConsumer(Consumer[AnalysisState]):
         doc.append(NoEscape(r"\maketitle"))
 
         self.doc: Document = doc
-        self.tmp_dir = tmp_dir
+        self.tmp_dir = REPORT_DIR
         self.figure_paths: List[str] = []
 
     def save(self) -> None:

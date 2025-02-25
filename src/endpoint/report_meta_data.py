@@ -4,6 +4,8 @@ from src.database.db_entity import DBEntity
 from src.result import ErrorResult, Result
 from src.database.mongo_client import mongo_client
 
+results_db = mongo_client["results"]
+
 
 class ReportMetaData(DBEntity):
 
@@ -32,29 +34,26 @@ class ReportMetaData(DBEntity):
 
         return not_found
 
+    def persist(self) -> None:
+        results_db["metadata"].insert_one(self.to_dict())
 
-results_db = mongo_client["results"]
+    @staticmethod
+    def fetch_from_db(report_id: str) -> "ReportMetaData":
+        record = results_db["metadata"].find_one(
+            {"serialized_obj.report_id": report_id}
+        )
+
+        if record:
+            return ReportMetaData.to_entity(record)
+        else:
+            print("[ERROR] Report not found")
+            return ReportMetaData.not_found_result_metadata()
 
 
 # TODO: refactor away
-def persist_metadata(data: ReportMetaData) -> None:
-    results_db["metadata"].insert_one(data.to_dict())
-
-
-def fetch_metadata(report_id: str) -> ReportMetaData:
-    record = results_db["metadata"].find_one({"serialized_obj.report_id": report_id})
-
-    if record:
-        a = ReportMetaData.to_entity(record)
-        return a
-    else:
-        print("[ERROR] Report not found")
-        return ReportMetaData.not_found_result_metadata()
-
-
 def fetch_result(report_id: str, producer_tag: str) -> Result:
     # Check that we have completed execution
-    if fetch_metadata(report_id).status != "COMPLETE":
+    if ReportMetaData.fetch_from_db(report_id).status != "COMPLETE":
         print("[ERROR] Report not completed")
         return ErrorResult("Report not completed")
 

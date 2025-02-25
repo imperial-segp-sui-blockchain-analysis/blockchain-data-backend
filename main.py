@@ -1,9 +1,9 @@
 import argparse
 from typing import Any, List
+from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 from src.analysis.analysis import Analysis
 from src.analysis.analysis_state import AnalysisState
 from src.pipeline.ingestor_pipeline.ingest_offline import OfflineIngestorSource
-from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 from src.analysis.bot_user_detection import BotDetection
 from src.analysis.chain_load import ChainLoad
 from src.analysis.object_periodicity import ObjectPeriodicity
@@ -24,13 +24,14 @@ def main() -> None:
     parser.add_argument("--offline", action="store_true", help="Use offline JSON file.")
     args = parser.parse_args()
 
+    start = 1737373456000
+    end = start + 1000 * 60
     ingestor_source: Source[Tx]
+
     if args.online:
-        start = 1737373456000
-        end = start + 1000 * 60
         ingestor_source = OnlineIngestorSource(start, end)
     elif args.offline:
-        ingestor_source = OfflineIngestorSource()
+        ingestor_source = OfflineIngestorSource(start, end)
     else:
         raise ValueError("Either --online or --offline must be specified.")
 

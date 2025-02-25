@@ -1,6 +1,7 @@
 from collections import defaultdict
 from itertools import chain
 
+from src.utils.numerical_utils import fit_kde_dist
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import (
     AnalysisState,
@@ -10,7 +11,7 @@ from src.analysis.analysis_state import (
 )
 from src.transaction_history import Tx
 from src.result import LineChart, Result
-from src.analysis.analysis import Analysis, fit_kde_dist
+from src.analysis.analysis import Analysis
 from typing import Any, List
 import numpy as np
 from numpy import ndarray

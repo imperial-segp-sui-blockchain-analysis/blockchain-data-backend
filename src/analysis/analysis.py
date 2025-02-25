@@ -3,19 +3,14 @@ from abc import abstractmethod
 import multiprocessing
 from typing import (
     Any,
-    Dict,
     Generator,
-    List,
     Optional,
-    Tuple,
-    Type,
     TypeVar,
 )
+from src.utils.class_utils import get_all_subclasses
 from src.analysis.analysis_state import AnalysisState, ErrorState
 from src.transaction_history import Tx
 import threading
-from scipy.stats import gaussian_kde
-import numpy as np
 
 from src.pipeline.stage import Stage
 from src.pipeline.consumer import Consumer
@@ -29,60 +24,6 @@ class Analysis(Stage[Tx, T]):
             self.set_state(state)
         else:
             raise ValueError("Did not provide state to compose analysis stage")
-
-    @classmethod
-    def to_producer(cls, state: T) -> "Analysis[T]":
-        """Finds and returns an instance of the composer class for the given state."""
-
-        producer_name = state.producer  # Get the class name as a string
-
-        # Recursively find all subclasses of ComposeAnalysis
-        def get_all_subclasses(
-            type: Type["Analysis[Any]"],
-        ) -> Dict[str, Type["Analysis[Any]"]]:
-
-            subclasses = {}
-            for subclass in type.__subclasses__():
-                subclasses[subclass.__name__] = subclass
-                subclasses.update(get_all_subclasses(subclass))
-
-            return subclasses
-
-        # Get all ComposeAnalysis subclasses
-        subclasses = get_all_subclasses(cls)
-
-        # Ensure the composer class exists
-        if producer_name not in subclasses:
-            raise ValueError(
-                f"Composer class '{producer_name}' not found in Analysis subclasses."
-            )
-
-        # get class and instantiate it
-        return subclasses[producer_name]()
-
-    @staticmethod
-    def worker(
-        analyser: "Analysis[AnalysisState]", q: Any, state: AnalysisState
-    ) -> None:
-        try:
-            while True:
-                # Poll queue with blocking behaviour (wait for something in queue)
-                task: Optional[Tx] = q.get(block=True)
-
-                # Termination signal
-                if task is None:
-                    break
-
-                state = analyser.process_analysis(state, task)
-
-        except Exception as e:
-            print("[ERROR] Received error in worker ", str(e))
-            state = ErrorState()
-
-    @staticmethod
-    @abstractmethod
-    def process_analysis(state: T, tx: Tx) -> T:
-        pass
 
     # FP
     def process(
@@ -109,18 +50,44 @@ class Analysis(Stage[Tx, T]):
 
         out_consumer.send(self.state)
 
+    @staticmethod
+    @abstractmethod
+    def process_analysis(state: T, tx: Tx) -> T:
+        pass
 
-def fit_kde_dist(xs: List[float]) -> Tuple[List[float], List[Any]]:
-    """KDE estimates a continuous probability density function (PDF) by smoothing the data over a range
+    @staticmethod
+    def worker(
+        analyser: "Analysis[AnalysisState]", q: Any, state: AnalysisState
+    ) -> None:
+        try:
+            while True:
+                # Poll queue with blocking behaviour (wait for something in queue)
+                task: Optional[Tx] = q.get(block=True)
 
-    Args:
-        xs (List[float]): data to fit a  pdf to
+                # Termination signal
+                if task is None:
+                    break
 
-    Returns:
-        Tuple[List[float], List[float]]: the new x data and the pdf
-    """
-    kde = gaussian_kde(xs)
-    # sample the distribution at 1000 equally spaced points
-    new_x: List[float] = list(np.linspace(min(xs), max(xs), 1000))
-    ys = list(np.array(kde(new_x)))
-    return new_x, ys
+                state = analyser.process_analysis(state, task)
+
+        except Exception as e:
+            print("[ERROR] Received error in worker ", str(e))
+            state = ErrorState()
+
+    @classmethod
+    def to_producer(cls, state: T) -> "Analysis[T]":
+        """Finds and returns an instance of the composer class for the given state."""
+
+        producer_name = state.producer  # Get the class name as a string
+
+        # Get all ComposeAnalysis subclasses
+        subclasses = get_all_subclasses(cls)
+
+        # Ensure the composer class exists
+        if producer_name not in subclasses:
+            raise ValueError(
+                f"Analysis class '{producer_name}' not found in Analysis subclasses."
+            )
+
+        # get class and instantiate it
+        return subclasses[producer_name]()

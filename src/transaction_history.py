@@ -60,7 +60,7 @@ class Tx:
             str: Formatted transaction
         """
         return "Transaction:\nTimestamp: {}\nInformation on Objects:\n{}".format(
-            datetime.fromtimestamp(self.unix_time).strftime(
+            datetime.fromtimestamp(self.unix_time // 1000).strftime(
                 "(%b %d, %Y %H:%M:%S +UTC)"
             ),
             "\n".join(str(obj) for obj in self.objects),

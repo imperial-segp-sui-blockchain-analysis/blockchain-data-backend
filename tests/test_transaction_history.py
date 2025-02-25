@@ -37,7 +37,7 @@ def test_tx_creation() -> None:
     assert tx.unix_time == timestamp
     assert tx.objects == [obj1, obj2]
     print(tx)
-    expected_str = "Transaction:\nTimestamp: (Jan 01, 2023 00:00:00 +UTC)\nInformation on Objects:\nObject Data//Address:0x1234567890abcdef\nObject Data//Address:0xabcdef1234567890"
+    expected_str = "Transaction:\nTimestamp: (Jan 20, 1970 09:35:31 +UTC)\nInformation on Objects:\nObject Data//Address:0x1234567890abcdef\nObject Data//Address:0xabcdef1234567890"
 
     assert str(tx) == expected_str
 

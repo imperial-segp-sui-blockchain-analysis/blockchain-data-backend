@@ -18,9 +18,11 @@ class MongoConsumer(Consumer[AnalysisState]):
         pass
 
     def consume(self, out: AnalysisState) -> None:
+        print("we are saving an analysis")
         if isinstance(out, ErrorState):
             print("[ERROR] Mongo Consumer received ErrorState")
             return
+
         """Insert or update an AnalysisState and update chunk_ids by type."""
         # Convert AnalysisState to dict
         out_dict = out.to_dict()

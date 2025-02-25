@@ -10,7 +10,7 @@ from src.result import AggegrateResult, Result
 from src.result_producer import ResultProducer
 import os
 
-TMP_DIR = "../tmp/reports"
+TMP_DIR = "../tmp/db_dumps/"
 MONGO_ENDPOINT = "mongodb:27017"
 
 MONGO_USERNAME = "toor"

@@ -1,11 +1,12 @@
 from collections import defaultdict
 
 import numpy as np
+from src.utils.numerical_utils import fit_kde_dist
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState, add_merge, merge_dicts
 from src.transaction_history import Tx
 from src.result import LineChart, Result
-from src.analysis.analysis import Analysis, fit_kde_dist
+from src.analysis.analysis import Analysis
 
 
 class ObjectPopularityState(AnalysisState):

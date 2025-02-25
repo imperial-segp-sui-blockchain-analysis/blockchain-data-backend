@@ -38,10 +38,7 @@ class Cluster(DBEntity):
         # Get elems from other leader
         if self.leader != other.leader:
             self.leader.merged_with.extend(
-                filter(
-                    lambda x: x.my_hash not in self.leader.seen,
-                    other.leader.merged_with,
-                )
+                other.leader.merged_with,
             )
             self.leader.seen.update(other.leader.seen)
             other_leader = other.leader
@@ -58,6 +55,7 @@ class ObjectClusteringState(AnalysisState):
     def __init__(self) -> None:
         super().__init__(ObjectClustering.__name__, ObjectClusteringCompose.__name__)
         self.clusters: Dict[int, Cluster] = {}
+        self.seen_transactions: Dict[int, str] = {}
 
     @staticmethod
     def empty() -> "ObjectClusteringState":
@@ -86,13 +84,15 @@ class ObjectClusteringState(AnalysisState):
                 producer: str = uuid.uuid1().hex
                 uuids.append(producer)
                 sizes.append(len(data.seen))
+                nodes: List[str] = [x.transaction_id for x in data.merged_with]
+                adj: List[List[str]] = [list(x.connected) for x in data.merged_with]
                 results.append(
                     ClusterResult(
                         producer,
                         "",
                         "",
-                        [x.transaction_id for x in data.merged_with],
-                        [list(x.connected) for x in data.merged_with],
+                        nodes,
+                        adj,
                     )
                 )
 
@@ -117,8 +117,12 @@ class ObjectClustering(Analysis[ObjectClusteringState]):
             return sum(map(lambda x: hash(x.address), cs)) % 0xFFFFFFFF
 
         h: int = hashChainObjectList(tx.objects)
-        our_cluster = Cluster(h, tx.transaction_id)
 
+        if h in state.seen_transactions:
+            # We have processed this transaction before
+            return state
+
+        our_cluster = Cluster(h, tx.transaction_id)
         for object in tx.objects:
             if hash(object) in state.clusters:
                 our_cluster.union(state.clusters[hash(object)])

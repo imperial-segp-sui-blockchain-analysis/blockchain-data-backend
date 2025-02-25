@@ -1,19 +1,64 @@
 from abc import abstractmethod
 
 import multiprocessing
-from typing import Any, Generator, List, Optional, Tuple
-from src.analysis.result import EmptyResult, Result
-from src.result_producer import ResultProducer
+from typing import (
+    Any,
+    Generator,
+    Optional,
+    TypeVar,
+)
+from src.utils.class_utils import get_all_subclasses
+from src.analysis.analysis_state import AnalysisState, ErrorState
 from src.transaction_history import Tx
 import threading
-from scipy.stats import gaussian_kde
-import numpy as np
+
+from src.pipeline.stage import Stage
+from src.pipeline.consumer import Consumer
+
+T = TypeVar("T", bound="AnalysisState")
 
 
-class Analysis(ResultProducer):
+class Analysis(Stage[Tx, T]):
+    def __init__(self, state: Optional[T] = None) -> None:
+        if state:
+            self.set_state(state)
+        else:
+            raise ValueError("Did not provide state to compose analysis stage")
+
+    # FP
+    def process(
+        self,
+        in_stream: Generator[Tx, None, None],
+        out_consumer: Consumer[T],
+    ) -> Generator[Tx, None, None]:
+
+        # Initialise queue
+        q: multiprocessing.Queue[Optional[Tx]] = multiprocessing.Queue()
+        worker_thread = threading.Thread(
+            target=Analysis.worker, daemon=True, args=(self, q, self.state)
+        )
+        worker_thread.start()
+
+        for data in in_stream:
+            # Place into queue in non-blocking operation
+            q.put(data, block=False)
+            yield data
+
+        # Wait for tasks to be done and join
+        q.put(None)
+        worker_thread.join()
+
+        out_consumer.send(self.state)
 
     @staticmethod
-    def worker(analyser: "Analysis", q: Any) -> None:
+    @abstractmethod
+    def process_analysis(state: T, tx: Tx) -> T:
+        pass
+
+    @staticmethod
+    def worker(
+        analyser: "Analysis[AnalysisState]", q: Any, state: AnalysisState
+    ) -> None:
         try:
             while True:
                 # Poll queue with blocking behaviour (wait for something in queue)
@@ -23,55 +68,26 @@ class Analysis(ResultProducer):
                 if task is None:
                     break
 
-                analyser.process(task)
+                state = analyser.process_analysis(state, task)
 
-            analyser.result = analyser.gen_res()
         except Exception as e:
             print("[ERROR] Received error in worker ", str(e))
-            analyser.result = EmptyResult()
+            state = ErrorState()
 
-    def __init__(self, res: Generator[None, Result, None]) -> None:
-        self.res = res
-        self.result: Result
+    @classmethod
+    def to_producer(cls, state: T) -> "Analysis[T]":
+        """Finds and returns an instance of the composer class for the given state."""
 
-    # FP
-    def analyse(self, mine: Generator[Tx, None, None]) -> Generator[Tx, None, None]:
+        producer_name = state.producer  # Get the class name as a string
 
-        # Initialise queue
-        q: multiprocessing.Queue[Optional[Tx]] = multiprocessing.Queue()
-        worker_thread = threading.Thread(
-            target=Analysis.worker, daemon=True, args=(self, q)
-        )
-        worker_thread.start()
+        # Get all ComposeAnalysis subclasses
+        subclasses = get_all_subclasses(cls)
 
-        for data in mine:
-            # Place into queue in non-blocking operation
-            q.put(data, block=False)
-            yield data
+        # Ensure the composer class exists
+        if producer_name not in subclasses:
+            raise ValueError(
+                f"Analysis class '{producer_name}' not found in Analysis subclasses."
+            )
 
-        # Wait for tasks to be done and join
-        q.put(None)
-        worker_thread.join()
-
-        # Create the results
-        self.res.send(self.result)
-
-    @abstractmethod
-    def process(self, tx: Tx) -> None:
-        pass
-
-
-def fit_kde_dist(xs: List[float]) -> Tuple[List[float], List[Any]]:
-    """KDE estimates a continuous probability density function (PDF) by smoothing the data over a range
-
-    Args:
-        xs (List[float]): data to fit a  pdf to
-
-    Returns:
-        Tuple[List[float], List[float]]: the new x data and the pdf
-    """
-    kde = gaussian_kde(xs)
-    # sample the distribution at 1000 equally spaced points
-    new_x: List[float] = list(np.linspace(min(xs), max(xs), 1000))
-    ys = list(np.array(kde(new_x)))
-    return new_x, ys
+        # get class and instantiate it
+        return subclasses[producer_name]()

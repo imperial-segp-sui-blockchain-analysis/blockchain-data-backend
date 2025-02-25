@@ -1,4 +1,4 @@
-from src.ingestor.ingest_graphql_builder import (
+from src.pipeline.ingestor_pipeline.ingest_graphql_builder import (
     GraphQLAddressField,
     GraphQLField,
     GraphQLQueryBuilder,

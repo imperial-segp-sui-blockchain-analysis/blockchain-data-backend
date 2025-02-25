@@ -5,12 +5,12 @@ from pymongo.synchronous.collection import Collection
 from pymongo.synchronous.cursor import Cursor
 from collections import defaultdict
 
-from src.analysis.result import AggegrateResult, Result
+from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
+from src.result import AggegrateResult, Result
 from src.result_producer import ResultProducer
-from src.utils import get_online_input_stream
 import os
 
-TMP_DIR = "../tmp/reports"
+TMP_DIR = "../tmp/db_dumps/"
 MONGO_ENDPOINT = "mongodb:27017"
 
 MONGO_USERNAME = "toor"
@@ -121,7 +121,7 @@ def populate_tps() -> None:
     start = 1739793600000
     end = start + 60 * 60 * 1000
 
-    input_stream = get_online_input_stream(start, end)
+    input_stream = OnlineIngestorSource(start, end).get_input_stream()
     collection = db["transactionsPerSecond"]
     data_points = []
 
@@ -150,7 +150,7 @@ def populate_objects_per_transaction() -> None:
     start = 1739793600000
     end = start + 60 * 60 * 1000
 
-    input_stream = get_online_input_stream(start, end)
+    input_stream = OnlineIngestorSource(start, end).get_input_stream()
     collection = db["objectsPerTransaction"]
     data_points = []
 
@@ -182,7 +182,7 @@ def populate_transactions_per_user() -> None:
     start = 1739793600000
     end = start + 60 * 60 * 1000
 
-    input_stream = get_online_input_stream(start, end)
+    input_stream = OnlineIngestorSource(start, end).get_input_stream()
     collection = db["transactionsPerUser"]
     data_points = []
 

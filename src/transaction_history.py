@@ -5,9 +5,11 @@ import pandas as pd
 from pandas import DataFrame
 from typing import Generator
 
+from src.database.db_entity import DBEntity
+
 
 @dataclass(frozen=True)
-class ChainObject:
+class ChainObject(DBEntity):
     """Store general information on an object that is stored on-chain"""
 
     """Creates a representation of an object on chain
@@ -58,7 +60,7 @@ class Tx:
             str: Formatted transaction
         """
         return "Transaction:\nTimestamp: {}\nInformation on Objects:\n{}".format(
-            datetime.fromtimestamp(self.unix_time).strftime(
+            datetime.fromtimestamp(self.unix_time // 1000).strftime(
                 "(%b %d, %Y %H:%M:%S +UTC)"
             ),
             "\n".join(str(obj) for obj in self.objects),

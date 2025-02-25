@@ -1,31 +1,29 @@
-# from src.analysis.object_clustering import ObjectClustering
-# from src.result_generator import dummmy_res_generator
-# from src.transaction_history import ChainObject, Sender, TxHistory, Tx
-# from src.analysis.result import Result, ClustersResult
-# from datetime import datetime
+from src.analysis.object_clustering import ObjectClustering
+from src.transaction_history import ChainObject, Sender, TxHistory, Tx
+from datetime import datetime
 
 # # Create a history to use
-# history = TxHistory()
-# obj1: ChainObject = ChainObject("00000000000000000000000000000001")
-# obj2: ChainObject = ChainObject("00000000000000000000000000000002")
-# obj3: ChainObject = ChainObject("00000000000000000000000000000003")
-# obj4: ChainObject = ChainObject("00000000000000000000000000000004")
+history = TxHistory()
+obj1: ChainObject = ChainObject("00000000000000000000000000000001")
+obj2: ChainObject = ChainObject("00000000000000000000000000000002")
+obj3: ChainObject = ChainObject("00000000000000000000000000000003")
+obj4: ChainObject = ChainObject("00000000000000000000000000000004")
 
-# tx1 = Tx(
-#     int(datetime(2025, 1, 13, 19, 8, 36).timestamp()),
-#     [obj1, obj2],
-#     Sender("0x1234"),
-#     "1234",
-# )
-# tx2 = Tx(
-#     int(datetime(2025, 1, 14, 14, 30, 0).timestamp()),
-#     [obj1, obj3],
-#     Sender("0x1234"),
-#     "1234",
-# )
-# tx3 = Tx(
-#     int(datetime(2025, 1, 14, 14, 30, 0).timestamp()), [obj4], Sender("0x1234"), "1234"
-# )
+tx1 = Tx(
+    int(datetime(2025, 1, 13, 19, 8, 36).timestamp()),
+    [obj1, obj2],
+    Sender("0x1234"),
+    "1234",
+)
+tx2 = Tx(
+    int(datetime(2025, 1, 14, 14, 30, 0).timestamp()),
+    [obj1, obj3],
+    Sender("0x1234"),
+    "1235",
+)
+tx3 = Tx(
+    int(datetime(2025, 1, 14, 14, 30, 0).timestamp()), [obj4], Sender("0x1234"), "1236"
+)
 
 
 # # def test_objects_clustering_frequency() -> None:
@@ -68,15 +66,16 @@
 # #     assert merging_result.y_data == [1, 1]
 
 
-# # def test_objects_merges_against_clustering__frequency() -> None:
-# #     """Test the analyse method: object per transaction"""
-# #     analyser = ObjectClustering(dummmy_res_generator())
+def test_objects_merges_against_clustering__frequency() -> None:
+    """Test the analyse method: object per transaction"""
+    analyser = ObjectClustering()
 
-# #     # Process transactions in a functional manner
-# #     for tx in (tx1, tx2, tx3):
-# #         analyser.process(tx)
+    # Process transactions in a functional manner
+    for tx in (tx1, tx2, tx3):
+        analyser.state = analyser.process_analysis(analyser.state, tx)
 
-# #     result: Result = analyser.gen_res()
+    # result: Result = analyser.state.gen_res()
+
 
 # #     # Assertions
 # #     assert isinstance(result, ClustersResult)

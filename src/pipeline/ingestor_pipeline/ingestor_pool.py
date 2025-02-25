@@ -2,21 +2,27 @@ import os
 import asyncio
 import queue
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Dict, Generator
+from typing import Any, Dict, Generator, Optional
 from gql import Client, gql
 from gql.transport.websockets import WebsocketsTransport
 
-from src.ingestor.ingest_graphql_builder import build_ingestor_query
+from src.pipeline.ingestor_pipeline.ingest_graphql_builder import build_ingestor_query
 
 
 class Ingestor:
-    def __init__(self, start: int, end: int):
+    def __init__(
+        self, start: int, end: int, transport_str: Optional[str] = None
+    ) -> None:
         self.start = start
         self.end = end
-        ingestor_endpoint = os.getenv("INGESTOR_ENDPOINT", "ingestor")
-        self.transport = WebsocketsTransport(
-            url="ws://{}:8000/graphql/ws/".format(ingestor_endpoint)
-        )
+
+        if transport_str:
+            self.transport = WebsocketsTransport(url=transport_str)
+        else:
+            ingestor_endpoint = os.getenv("INGESTOR_ENDPOINT", "ingestor")
+            self.transport = WebsocketsTransport(
+                url="ws://{}:8000/graphql/ws/".format(ingestor_endpoint)
+            )
 
     async def subscribe_to_transactions(self, q: queue.Queue[Dict[str, Any]]) -> None:
         """
@@ -43,13 +49,17 @@ class Ingestor:
 
 
 class IngestorPool:
-    def __init__(self, threads: int, start: int, end: int):
+    def __init__(
+        self, threads: int, start: int, end: int, transport_str: Optional[str] = None
+    ):
         self.ingestors = []
         self.threads = threads
         diff: int = (end - start) // threads
         curr = start
         while curr < end:
-            ingestor = Ingestor(curr, min(curr + diff, end))
+            ingestor = Ingestor(
+                curr, min(curr + diff, end), transport_str=transport_str
+            )
             self.ingestors.append(ingestor)
             curr += diff
 
@@ -80,11 +90,3 @@ class IngestorPool:
             finally:
                 for future in futures:
                     future.cancel()
-
-
-if __name__ == "__main__":
-    start = 1737373456000
-    end = start + 60 * 1000 * 60 * 24
-    ingestor_pool = IngestorPool(threads=8, start=start, end=end)
-    for data in ingestor_pool.run():
-        print(data)

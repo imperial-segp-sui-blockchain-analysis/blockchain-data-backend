@@ -15,6 +15,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the application into the container
 COPY ./src/ ./src/
+COPY ./src/endpoint/ ./endpoint/
 
 # Run the endpoint
 CMD ["strawberry", "server", "endpoint.schema", "--port", "3000"]

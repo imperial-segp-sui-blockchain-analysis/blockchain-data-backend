@@ -20,7 +20,8 @@ from src.result import (
     LineChart,
 )
 
-REPORT_DIR = "./tmp/reports/"
+PROJ_PATH = os.getenv("PYTHONPATH", "./")
+REPORT_DIR = f"{PROJ_PATH}/tmp/reports/"
 
 
 class ReportConsumer(Consumer[AnalysisState]):

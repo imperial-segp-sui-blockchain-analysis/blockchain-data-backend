@@ -1,11 +1,14 @@
 import json
+import os
 from pathlib import Path
 from typing import Any, Dict, Generator
 
 from src.pipeline.ingestor_pipeline.ingest_source import IngestorSource
 from src.pipeline.ingestor_pipeline.ingestor_pool import IngestorPool
 
-TMP_PATH = "./tmp/dumps/"
+PROJ_PATH = os.getenv("PYTHONPATH", "src")
+
+TMP_PATH = f"{PROJ_PATH}/tmp/dumps/"
 DEFAULT_DUMP = "snap3"
 
 
@@ -25,11 +28,11 @@ class OfflineIngestorSource(IngestorSource):
                 tx = json.loads(line.strip())
 
                 # transactions are stored in a linear order
-                if tx["timestamp"] >= end:
+                if tx["timestamp"] >= self.end:
                     return
 
                 # if in the relevant section, yield it: start <= tx < end
-                if tx["timestamp"] >= start:
+                if tx["timestamp"] >= self.start:
                     yield json.loads(line.strip())
 
     @staticmethod
@@ -52,8 +55,8 @@ class OfflineIngestorSource(IngestorSource):
         )
 
 
-if __name__ == "__main__":
-    start = 1739967120000
-    end = start + 10 * 60 * 1_000
+# if __name__ == "__main__":
+#     start = 1739967120000
+#     end = start + 10 * 60 * 1_000
 
-    OfflineIngestorSource.dump_transactions(start, end)
+#     OfflineIngestorSource.dump_transactions(start, end)

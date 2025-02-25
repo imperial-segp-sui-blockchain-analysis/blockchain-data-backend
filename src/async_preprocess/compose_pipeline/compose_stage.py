@@ -49,7 +49,6 @@ class ComposeAnalysis(Stage[T, T]):
     def process(
         self, in_stream: Generator[T, None, None], out_consumer: Consumer[T]
     ) -> Generator[T, None, None]:
-        print("heya am composing")
         # TODO: force a new empty state with the empty() function, type issues
         # correct as we are evaluating only at the end, with right-associative
         states = []
@@ -82,5 +81,4 @@ class ComposeAnalysis(Stage[T, T]):
 
         # get class and instantiate it
         ret = subclasses[composer_name]()
-
         return ret

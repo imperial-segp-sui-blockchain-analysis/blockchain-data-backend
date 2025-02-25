@@ -51,12 +51,12 @@ class AnalysisType(Enum):
                 f"The enum value {self.value} does not correspond to a known AnalysisState"
             )
 
-        return state
+        return state.empty()
 
 
 @strawberry.type
 class AnalysisResolver:
-    def __init__(self, report_id: str):
+    def __init__(self, report_id: str) -> None:
         self.report_id = report_id
 
     @strawberry.field
@@ -122,7 +122,6 @@ class Mutation:
         self, start: str, end: str, analyses: List[AnalysisType]
     ) -> AnalysisResolver:
         analysis_id = str(uuid.uuid4())
-        print("HLLLOKODSKFOKSD")
         metadata = ReportMetaData(
             report_id=analysis_id,
             start=start,
@@ -135,10 +134,10 @@ class Mutation:
 
         start_time: int = int(datetime.datetime.fromisoformat(start).timestamp() * 1000)
         end_time: int = int(datetime.datetime.fromisoformat(end).timestamp() * 1000)
+
         print(f"[DEBUG] storing on id: {analysis_id}")
         print(f"[DEBUG]: analysis on time {start_time} and {end_time}")
         req_state_list = list(map(AnalysisType.to_state, analyses))
-        print("[DEBUG] my anal list: ", req_state_list)
 
         def run_compose_pipeline(
             req_states: List[AnalysisState],
@@ -154,6 +153,7 @@ class Mutation:
             consumer = ResultConsumer(analysis_id)
             Pipeline(input_source, compose_stages, consumer).run()
 
+        # TODO: refactor it to accept a report metadata as input and rename to generate_report or populate_report
         # start thread to run the composition in the background
         threading.Thread(
             target=run_compose_pipeline,

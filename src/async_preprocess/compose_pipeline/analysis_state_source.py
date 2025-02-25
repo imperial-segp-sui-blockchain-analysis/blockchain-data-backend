@@ -1,17 +1,12 @@
 from typing import Generator, List
 
-# from src.pipeline.ingestor_pipeline.ingest_offline import OfflineIngestorSource
 from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 
-# from src.analysis.object_periodicity import ObjectPeriodicityState
-# from src.analysis.objects_per_transaction import ObjectsPerTransactionState
 from src.async_preprocess.chunker import CHUNK_RANGE
 from src.async_preprocess.mongo_consumer import MongoConsumer
 from src.pipeline.consumer import Accumulator
 from src.analysis.analysis import Analysis
-from src.analysis.object_popularity import ObjectPopularityState
 
-# from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.pipeline.pipeline import Pipeline
 from src.analysis.analysis_state import AnalysisState
 from src.database.mongo_client import mongo_client
@@ -83,34 +78,22 @@ class AnalysisStateSource(Source[AnalysisState]):
             curr += self.chunk_range
 
 
-if __name__ == "__main__":
+# if __name__ == "__main__":
 
-    exp_states: List[AnalysisState] = [
-        ObjectPopularityState.empty(),
-        # ObjectsPerTransactionState.empty(),
-        # ObjectPeriodicityState.empty(),
-    ]
+#     exp_states: List[AnalysisState] = [
+#         ObjectClusteringState.empty(),
+#         # ObjectsPerTransactionState.empty(),
+#         # ObjectPeriodicityState.empty(),
+#     ]
 
-    start = 1739967120000
-    end = start + CHUNK_RANGE * 2
+#     start = 1739967120000
+#     end = start + CHUNK_RANGE * 3
 
-    # source = AnalysisStateSource(start, end, exp_states)
-    # consumer = ResultConsumer("69e0004b-d6e6-4da2-9c34-c79c61d9a949")
+#     source = AnalysisStateSource(start, end, exp_states)
+#     consumer = ResultConsumer("69e0004b-d6e6-4da2-9c34-c79c61d9a949")
 
-    # compose_stages: List[ComposeAnalysis[AnalysisState]] = list(
-    #     map(ComposeAnalysis.to_compose, exp_states)
-    # )
+#     compose_stages: List[ComposeAnalysis[AnalysisState]] = list(
+#         map(ComposeAnalysis.to_compose, exp_states)
+#     )
 
-    # acc1 = Accumulator()
-    # Pipeline(source, compose_stages, acc1).run()
-
-    # acc2 = Accumulator()
-    # source = OfflineIngestorSource(start, end)
-
-    # analysis_stages: List[Analysis[AnalysisState]] = list(
-    #     map(Analysis.to_producer, exp_states)
-    # )
-
-    # Pipeline(source, analysis_stages, acc2).run()
-
-    # print("DONE")
+#     Pipeline(source, compose_stages, consumer).run()

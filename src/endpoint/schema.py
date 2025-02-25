@@ -30,6 +30,7 @@ from src.analysis.object_periodicity import ObjectPeriodicityState
 from src.endpoint.response_formatter import ResponseFormatter
 
 from src.endpoint.primitives import (
+    Cluster,
     ClusterData,
     Data,
     FloatPoint,
@@ -95,7 +96,12 @@ class AnalysisResolver:
         )
 
     @strawberry.field
-    def object_clustering(self) -> List[Data]:
+    def object_clustering(self, cluster_id: Optional[str] = None) -> List[Data]:
+        if cluster_id:
+            return ResponseFormatter.res_to_data(
+                fetch_result(self.report_id, cluster_id)
+            )
+
         return ResponseFormatter.res_to_data(
             fetch_result(self.report_id, ObjectClusteringState.__name__)
         )
@@ -213,6 +219,6 @@ class Subscription:
 schema = strawberry.Schema(
     query=Query,
     subscription=Subscription,
-    types=[PairFloatData, PairStrData, ClusterData],
+    types=[PairFloatData, PairStrData, Cluster, ClusterData],
     mutation=Mutation,
 )

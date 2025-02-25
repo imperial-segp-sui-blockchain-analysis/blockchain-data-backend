@@ -1,3 +1,4 @@
+from src.result import MultipleResult, Result
 from src.endpoint.report_meta_data import ReportMetaData
 from src.analysis.analysis_state import AnalysisState
 from src.pipeline.consumer import Consumer
@@ -32,15 +33,20 @@ class ResultConsumer(Consumer[AnalysisState]):
             error_str = f"Trying to save '{self.report_id}', but it does not exist."
             raise ValueError(error_str)
 
-    # Collect stream
-    def consume(self, out: AnalysisState) -> None:
-        res = out.gen_res()
+    def save_result(self, data: Result) -> None:
+        if isinstance(data, MultipleResult):
+            for result in data.results:
+                self.save_result(result)
+            return
 
-        # no need to handle multiple result as to_dict handles nestedness
         self.result_data.insert_one(
             {
                 "report_id": self.report_id,
-                "producer": res.producer,
-                "result": res.to_dict(),
+                "producer": data.producer,
+                "result": data.to_dict(),
             }
         )
+
+    # Collect stream
+    def consume(self, out: AnalysisState) -> None:
+        self.save_result(out.gen_res())

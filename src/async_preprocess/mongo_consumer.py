@@ -1,10 +1,14 @@
-from typing import Any
+import json
+from typing import Any, List
 from pymongo import MongoClient
 from src.analysis.analysis_state import AnalysisState, ErrorState
 from src.pipeline.consumer import Consumer
+import base64
 
 
 class MongoConsumer(Consumer[AnalysisState]):
+    MAX_SIZE = 16000000
+
     def __init__(self, mongo_client: MongoClient[Any], start: int, end: int) -> None:
 
         db = mongo_client["preprocess"]
@@ -16,6 +20,13 @@ class MongoConsumer(Consumer[AnalysisState]):
 
     def save(self) -> None:
         pass
+
+    @staticmethod
+    def get_chunks(data: str) -> List[str]:
+        chunks = []
+        for i in range(0, len(data), MongoConsumer.MAX_SIZE):
+            chunks.append(data[i : i + MongoConsumer.MAX_SIZE])
+        return chunks
 
     def consume(self, out: AnalysisState) -> None:
         print("we are saving an analysis")
@@ -30,21 +41,27 @@ class MongoConsumer(Consumer[AnalysisState]):
 
         # Find an entry with the same type in chunk_ids
         metadata = self.chunk_metadata.find_one({"start": self.start, "end": self.end})
-        result_id = None
 
         # if already cached, no need to save it again
         if metadata and out_type in metadata.get("chunk_ids", {}):
             return
 
         # Insert as new entry if type not found in chunk_ids
-        result_id = self.data.insert_one(out_dict).inserted_id
+        b64data: str = base64.b64encode(json.dumps(out_dict).encode("utf-8")).decode(
+            "utf-8"
+        )
+        chunks: List[str] = MongoConsumer.get_chunks(b64data)
+        chunk_ids: List[str] = []
+        for chunk in chunks:
+            chunk_dict = {"value": chunk}
+            chunk_ids.append(self.data.insert_one(chunk_dict).inserted_id)
 
         # Update or create metadata entry with type-to-result_id mapping
         self.chunk_metadata.update_one(
             {"start": self.start, "end": self.end},
             {
                 "$setOnInsert": {"start": self.start, "end": self.end},
-                "$set": {f"chunk_ids.{out_type}": result_id},  # Set or update by type
+                "$set": {f"chunk_ids.{out_type}": chunk_ids},  # Set or update by type
             },
             upsert=True,
         )

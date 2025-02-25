@@ -1,4 +1,7 @@
-from typing import Generator, List
+import base64
+from functools import reduce
+import json
+from typing import Dict, Generator, List
 
 from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 
@@ -39,11 +42,20 @@ class AnalysisStateSource(Source[AnalysisState]):
 
             if metadata:
                 # Retrieve each result using ObjectId from metadata
-                result_ids = list(metadata["chunk_ids"].values())
-                states_dict = self.data.find({"_id": {"$in": result_ids}})
+                results_to_chunk_ids: Dict[str, List[str]] = metadata["chunk_ids"]
 
-                for state_dict in states_dict:
-                    state = AnalysisState.to_entity(state_dict)
+                for _, chunk_id_list in results_to_chunk_ids.items():
+                    chunks_dict = self.data.find({"_id": {"$in": chunk_id_list}})
+
+                    values = []
+                    for chunk in chunks_dict:
+                        values.append(chunk["value"])
+
+                    result_dict = json.loads(
+                        base64.b64decode(reduce(lambda x, y: x + y, values))
+                    )
+
+                    state = AnalysisState.to_entity(result_dict)
                     # if we aren't expecting it, skip it
                     if state.__class__.__name__ not in self.exp_states:
                         continue

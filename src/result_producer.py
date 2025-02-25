@@ -1,9 +1,9 @@
 from abc import ABC, abstractmethod
-from typing import Any
+from src.result import Result
 
 
 class ResultProducer(ABC):
 
     @abstractmethod
-    def gen_res(self) -> Any:
+    def gen_res(self) -> Result:
         pass

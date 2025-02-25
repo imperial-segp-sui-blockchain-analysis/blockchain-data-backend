@@ -1,36 +1,44 @@
+from datetime import datetime
 from typing import List
 from pylatex import Document, Section, Subsection, Figure, NewPage
 from pylatex.utils import NoEscape
 import matplotlib
+
+from src.analysis.analysis_state import AnalysisState
+from src.pipeline.consumer import Consumer
 
 # Configure matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import uuid
 import os
-from src.analysis.result import (
+from src.result import (
     BarChart,
     MultipleResult,
     Result,
     ScatterPlot,
     LineChart,
 )
-from src.result_consumer import ResultConsumer
+
+PROJ_PATH = os.getenv("PYTHONPATH", "./")
+REPORT_DIR = f"{PROJ_PATH}/tmp/reports/"
 
 
-class Report(ResultConsumer):
+class ReportConsumer(Consumer[AnalysisState]):
     """Generates a report based on a series of requirements"""
 
     def __init__(self) -> None:
         """Creates an empty latex report"""
 
         # save all files into a temporary location
-        tmp_dir = "tmp"
-        if not os.path.exists(tmp_dir):
-            os.makedirs(tmp_dir)
+        if not os.path.exists(REPORT_DIR):
+            os.makedirs(REPORT_DIR)
 
         # set the preamble for the report
-        doc = Document(f"{tmp_dir}/report")
+        # report name has curr date on it
+        doc = Document(
+            f"{REPORT_DIR}/report-{datetime.now().strftime("%d-%m-%Y_%H-%M-%S")}"
+        )
         # package used to make sure figures stay where we place them
         doc.preamble.append(NoEscape(r"\usepackage{float}"))
         doc.preamble.append(NoEscape(r"\usepackage{hyperref}"))
@@ -42,7 +50,7 @@ class Report(ResultConsumer):
         doc.append(NoEscape(r"\maketitle"))
 
         self.doc: Document = doc
-        self.tmp_dir = tmp_dir
+        self.tmp_dir = REPORT_DIR
         self.figure_paths: List[str] = []
 
     def save(self) -> None:
@@ -53,7 +61,10 @@ class Report(ResultConsumer):
             if os.path.exists(image_path):
                 os.remove(image_path)
 
-    def consume(self, res: Result, section: bool = True) -> None:
+    def consume(self, out: AnalysisState) -> None:
+        self.consume_res(out.gen_res())
+
+    def consume_res(self, res: Result, section: bool = True) -> None:
         """Add a new analyses section to the report, based on the type of result
 
         Args:
@@ -79,23 +90,6 @@ class Report(ResultConsumer):
         else:
             raise NotImplementedError
 
-    # def __add_node_graph(self, data: NodeGraph) -> None:
-
-    #     # # Save to HTML file
-    #     rand: str = uuid.uuid4().hex
-    #     path: str = os.path.join(self.tmp_dir, f"{rand}.html")
-
-    #     data.graph.toggle_physics(False)
-    #     print("[DEBUG] Outputting to html file")
-    #     data.graph.write_html(path)
-
-    #     # self.doc.append(Hyperref(path, "Open Interactive Graph"))
-    #     self.doc.append(
-    #         NoEscape(
-    #             "\\href{{{}}}{{{}}}".format(f"{rand}.html", "Open Interactive Graph")
-    #         )
-    #     )
-
     def __add_multiple_results(self, data: MultipleResult) -> None:
         """Adds sections for multiple results
 
@@ -103,7 +97,7 @@ class Report(ResultConsumer):
             data (MultipleResult): _description_
         """
         for res in data.results:
-            self.consume(res, False)
+            self.consume_res(res, False)
 
     def __add_scatter_plot(self, data: ScatterPlot) -> None:
         """Adds a section for analysis with a scatter plot to the report

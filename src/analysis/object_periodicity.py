@@ -1,25 +1,31 @@
 from collections import defaultdict
 from itertools import chain
 
+from src.utils.numerical_utils import fit_kde_dist
+from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
+from src.analysis.analysis_state import (
+    AnalysisState,
+    append_list,
+    choose_max,
+    merge_dicts,
+)
 from src.transaction_history import Tx
-from src.analysis.result import LineChart, Result
-from src.analysis.analysis import Analysis, fit_kde_dist
-from typing import Any, Generator, List
+from src.result import LineChart, Result
+from src.analysis.analysis import Analysis
+from typing import Any, List
 import numpy as np
 from numpy import ndarray
 
 
-class ObjectPeriodicity(Analysis):
-    """Find the patterns in the periodcity of object accesses
-
-    Args:
-        Analysis: Extends the analysis abstract class
-    """
-
-    def __init__(self, res: Generator[None, Result, None]) -> None:
-        super().__init__(res)
+class ObjectPeriodicityState(AnalysisState):
+    def __init__(self) -> None:
+        super().__init__(ObjectPeriodicity.__name__, ObjectPeriodicityCompose.__name__)
         self.d: defaultdict[str, List[int]] = defaultdict(list)
         self.start_times: defaultdict[str, float] = defaultdict(float)
+
+    @staticmethod
+    def empty() -> "ObjectPeriodicityState":
+        return ObjectPeriodicityState()
 
     def gen_res(self) -> Result:
         """Generate a distribution of the interval times between object references across transaction
@@ -27,7 +33,6 @@ class ObjectPeriodicity(Analysis):
         Returns:
             Result: A general way to interpret the results from this analysis.
         """
-        print("[DEBUG] Creating result for ObjsPeriod")
         # get all time access intervals across all objects
         all_intervals: List[float] = list(
             chain.from_iterable(intervals for intervals in self.d.values() if intervals)
@@ -45,19 +50,44 @@ class ObjectPeriodicity(Analysis):
         y_label: str = "% of times"
         res = LineChart(self.__class__.__name__, title, description, x_label, y_label)
         res.add_data(x_log, pdf)
-        print("[DEBUG] Completed result for ObjsPop")
+
         return res
 
-    def process(self, tx: Tx) -> None:
+
+class ObjectPeriodicity(Analysis[ObjectPeriodicityState]):
+    """Find the patterns in the periodicity of object accesses"""
+
+    def __init__(self) -> None:
+        super().__init__(ObjectPeriodicityState())
+
+    @staticmethod
+    def process_analysis(
+        state: ObjectPeriodicityState, tx: Tx
+    ) -> ObjectPeriodicityState:
         for obj in tx.objects:
             address = obj.address
             time = tx.unix_time
 
-            if address not in self.start_times:
-                self.start_times[address] = time
+            if address not in state.start_times:
+                state.start_times[address] = time
             else:
-                # Calculate the interval since the last access
-                interval = round(time - self.start_times[address])
-                self.d[address].append(interval)
-                # Update the last access time to the current time
-                self.start_times[address] = time
+                interval = round(time - state.start_times[address])
+                state.d[address].append(interval)
+                state.start_times[address] = time
+
+        return state
+
+
+class ObjectPeriodicityCompose(ComposeAnalysis[ObjectPeriodicityState]):
+    def __init__(self) -> None:
+        super().__init__(ObjectPeriodicityState())
+
+    @staticmethod
+    def compose(
+        this: ObjectPeriodicityState, other: ObjectPeriodicityState
+    ) -> ObjectPeriodicityState:
+        this.d = merge_dicts(this.d, other.d, append_list, list)
+        this.start_times = merge_dicts(
+            this.start_times, other.start_times, choose_max, float
+        )
+        return this

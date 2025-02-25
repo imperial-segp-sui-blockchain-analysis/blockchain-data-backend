@@ -1,16 +1,19 @@
+from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
+from src.database.db_entity import DBEntity
+from src.analysis.analysis_state import AnalysisState
 from src.transaction_history import ChainObject, Tx
-from src.analysis.result import (
+from src.result import (
     ClusterResult,
     ClustersResult,
     MultipleResult,
     Result,
 )
 from src.analysis.analysis import Analysis
-from typing import Dict, Generator, Iterable, List, Set
+from typing import Dict, Iterable, List, Set
 import uuid
 
 
-class Cluster:
+class Cluster(DBEntity):
     init_number: int = 0
 
     def __init__(self, my_hash: int, transaction_id: str) -> None:
@@ -23,16 +26,19 @@ class Cluster:
         self.seen: Set[int] = set([my_hash])
         self.connected: Set[str] = set()
 
+    def __str__(self) -> str:
+        return f"Cluster {self.transaction_id} with leader {self.leader.transaction_id}\n\tMerged with: {self.merged_with}\n\tConnected: {self.connected}"
+
+    def __repr__(self) -> str:
+        return f"Cluster {self.transaction_id} with leader {self.leader.transaction_id}"
+
     def union(self, other: "Cluster") -> None:
         # self.cluster = self.cluster.union(other.cluster)
         # Find leader of self
         # Get elems from other leader
         if self.leader != other.leader:
             self.leader.merged_with.extend(
-                filter(
-                    lambda x: x.my_hash not in self.leader.seen,
-                    other.leader.merged_with,
-                )
+                other.leader.merged_with,
             )
             self.leader.seen.update(other.leader.seen)
             other_leader = other.leader
@@ -45,22 +51,15 @@ class Cluster:
         other.connected.add(self.transaction_id)
 
 
-class ClusterUnioned:
-    def __init__(self, cluster: Set[ChainObject], merges: int) -> None:
-        self.cluster = cluster
-        self.merges = merges
+class ObjectClusteringState(AnalysisState):
+    def __init__(self) -> None:
+        super().__init__(ObjectClustering.__name__, ObjectClusteringCompose.__name__)
+        self.clusters: Dict[int, Cluster] = {}
+        self.seen_transactions: Dict[int, str] = {}
 
-
-class ObjectClustering(Analysis):
-    """Find the number of clusters of objects of a particular length
-
-    Args:
-        Analysis: Extends the analysis abstract class
-    """
-
-    def __init__(self, res: Generator[None, Result, None]) -> None:
-        super().__init__(res)
-        self.clusters: Dict[ChainObject, Cluster] = {}
+    @staticmethod
+    def empty() -> "ObjectClusteringState":
+        return ObjectClusteringState()
 
     def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of times each object is referenced.
@@ -85,13 +84,15 @@ class ObjectClustering(Analysis):
                 producer: str = uuid.uuid1().hex
                 uuids.append(producer)
                 sizes.append(len(data.seen))
+                nodes: List[str] = [x.transaction_id for x in data.merged_with]
+                adj: List[List[str]] = [list(x.connected) for x in data.merged_with]
                 results.append(
                     ClusterResult(
                         producer,
                         "",
                         "",
-                        [x.transaction_id for x in data.merged_with],
-                        [list(x.connected) for x in data.merged_with],
+                        nodes,
+                        adj,
                     )
                 )
 
@@ -102,19 +103,48 @@ class ObjectClustering(Analysis):
 
         return MultipleResult(self.__class__.__name__, "", "", results)
 
-    def process(self, tx: Tx) -> None:
+
+class ObjectClustering(Analysis[ObjectClusteringState]):
+    """Find the number of clusters of objects of a particular length"""
+
+    def __init__(self) -> None:
+        super().__init__(ObjectClusteringState())
+
+    @staticmethod
+    def process_analysis(state: ObjectClusteringState, tx: Tx) -> ObjectClusteringState:
 
         def hashChainObjectList(cs: Iterable[ChainObject]) -> int:
-            return sum(map(lambda x: hash(x.address), cs))
+            return sum(map(lambda x: hash(x.address), cs)) % 0xFFFFFFFF
 
         h: int = hashChainObjectList(tx.objects)
 
+        if h in state.seen_transactions:
+            # We have processed this transaction before
+            return state
+
         our_cluster = Cluster(h, tx.transaction_id)
         for object in tx.objects:
-            if object in self.clusters:
-                our_cluster.union(self.clusters[object])
+            if hash(object) in state.clusters:
+                our_cluster.union(state.clusters[hash(object)])
 
         for object in tx.objects:
-            self.clusters[object] = our_cluster.leader
-        # for x in our_cluster.cluster:
-        #     self.clusters[x] = our_cluster
+            state.clusters[hash(object)] = our_cluster.leader
+
+        return state
+
+
+class ObjectClusteringCompose(ComposeAnalysis[ObjectClusteringState]):
+    def __init__(self) -> None:
+        super().__init__(ObjectClusteringState())
+
+    @staticmethod
+    def compose(
+        this: ObjectClusteringState, other: ObjectClusteringState
+    ) -> ObjectClusteringState:
+        for obj, other_cluster in other.clusters.items():
+            if obj in this.clusters:
+                self_cluster = this.clusters[obj]
+                self_cluster.union(other_cluster)
+            else:
+                this.clusters[obj] = other_cluster.leader
+        return this

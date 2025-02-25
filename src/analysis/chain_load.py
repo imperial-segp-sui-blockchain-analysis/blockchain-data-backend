@@ -1,23 +1,23 @@
-from src.transaction_history import Tx
-from src.analysis.result import LineChart, MultipleResult, Result
 from src.analysis.analysis import Analysis
-from typing import Generator, List, Tuple
+from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
+from src.analysis.analysis_state import AnalysisState
+from src.transaction_history import Tx
+from src.result import LineChart, MultipleResult, Result
+from typing import List, Tuple
 import numpy as np
 
 
-class ChainLoad(Analysis):
-    """Find the patterns in the load over time
-
-    Args:
-        Analysis: Extends the analysis abstract class
-    """
-
-    def __init__(self, res: Generator[None, Result, None]) -> None:
-        super().__init__(res)
+class ChainLoadState(AnalysisState):
+    def __init__(self) -> None:
+        super().__init__(ChainLoad.__name__, ChainLoadCompose.__name__)
         # transactions per second
         self.clock: float = 0
         self.txs: List[float] = []
         self.objs: List[float] = []
+
+    @staticmethod
+    def empty() -> "ChainLoadState":
+        return ChainLoadState()
 
     def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of times each object is referenced.
@@ -106,12 +106,34 @@ class ChainLoad(Analysis):
         res.add_data(x_data, y_data)
         return res
 
-    def process(self, tx: Tx) -> None:
-        # These must come in order
-        if tx.unix_time == self.clock:
-            self.txs[-1] += 1
-            self.objs[-1] += len(tx.objects)
+
+class ChainLoad(Analysis[ChainLoadState]):
+    """Find the patterns in the load over time"""
+
+    def __init__(self) -> None:
+        super().__init__(ChainLoadState())
+
+    @staticmethod
+    def process_analysis(state: ChainLoadState, tx: Tx) -> ChainLoadState:
+        if tx.unix_time == state.clock:
+            state.txs[-1] += 1
+            state.objs[-1] += len(tx.objects)
         else:
-            self.clock = tx.unix_time
-            self.txs.append(1)
-            self.objs.append(len(tx.objects))
+            state.clock = tx.unix_time
+            state.txs.append(1)
+            state.objs.append(len(tx.objects))
+        return state
+
+
+class ChainLoadCompose(ComposeAnalysis[ChainLoadState]):
+    def __init__(self) -> None:
+        super().__init__(ChainLoadState())
+
+    @staticmethod
+    def compose(this: ChainLoadState, other: ChainLoadState) -> ChainLoadState:
+        if this.clock < other.clock:
+            this.txs.extend(other.txs)
+            this.objs.extend(other.objs)
+            return this
+        else:
+            return ChainLoadCompose.compose(other, this)

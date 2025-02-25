@@ -1,22 +1,22 @@
 from collections import defaultdict
 
 import numpy as np
+from src.utils.numerical_utils import fit_kde_dist
+from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
+from src.analysis.analysis_state import AnalysisState, add_merge, merge_dicts
 from src.transaction_history import Tx
-from src.analysis.result import LineChart, Result
-from src.analysis.analysis import Analysis, fit_kde_dist
-from typing import Generator
+from src.result import LineChart, Result
+from src.analysis.analysis import Analysis
 
 
-class ObjectPopularity(Analysis):
-    """Find the distribution of how many times objects are accessed
-
-    Args:
-        Analysis: Extends the analysis abstract class
-    """
-
-    def __init__(self, res: Generator[None, Result, None]) -> None:
-        super().__init__(res)
+class ObjectPopularityState(AnalysisState):
+    def __init__(self) -> None:
+        super().__init__(ObjectPopularity.__name__, ObjectPopularityCompose.__name__)
         self.d: defaultdict[str, float] = defaultdict(float)
+
+    @staticmethod
+    def empty() -> "ObjectPopularityState":
+        return ObjectPopularityState()
 
     def gen_res(self) -> Result:
         """Generate the object popularity result based on transactions that have been processed so far
@@ -24,7 +24,6 @@ class ObjectPopularity(Analysis):
         Returns:
             Result: In this case a linechart object is returned.
         """
-        print("[DEBUG] Creating result for ObjsPop")
         # define parameters needed for the BarChart result
         x_label = "total object references (log10)"
         y_label = "% of objects"
@@ -41,10 +40,35 @@ class ObjectPopularity(Analysis):
 
         res.add_data(list(np.log(x)), pdf)
 
-        print("[DEBUG] Cpmpleted result for ObjPop")
-
         return res
 
-    def process(self, tx: Tx) -> None:
+
+class ObjectPopularity(Analysis[ObjectPopularityState]):
+    """Find the distribution of how many times objects are accessed
+
+    Args:
+        Analysis: Extends the analysis abstract class
+    """
+
+    def __init__(self) -> None:
+        super().__init__(ObjectPopularityState.empty())
+
+    @staticmethod
+    def process_analysis(state: ObjectPopularityState, tx: Tx) -> ObjectPopularityState:
         for object in tx.objects:
-            self.d[object.address] += 1
+            state.d[object.address] += 1
+
+        return state
+
+
+class ObjectPopularityCompose(ComposeAnalysis[ObjectPopularityState]):
+    def __init__(self) -> None:
+        super().__init__(ObjectPopularityState())
+
+    @staticmethod
+    def compose(
+        this: ObjectPopularityState, other: ObjectPopularityState
+    ) -> ObjectPopularityState:
+        # If multiple objects appear, then simply add the counts together
+        this.d = merge_dicts(this.d, other.d, add_merge, float)
+        return this

@@ -1,4 +1,5 @@
 from typing import List
+import src.result as result
 from src.result import (
     BarChart,
     ClusterResult,
@@ -98,8 +99,15 @@ class ResponseFormatter:
                 )
             ]
 
+        elif isinstance(value, ClustersResult):
+            return [
+                ClusterData(
+                    label=value.description, uuids=value.uuids, sizes=value.sizes
+                )
+            ]
+
         elif isinstance(value, ClusterResult):
-            cluster = value.to_cluster(
+            cluster: result.Cluster = value.to_cluster(
                 list(zip(value.transactions, value.connected_to))
             )
             return [

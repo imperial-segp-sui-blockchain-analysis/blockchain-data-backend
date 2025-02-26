@@ -3,7 +3,7 @@ FROM python:3.13.1-slim
 
 WORKDIR /backend-analysis-app/
 
-ENV PYTHONPATH=.:./src/:./endpoint/:./cpp_extensions/
+ENV PYTHONPATH=.:./src/:./cpp_extensions/
 EXPOSE 3000
 
 # Copy the requirements file into the container

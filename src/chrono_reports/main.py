@@ -1,7 +1,7 @@
 from datetime import datetime
 import time
 import threading
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, Tuple
 from flask import Flask, Response, request, jsonify
 import schedule
 
@@ -10,14 +10,14 @@ from src.endpoint.schema import AnalysisType
 
 
 # This function validates and converts request parameters correctly
-def validate_request(
-    schedule_id: str | None,
-    start_time: str | None,
-    end_time: str | None,
-    req_analysis: List[str] | None,
-    periodicity: str | None,
-) -> Dict[str, Any] | Tuple[Response, int]:
+def validate_request(data: Dict[str, Any]) -> Dict[str, Any] | Tuple[Response, int]:
     """Validates request parameters and returns validated values or an error response."""
+
+    schedule_id = data.get("schedule_id")
+    start_time = data.get("start_time")
+    end_time = data.get("end_time")
+    req_analysis = data.get("req_analysis")
+    periodicity = data.get("periodicity")
 
     # Validate schedule_id
     if not isinstance(schedule_id, str):
@@ -93,22 +93,17 @@ def validate_request(
 app = Flask(__name__)
 
 
-@app.route("/schedule", methods=["GET"])
+@app.route("/schedule", methods=["POST"])
 def handle_schedule() -> Response | Tuple[Response, int]:
     try:
-        # Extract query parameters
-        schedule_id = request.args.get("schedule_id")
+        # Extract JSON payload
+        data = request.get_json()
 
-        start_time = request.args.get("start_time")
-        end_time = request.args.get("end_time")
-
-        req_analysis = request.args.getlist("req_analysis")
-        periodicity = request.args.get("periodicity")
+        if not data:
+            return jsonify({"error": "Invalid JSON payload"}), 400
 
         # Validate request parameters
-        validated_data = validate_request(
-            schedule_id, start_time, end_time, req_analysis, periodicity
-        )
+        validated_data = validate_request(data)
 
         # If validation returns an error, return it
         if isinstance(
@@ -142,7 +137,7 @@ def handle_schedule() -> Response | Tuple[Response, int]:
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(port=5000, debug=True)
 
     # Runs jobs if needed
     while True:

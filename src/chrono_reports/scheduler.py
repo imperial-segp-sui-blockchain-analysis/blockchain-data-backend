@@ -21,18 +21,19 @@ class Periodicity(Enum):
     DAILY = "DAILY"
 
 
+results_db = mongo_client["results"]
+
+
 class Scheduler:
 
     # Persists new report to the rest of the scheduled jobs
     @staticmethod
     def add_report_to_scheduled(schedule_id: str, report_id: str) -> None:
-        scheduled_reports = mongo_client["results"]["scheduled_reports"]
+        scheduled_reports = results_db["scheduled_reports"]
 
         scheduled_reports.update_one(
-            {"_id": schedule_id},
-            {
-                "$push": {"report_ids": report_id}
-            },  # Assumes a field 'report_ids' stores a list of report IDs
+            {"serialized_obj.schedule_id": schedule_id},
+            {"$push": {"report_ids": report_id}},
         )
 
     @staticmethod

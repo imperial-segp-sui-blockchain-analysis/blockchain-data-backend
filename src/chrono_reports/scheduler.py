@@ -58,8 +58,10 @@ class Scheduler:
         )
 
         # Calculate how many days back start_hours is relative to end_hours
-        day_difference = (old_end.date() - old_start.date()).days
-        start = end - timedelta(days=day_difference)
+        total_seconds = (old_end - old_start).total_seconds()
+
+        # Subtract from end time
+        start = end - timedelta(seconds=total_seconds)
 
         return start, end
 
@@ -119,6 +121,11 @@ class Scheduler:
             raise ValueError(
                 f"Schedule periodicity {req_schedule.periodicity} provided is invalid."
             )
+
+        # Scheduler.make_report(req_schedule.schedule_id,
+        #         req_schedule.req_analysis,
+        #         req_schedule.start_time,
+        #         req_schedule.end_time)
 
         job.at(repeating_time).do(
             job_func=Scheduler.make_report,

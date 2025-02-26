@@ -210,8 +210,8 @@ class Mutation:
     async def request_scheduled_analysis(
         self, start: str, end: str, analyses: List[AnalysisType], periodicity: str
     ) -> ScheduleResolver:
-        schedule_endpoint = os.getenv("SCHEDULE_ENDPOINT", "schedule_endpoint")
-        schedule_api_url = f"{schedule_endpoint}:5000/schedule/"
+        schedule_endpoint = os.getenv("SCHEDULE_ENDPOINT", "127.0.0.1")
+        schedule_api_url = f"http://{schedule_endpoint}:5000/schedule"
 
         schedule_id = str(uuid.uuid4())
         schedule = ScheduleMetaData(
@@ -227,9 +227,9 @@ class Mutation:
 
         payload = {
             "schedule_id": schedule_id,
-            "start": start,
-            "end": end,
-            "analyses": [a.value for a in analyses],
+            "start_time": start,
+            "end_time": end,
+            "analysis": [a.value for a in analyses],
             "periodicity": periodicity.upper(),
         }
 

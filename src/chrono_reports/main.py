@@ -16,7 +16,7 @@ def validate_request(data: Dict[str, Any]) -> Dict[str, Any] | Tuple[Response, i
     schedule_id = data.get("schedule_id")
     start_time = data.get("start_time")
     end_time = data.get("end_time")
-    req_analysis = data.get("req_analysis")
+    analysis = data.get("analysis")
     periodicity = data.get("periodicity")
 
     # Validate schedule_id
@@ -54,16 +54,21 @@ def validate_request(data: Dict[str, Any]) -> Dict[str, Any] | Tuple[Response, i
         )
 
     # Validate req_analysis as a list and convert its elements to the AnalysisType Enum
-    if not isinstance(req_analysis, list):
-        return jsonify({"error": "req_analysis must be a list of analysis names"}), 400
+    if not isinstance(analysis, list):
+        return (
+            jsonify(
+                {"error": f"analysis: {analysis} must be a list of analysis names"}
+            ),
+            400,
+        )
 
     try:
-        validated_analysis = [AnalysisType[item.upper()] for item in req_analysis]
+        validated_analysis = [AnalysisType[item.upper()] for item in analysis]
     except KeyError:
         return (
             jsonify(
                 {
-                    "error": "Each element in req_analysis must be a valid AnalysisType enum value"
+                    "error": "Each element in analysis must be a valid AnalysisType enum value"
                 }
             ),
             400,
@@ -85,7 +90,7 @@ def validate_request(data: Dict[str, Any]) -> Dict[str, Any] | Tuple[Response, i
         "schedule_id": schedule_id,
         "start_time": start_iso,  # Now a datetime object
         "end_time": end_iso,  # Now a datetime object
-        "req_analysis": validated_analysis,  # Now a list of Enums
+        "analysis": validated_analysis,  # Now a list of Enums
         "periodicity": valid_periodicity,  # Now an Enum
     }
 
@@ -116,7 +121,7 @@ def handle_schedule() -> Response | Tuple[Response, int]:
             validated_data["schedule_id"],
             validated_data["start_time"],
             validated_data["end_time"],
-            validated_data["req_analysis"],
+            validated_data["analysis"],
             validated_data["periodicity"],
         )
 
@@ -127,7 +132,9 @@ def handle_schedule() -> Response | Tuple[Response, int]:
 
         return (
             jsonify(
-                {"message": "Schedule created successfully", "data": validated_data}
+                {
+                    "message": f"Schedule created successfully for time range: {data.get("start_time")} - {data.get("end_time")} every: {data.get("periodicity")}"
+                }
             ),
             200,
         )

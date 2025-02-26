@@ -1,18 +1,12 @@
 from datetime import datetime
 import time
-from enum import Enum
 import threading
 from typing import Any, Dict, List, Tuple
 from flask import Flask, Response, request, jsonify
 import schedule
 
-from src.chrono_reports.scheduler import Scheduler
+from src.chrono_reports.scheduler import Periodicity, Scheduler
 from src.endpoint.schema import AnalysisType
-
-
-class Periodicity(Enum):
-    WEEKLY = "WEEKLY"
-    DAILY = "DAILY"
 
 
 # This function validates and converts request parameters correctly

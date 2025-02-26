@@ -1,18 +1,24 @@
 from datetime import datetime, timedelta
+from enum import Enum
 import uuid
 import schedule
 from typing import List, Tuple
 
+from src.database.mongo_client import mongo_client
 from src.analysis.analysis_state import AnalysisState
 from src.async_preprocess.compose_pipeline.analysis_state_source import (
     AnalysisStateSource,
 )
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
-from src.chrono_reports.main import Periodicity
 from src.endpoint.report_meta_data import ReportMetaData
 from src.endpoint.result_consumer import ResultConsumer
 from src.endpoint.schema import AnalysisType
 from src.pipeline.pipeline import Pipeline
+
+
+class Periodicity(Enum):
+    WEEKLY = "WEEKLY"
+    DAILY = "DAILY"
 
 
 class Scheduler:
@@ -20,7 +26,14 @@ class Scheduler:
     # Persists new report to the rest of the scheduled jobs
     @staticmethod
     def add_report_to_scheduled(schedule_id: str, report_id: str) -> None:
-        pass
+        scheduled_reports = mongo_client["results"]["scheduled_reports"]
+
+        scheduled_reports.update_one(
+            {"_id": schedule_id},
+            {
+                "$push": {"report_ids": report_id}
+            },  # Assumes a field 'report_ids' stores a list of report IDs
+        )
 
     @staticmethod
     def get_new_times(

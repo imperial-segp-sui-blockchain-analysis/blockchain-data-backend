@@ -36,11 +36,11 @@ class ScheduleMetaData(DBEntity):
         return not_found
 
     def persist(self) -> None:
-        results_db["scheduled_reports"].insert_one(self.to_dict)
+        results_db["scheduled_reports"].insert_one(self.to_dict())
 
     @staticmethod
     def fetch_from_db(schedule_id: str) -> "ScheduleMetaData":
-        record = results_db["metadata"].find_one(
+        record = results_db["scheduled_reports"].find_one(
             {"serialized_obj.schedule_id": schedule_id}
         )
 

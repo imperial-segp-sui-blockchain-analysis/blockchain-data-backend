@@ -134,6 +134,10 @@ class ScheduleResolver:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).end
 
     @strawberry.field
+    def periodicity(self) -> str:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).periodicity
+
+    @strawberry.field
     def status(self) -> str:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).status
 
@@ -226,7 +230,7 @@ class Mutation:
             "start": start,
             "end": end,
             "analyses": [a.value for a in analyses],
-            "periodicity": periodicity,
+            "periodicity": periodicity.upper(),
         }
 
         try:

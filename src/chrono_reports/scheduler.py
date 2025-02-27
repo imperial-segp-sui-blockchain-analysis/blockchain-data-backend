@@ -4,6 +4,7 @@ import uuid
 import schedule
 from typing import List, Tuple
 
+from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.database.mongo_client import mongo_client
 from src.analysis.analysis_state import AnalysisState
 from src.async_preprocess.compose_pipeline.analysis_state_source import (
@@ -25,17 +26,6 @@ results_db = mongo_client["results"]
 
 
 class Scheduler:
-
-    # Persists new report to the rest of the scheduled jobs
-    @staticmethod
-    def add_report_to_scheduled(schedule_id: str, report_id: str) -> None:
-        scheduled_reports = results_db["scheduled_reports"]
-
-        scheduled_reports.update_one(
-            {"serialized_obj.schedule_id": schedule_id},
-            {"$push": {"report_ids": report_id}},
-        )
-
     @staticmethod
     def get_new_times(
         old_start: datetime, old_end: datetime
@@ -89,8 +79,12 @@ class Scheduler:
             selected_analyses=[a.value for a in req_analysis],
         ).persist()
 
+        print(
+            f"[CHRONO_DEBUG]: report with id: '{report_id}' generated for schedule id: '{schedule_id}'"
+        )
+
         # Add report to scheduler
-        Scheduler.add_report_to_scheduled(schedule_id, report_id)
+        ScheduleMetaData.add_report(schedule_id, report_id)
 
         # Convert times to milliseconds for input source
         start_time_ms = int(start.timestamp() * 1000)

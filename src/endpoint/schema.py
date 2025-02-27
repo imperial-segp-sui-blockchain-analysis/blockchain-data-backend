@@ -142,7 +142,7 @@ class ScheduleResolver:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).status
 
     @strawberry.field
-    def report_ids(self) -> List[str]:
+    def reportIds(self) -> List[str]:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).report_ids
 
 
@@ -229,7 +229,7 @@ class Mutation:
             "schedule_id": schedule_id,
             "start_time": start,
             "end_time": end,
-            "analysis": [a.value for a in analyses],
+            "analysis": [a.name for a in analyses],
             "periodicity": periodicity.upper(),
         }
 
@@ -237,6 +237,8 @@ class Mutation:
             # send the schedule request to worker
             response = requests.post(schedule_api_url, json=payload)
             response.raise_for_status()
+
+            print(response.json()["message"])
 
         except requests.RequestException as e:
             raise Exception(f"Schedule Reports API call failed: {str(e)}")

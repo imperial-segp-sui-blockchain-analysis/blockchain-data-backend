@@ -2,7 +2,7 @@ from typing import List
 from src.database.db_entity import DBEntity
 from src.database.mongo_client import mongo_client
 
-results_db = mongo_client["results"]
+scheduled_db = mongo_client["results"]["scheduled_reports"]
 
 
 class ScheduleMetaData(DBEntity):
@@ -36,16 +36,31 @@ class ScheduleMetaData(DBEntity):
         return not_found
 
     def persist(self) -> None:
-        results_db["scheduled_reports"].insert_one(self.to_dict())
+        scheduled_db.insert_one(self.to_dict())
 
     @staticmethod
     def fetch_from_db(schedule_id: str) -> "ScheduleMetaData":
-        record = results_db["scheduled_reports"].find_one(
-            {"serialized_obj.schedule_id": schedule_id}
-        )
+        record = scheduled_db.find_one({"serialized_obj.schedule_id": schedule_id})
 
         if record:
             return ScheduleMetaData.to_entity(record)
         else:
             print("[ERROR] Report not found")
             return ScheduleMetaData.not_found_result_metadata()
+
+    @staticmethod
+    def add_report(schedule_id: str, report_id: str) -> None:
+        record = scheduled_db.find_one({"serialized_obj.schedule_id": schedule_id})
+
+        if record:
+            metadata = ScheduleMetaData.to_entity(record)
+            metadata.report_ids.append(report_id)
+            scheduled_db.update_one(
+                {"serialized_obj.schedule_id": schedule_id},
+                {"$set": metadata.to_dict()},
+            )
+        else:
+            error_str = (
+                f"Trying to save report on '{schedule_id}', but it does not exist."
+            )
+            raise ValueError(error_str)

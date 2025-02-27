@@ -8,8 +8,10 @@ services:
     environment:
       - PYTHONPATH=/backend-analysis-app
     command: [ "strawberry", "server", "src.endpoint.schema", "--port", "3000" ]
-    network_mode: "host"
-
+    ports:
+      - "3000:3000"
+    networks:
+      - app-network
   chrono_reports:
     build:
       context: .
@@ -24,6 +26,19 @@ services:
       - app-network
     expose:
       - "5000"
+
+  mongodb:
+    image: mongo:6.0
+    container_name: mongodb
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: toor
+      MONGO_INITDB_ROOT_PASSWORD: ssapword
+    ports:
+      - "27017:27017"
+    networks:
+      - app-network
+
 
 networks:
   app-network:

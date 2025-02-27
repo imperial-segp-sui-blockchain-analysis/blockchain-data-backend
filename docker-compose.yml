@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  analysis:
+    build: 
+      context: .
+    working_dir: /backend-analysis-app/
+    environment:
+      - PYTHONPATH=/backend-analysis-app
+    command: [ "strawberry", "server", "src.endpoint.schema", "--port", "3000" ]
+    network_mode: "host"
+
+  chrono_reports:
+    build:
+      context: .
+      dockerfile: src/chrono_reports/Dockerfile
+    command: ["flask", "run", "--host", "chrono_reports", "--port", "5000"]
+    ports: 
+      - "5000:5000"
+    working_dir: /backend-analysis-app/
+    depends_on:
+      - analysis
+    networks:
+      - app-network
+    expose:
+      - "5000"
+
+networks:
+  app-network:
+    driver: bridge

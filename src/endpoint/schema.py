@@ -210,7 +210,7 @@ class Mutation:
     async def request_scheduled_analysis(
         self, start: str, end: str, analyses: List[AnalysisType], periodicity: str
     ) -> ScheduleResolver:
-        schedule_endpoint = os.getenv("SCHEDULE_ENDPOINT", "127.0.0.1")
+        schedule_endpoint = os.getenv("SCHEDULE_ENDPOINT", "chrono_reports")
         schedule_api_url = f"http://{schedule_endpoint}:5000/schedule"
 
         schedule_id = str(uuid.uuid4())

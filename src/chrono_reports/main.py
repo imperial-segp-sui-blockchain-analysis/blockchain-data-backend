@@ -143,10 +143,15 @@ def handle_schedule() -> Response | Tuple[Response, int]:
         return jsonify({"error": str(e)}), 500
 
 
-if __name__ == "__main__":
-    app.run(port=5000, debug=True)
-
+def run_scheduling() -> None:
     # Runs jobs if needed
     while True:
         schedule.run_pending()
         time.sleep(1)
+
+
+if __name__ == "__main__":
+
+    threading.Thread(target=run_scheduling, daemon=True).start()
+
+    app.run(port=5000, debug=True)

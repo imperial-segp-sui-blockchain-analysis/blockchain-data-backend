@@ -116,19 +116,16 @@ class Scheduler:
                 f"Schedule periodicity {req_schedule.periodicity} provided is invalid."
             )
 
-        # Scheduler.make_report(req_schedule.schedule_id,
-        #         req_schedule.req_analysis,
-        #         req_schedule.start_time,
-        #         req_schedule.end_time)
+        print(
+            f"[CHRONO_DEBUG]: We are scheduling a report in time range: {req_schedule.start_time} - {req_schedule.end_time} and periodicity: {req_schedule.periodicity}"
+        )
 
         job.at(repeating_time).do(
-            job_func=Scheduler.make_report,
-            args=(
-                req_schedule.schedule_id,
-                req_schedule.req_analysis,
-                req_schedule.start_time,
-                req_schedule.end_time,
-            ),
+            Scheduler.make_report,
+            req_schedule.schedule_id,
+            req_schedule.req_analysis,
+            req_schedule.start_time,
+            req_schedule.end_time,
         )
 
     def __init__(

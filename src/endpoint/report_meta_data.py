@@ -34,6 +34,13 @@ class ReportMetaData(DBEntity):
 
         return not_found
 
+    @staticmethod
+    def get_all_reports() -> List[str]:
+        results = results_db["metadata"].find(
+            {}, {"report_id": 1, "_id": 0}
+        )  # Only fetch 'report_id'
+        return [entry["report_id"] for entry in results if "report_id" in entry]
+
     def persist(self) -> None:
         results_db["metadata"].insert_one(self.to_dict())
 
@@ -48,6 +55,12 @@ class ReportMetaData(DBEntity):
         else:
             print("[ERROR] Report not found")
             return ReportMetaData.not_found_result_metadata()
+
+    @staticmethod
+    def delete_from_db(report_id: str) -> None:
+        results_db["metadata"].delete_one({"serialized_obj.report_id": report_id})
+
+        results_db["result_data"].delete_many({"report_id": report_id})
 
 
 # TODO: refactor away

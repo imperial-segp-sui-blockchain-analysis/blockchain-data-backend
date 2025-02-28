@@ -68,6 +68,14 @@ class AnalysisResolver:
         return self.report_id
 
     @strawberry.field
+    def delete_report(self) -> None:
+        ReportMetaData.delete_from_db(self.report_id)
+
+    @strawberry.field
+    def get_all_reports(self) -> List[str]:
+        return ReportMetaData.get_all_reports()
+
+    @strawberry.field
     def start(self) -> str:
         return ReportMetaData.fetch_from_db(self.report_id).start
 

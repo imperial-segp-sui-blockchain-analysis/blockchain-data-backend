@@ -3,7 +3,7 @@ from enum import Enum
 import os
 import requests
 import schedule
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 
 from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.database.mongo_client import mongo_client
@@ -21,6 +21,7 @@ results_db = mongo_client["results"]
 ANALYSIS_HOST = os.getenv("ANALYSIS_HOST", "analysis")
 
 url = f"http://{ANALYSIS_HOST}:3000/graphql"
+scheduled_jobs: Dict[str, schedule.Job] = {}
 
 
 class Scheduler:
@@ -62,6 +63,14 @@ class Scheduler:
         old_end: datetime,
     ) -> None:
         """Generates a report with a calculated time window based on total duration."""
+
+        if not ScheduleMetaData.exists_in_db(schedule_id):
+            if schedule_id in scheduled_jobs:
+                schedule.cancel_job(scheduled_jobs.pop(schedule_id))
+
+        if ScheduleMetaData.fetch_from_db(schedule_id).status == "HALTED":
+            if schedule_id in scheduled_jobs:
+                schedule.cancel_job(scheduled_jobs.pop(schedule_id))
 
         # Get the new time window
         start, end = Scheduler.get_new_times(old_start, old_end)
@@ -135,13 +144,15 @@ class Scheduler:
             f"[CHRONO_DEBUG]: We are scheduling a report in time range: {req_schedule.start_time} - {req_schedule.end_time} and periodicity: {req_schedule.periodicity}"
         )
 
-        job.at(repeating_time).do(
+        job = job.at(repeating_time).do(
             Scheduler.make_report,
             req_schedule.schedule_id,
             req_schedule.req_analysis,
             req_schedule.start_time,
             req_schedule.end_time,
         )
+
+        scheduled_jobs[req_schedule.schedule_id] = job
 
     def __init__(
         self,

@@ -161,6 +161,10 @@ class ScheduleResolver:
     def reportIds(self) -> List[str]:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).report_ids
 
+    @strawberry.field
+    def halt_schedule(self) -> None:
+        return ScheduleMetaData.halt_schedule(self.schedule_iden)
+
 
 @strawberry.type
 class Query:

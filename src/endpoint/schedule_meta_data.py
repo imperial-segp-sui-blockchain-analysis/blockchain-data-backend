@@ -36,6 +36,20 @@ class ScheduleMetaData(DBEntity):
 
         return not_found
 
+    @staticmethod
+    def halt_schedule(schedule_id: str) -> None:
+        record = scheduled_db.find_one({"serialized_obj.schedule_id": schedule_id})
+
+        if record:
+            metadata = ScheduleMetaData.to_entity(record)
+            metadata.status = "HALTED"
+            scheduled_db.update_one(
+                {"serialized_obj.schedule_id": schedule_id},
+                {"$set": metadata.to_dict()},
+            )
+        else:
+            print("[ERROR] Schedule not found")
+
     def persist(self) -> None:
         scheduled_db.insert_one(self.to_dict())
 
@@ -46,7 +60,7 @@ class ScheduleMetaData(DBEntity):
         if record:
             return ScheduleMetaData.to_entity(record)
         else:
-            print("[ERROR] Report not found")
+            print("[ERROR] Schedule not found")
             return ScheduleMetaData.not_found_result_metadata()
 
     @staticmethod
@@ -57,6 +71,11 @@ class ScheduleMetaData(DBEntity):
             for entry in results
             if "serialized_obj" in entry
         ]
+
+    @staticmethod
+    def exists_in_db(schedule_id: str) -> bool:
+        result = scheduled_db.find_one({"serialized_obj.schedule_id": schedule_id})
+        return result is not None
 
     @staticmethod
     def delete_from_db(schedule_id: str) -> None:
@@ -80,6 +99,6 @@ class ScheduleMetaData(DBEntity):
             )
         else:
             error_str = (
-                f"Trying to save report on '{schedule_id}', but it does not exist."
+                f"Trying to save Schedule on '{schedule_id}', but it does not exist."
             )
             raise ValueError(error_str)

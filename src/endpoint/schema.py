@@ -68,6 +68,14 @@ class AnalysisResolver:
         return self.report_id
 
     @strawberry.field
+    def delete_report(self) -> None:
+        ReportMetaData.delete_from_db(self.report_id)
+
+    @strawberry.field
+    def get_all_reports(self) -> List[str]:
+        return ReportMetaData.get_all_reports()
+
+    @strawberry.field
     def start(self) -> str:
         return ReportMetaData.fetch_from_db(self.report_id).start
 
@@ -126,6 +134,10 @@ class ScheduleResolver:
         return self.schedule_iden
 
     @strawberry.field
+    def delete_schedule(self) -> None:
+        return ScheduleMetaData.delete_from_db(self.schedule_iden)
+
+    @strawberry.field
     def start(self) -> str:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).start
 
@@ -142,8 +154,16 @@ class ScheduleResolver:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).status
 
     @strawberry.field
+    def get_all_schedules(self) -> List[str]:
+        return ScheduleMetaData.get_all_schedules()
+
+    @strawberry.field
     def reportIds(self) -> List[str]:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).report_ids
+
+    @strawberry.field
+    def halt_schedule(self) -> None:
+        return ScheduleMetaData.halt_schedule(self.schedule_iden)
 
 
 @strawberry.type
@@ -241,6 +261,7 @@ class Mutation:
             print(response.json()["message"])
 
         except requests.RequestException as e:
+            ScheduleMetaData.delete_from_db(schedule_id)
             raise Exception(f"Schedule Reports API call failed: {str(e)}")
 
         return ScheduleResolver(schedule_id)

@@ -1,4 +1,5 @@
 from typing import List
+from src.endpoint.report_meta_data import ReportMetaData
 from src.database.db_entity import DBEntity
 from src.database.mongo_client import mongo_client
 
@@ -35,6 +36,20 @@ class ScheduleMetaData(DBEntity):
 
         return not_found
 
+    @staticmethod
+    def halt_schedule(schedule_id: str) -> None:
+        record = scheduled_db.find_one({"serialized_obj.schedule_id": schedule_id})
+
+        if record:
+            metadata = ScheduleMetaData.to_entity(record)
+            metadata.status = "HALTED"
+            scheduled_db.update_one(
+                {"serialized_obj.schedule_id": schedule_id},
+                {"$set": metadata.to_dict()},
+            )
+        else:
+            print("[ERROR] Schedule not found")
+
     def persist(self) -> None:
         scheduled_db.insert_one(self.to_dict())
 
@@ -45,8 +60,31 @@ class ScheduleMetaData(DBEntity):
         if record:
             return ScheduleMetaData.to_entity(record)
         else:
-            print("[ERROR] Report not found")
+            print("[ERROR] Schedule not found")
             return ScheduleMetaData.not_found_result_metadata()
+
+    @staticmethod
+    def get_all_schedules() -> List[str]:
+        results = list(scheduled_db.find({}))
+        return [
+            entry["serialized_obj"]["schedule_id"]
+            for entry in results
+            if "serialized_obj" in entry
+        ]
+
+    @staticmethod
+    def exists_in_db(schedule_id: str) -> bool:
+        result = scheduled_db.find_one({"serialized_obj.schedule_id": schedule_id})
+        return result is not None
+
+    @staticmethod
+    def delete_from_db(schedule_id: str) -> None:
+        record = scheduled_db.find_one({"serialized_obj.schedule_id": schedule_id})
+
+        if record:
+            reports = record["serialized_obj"]["report_ids"]
+            scheduled_db.delete_one({"serialized_obj.schedule_id": schedule_id})
+            list(map(ReportMetaData.delete_from_db, reports))
 
     @staticmethod
     def add_report(schedule_id: str, report_id: str) -> None:
@@ -61,6 +99,6 @@ class ScheduleMetaData(DBEntity):
             )
         else:
             error_str = (
-                f"Trying to save report on '{schedule_id}', but it does not exist."
+                f"Trying to save Schedule on '{schedule_id}', but it does not exist."
             )
             raise ValueError(error_str)

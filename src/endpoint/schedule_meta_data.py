@@ -1,9 +1,15 @@
+import os
 from typing import List
+
+import requests
+from src.endpoint.analysis_type import AnalysisType
 from src.endpoint.report_meta_data import ReportMetaData
 from src.database.db_entity import DBEntity
 from src.database.mongo_client import mongo_client
 
 scheduled_db = mongo_client["results"]["scheduled_reports"]
+schedule_endpoint = os.getenv("SCHEDULE_ENDPOINT", "chrono_reports")
+schedule_api_url = f"http://{schedule_endpoint}:5000/schedule"
 
 
 class ScheduleMetaData(DBEntity):
@@ -102,3 +108,38 @@ class ScheduleMetaData(DBEntity):
                 f"Trying to save Schedule on '{schedule_id}', but it does not exist."
             )
             raise ValueError(error_str)
+
+    @staticmethod
+    def continue_schedule(schedule_id: str) -> None:
+        schedule = ScheduleMetaData.fetch_from_db(schedule_id)
+        if schedule.status != "HALTED":
+            return
+
+        schedule.status = "ACTIVE"
+
+        scheduled_db.update_one(
+            {"serialized_obj.schedule_id": schedule_id},
+            {"$set": schedule.to_dict()},
+        )
+
+        schedule.send_schedule()
+
+    def send_schedule(self) -> None:
+        payload = {
+            "schedule_id": self.schedule_id,
+            "start_time": self.start,
+            "end_time": self.end,
+            "analysis": [AnalysisType(a).name for a in self.selected_analyses],
+            "periodicity": self.periodicity.upper(),
+        }
+
+        try:
+            # send the schedule request to worker
+            response = requests.post(schedule_api_url, json=payload)
+            response.raise_for_status()
+
+            print(response.json()["message"])
+
+        except requests.RequestException as e:
+            ScheduleMetaData.delete_from_db(self.schedule_id)
+            raise Exception(f"Schedule Reports API call failed: {str(e)}")

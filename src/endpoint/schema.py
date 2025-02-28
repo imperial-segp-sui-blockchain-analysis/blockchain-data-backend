@@ -1,11 +1,14 @@
 from enum import Enum
+import os
 import threading
 import uuid
+import requests
 import strawberry
 
 from typing import AsyncGenerator, Optional, List, Type
 import datetime
 
+from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.async_preprocess.compose_pipeline.analysis_state_source import (
     AnalysisStateSource,
 )
@@ -114,11 +117,46 @@ class AnalysisResolver:
 
 
 @strawberry.type
+class ScheduleResolver:
+    def __init__(self, schedule_id: str) -> None:
+        self.schedule_iden = schedule_id
+
+    @strawberry.field
+    def schedule_id(self) -> str:
+        return self.schedule_iden
+
+    @strawberry.field
+    def start(self) -> str:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).start
+
+    @strawberry.field
+    def end(self) -> str:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).end
+
+    @strawberry.field
+    def periodicity(self) -> str:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).periodicity
+
+    @strawberry.field
+    def status(self) -> str:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).status
+
+    @strawberry.field
+    def reportIds(self) -> List[str]:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).report_ids
+
+
+@strawberry.type
 class Query:
     @strawberry.field
     def get_analysis_by_id(self, id: str) -> Optional[AnalysisResolver]:
         print(f"[DEBUG] received information request for report {id}")
         return AnalysisResolver(id)
+
+    @strawberry.field
+    def get_scheduling_by_id(self, id: str) -> Optional[ScheduleResolver]:
+        print(f"[DEBUG] received information request for report {id}")
+        return ScheduleResolver(id)
 
 
 @strawberry.type
@@ -167,6 +205,45 @@ class Mutation:
         ).start()
 
         return AnalysisResolver(analysis_id)
+
+    @strawberry.mutation
+    async def request_scheduled_analysis(
+        self, start: str, end: str, analyses: List[AnalysisType], periodicity: str
+    ) -> ScheduleResolver:
+        schedule_endpoint = os.getenv("SCHEDULE_ENDPOINT", "chrono_reports")
+        schedule_api_url = f"http://{schedule_endpoint}:5000/schedule"
+
+        schedule_id = str(uuid.uuid4())
+        schedule = ScheduleMetaData(
+            schedule_id,
+            periodicity,
+            "ACTIVE",
+            start,
+            end,
+            selected_analyses=[a.value for a in analyses],
+        )
+
+        schedule.persist()
+
+        payload = {
+            "schedule_id": schedule_id,
+            "start_time": start,
+            "end_time": end,
+            "analysis": [a.name for a in analyses],
+            "periodicity": periodicity.upper(),
+        }
+
+        try:
+            # send the schedule request to worker
+            response = requests.post(schedule_api_url, json=payload)
+            response.raise_for_status()
+
+            print(response.json()["message"])
+
+        except requests.RequestException as e:
+            raise Exception(f"Schedule Reports API call failed: {str(e)}")
+
+        return ScheduleResolver(schedule_id)
 
 
 async def _stream_metric_data(

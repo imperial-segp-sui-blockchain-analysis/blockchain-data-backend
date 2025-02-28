@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  analysis:
+    build: 
+      context: .
+    working_dir: /backend-analysis-app/
+    environment:
+      - PYTHONPATH=/backend-analysis-app
+    command: [ "strawberry", "server", "src.endpoint.schema", "--port", "3000" ]
+    ports:
+      - "3000:3000"
+    networks:
+      - app-network
+  chrono_reports:
+    build:
+      context: .
+      dockerfile: src/chrono_reports/Dockerfile
+    command: ["flask", "run", "--host", "chrono_reports", "--port", "5000"]
+    ports: 
+      - "5000:5000"
+    working_dir: /backend-analysis-app/
+    depends_on:
+      - analysis
+    networks:
+      - app-network
+    expose:
+      - "5000"
+
+  mongodb:
+    image: mongo:6.0
+    container_name: mongodb
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: toor
+      MONGO_INITDB_ROOT_PASSWORD: ssapword
+    ports:
+      - "27017:27017"
+    networks:
+      - app-network
+
+
+networks:
+  app-network:
+    driver: bridge

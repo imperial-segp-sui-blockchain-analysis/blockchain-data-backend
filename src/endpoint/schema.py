@@ -150,6 +150,10 @@ class ScheduleResolver:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).status
 
     @strawberry.field
+    def get_all_schedules(self) -> List[str]:
+        return ScheduleMetaData.get_all_schedules()
+
+    @strawberry.field
     def reportIds(self) -> List[str]:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).report_ids
 

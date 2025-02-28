@@ -49,6 +49,15 @@ class ScheduleMetaData(DBEntity):
             return ScheduleMetaData.not_found_result_metadata()
 
     @staticmethod
+    def get_all_schedules() -> List[str]:
+        results = list(scheduled_db.find({}))
+        return [
+            entry["serialized_obj"]["schedule_id"]
+            for entry in results
+            if "serialized_obj" in entry
+        ]
+
+    @staticmethod
     def add_report(schedule_id: str, report_id: str) -> None:
         record = scheduled_db.find_one({"serialized_obj.schedule_id": schedule_id})
 

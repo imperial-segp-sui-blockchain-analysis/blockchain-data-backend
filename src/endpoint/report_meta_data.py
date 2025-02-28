@@ -36,10 +36,12 @@ class ReportMetaData(DBEntity):
 
     @staticmethod
     def get_all_reports() -> List[str]:
-        results = results_db["metadata"].find(
-            {}, {"report_id": 1, "_id": 0}
-        )  # Only fetch 'report_id'
-        return [entry["report_id"] for entry in results if "report_id" in entry]
+        results = list(results_db["metadata"].find({}))
+        return [
+            entry["serialized_obj"]["report_id"]
+            for entry in results
+            if "serialized_obj" in entry
+        ]
 
     def persist(self) -> None:
         results_db["metadata"].insert_one(self.to_dict())

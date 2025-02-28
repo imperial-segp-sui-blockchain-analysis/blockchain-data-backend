@@ -1,4 +1,5 @@
 from typing import List
+from src.endpoint.report_meta_data import ReportMetaData
 from src.database.db_entity import DBEntity
 from src.database.mongo_client import mongo_client
 
@@ -56,6 +57,15 @@ class ScheduleMetaData(DBEntity):
             for entry in results
             if "serialized_obj" in entry
         ]
+
+    @staticmethod
+    def delete_from_db(schedule_id: str) -> None:
+        record = scheduled_db.find_one({"serialized_obj.schedule_id": schedule_id})
+
+        if record:
+            reports = record["serialized_obj"]["report_ids"]
+            scheduled_db.delete_one({"serialized_obj.schedule_id": schedule_id})
+            list(map(ReportMetaData.delete_from_db, reports))
 
     @staticmethod
     def add_report(schedule_id: str, report_id: str) -> None:

@@ -134,6 +134,10 @@ class ScheduleResolver:
         return self.schedule_iden
 
     @strawberry.field
+    def delete_schedule(self) -> None:
+        return ScheduleMetaData.delete_from_db(self.schedule_iden)
+
+    @strawberry.field
     def start(self) -> str:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).start
 
@@ -253,6 +257,7 @@ class Mutation:
             print(response.json()["message"])
 
         except requests.RequestException as e:
+            ScheduleMetaData.delete_from_db(schedule_id)
             raise Exception(f"Schedule Reports API call failed: {str(e)}")
 
         return ScheduleResolver(schedule_id)

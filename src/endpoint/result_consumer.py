@@ -1,3 +1,6 @@
+import json
+from typing import List
+from src.database.db_chunker import store_in_chunks
 from src.result import MultipleResult, Result
 from src.endpoint.report_meta_data import ReportMetaData
 from src.analysis.analysis_state import AnalysisState
@@ -39,11 +42,16 @@ class ResultConsumer(Consumer[AnalysisState]):
                 self.save_result(result)
             return
 
+        # Insert as new entry if type not found in chunk_ids
+        chunk_ids: List[str] = store_in_chunks(
+            self.result_data, json.dumps(data.to_dict())
+        )
+
         self.result_data.insert_one(
             {
                 "report_id": self.report_id,
                 "producer": data.producer,
-                "result": data.to_dict(),
+                "result": chunk_ids,
             }
         )
 

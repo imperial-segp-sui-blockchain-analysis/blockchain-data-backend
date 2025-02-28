@@ -1,20 +1,13 @@
 from datetime import datetime, timedelta
 from enum import Enum
-import uuid
+import os
+import requests
 import schedule
 from typing import List, Tuple
 
 from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.database.mongo_client import mongo_client
-from src.analysis.analysis_state import AnalysisState
-from src.async_preprocess.compose_pipeline.analysis_state_source import (
-    AnalysisStateSource,
-)
-from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
-from src.endpoint.report_meta_data import ReportMetaData
-from src.endpoint.result_consumer import ResultConsumer
 from src.endpoint.schema import AnalysisType
-from src.pipeline.pipeline import Pipeline
 
 
 class Periodicity(Enum):
@@ -23,6 +16,11 @@ class Periodicity(Enum):
 
 
 results_db = mongo_client["results"]
+
+
+ANALYSIS_HOST = os.getenv("ANALYSIS_HOST", "analysis")
+
+url = f"http://{ANALYSIS_HOST}:3000/graphql"
 
 
 class Scheduler:
@@ -65,39 +63,56 @@ class Scheduler:
     ) -> None:
         """Generates a report with a calculated time window based on total duration."""
 
-        report_id = str(uuid.uuid4())
-        req_states = list(map(AnalysisType.to_state, req_analysis))
-
+        # Get the new time window
         start, end = Scheduler.get_new_times(old_start, old_end)
 
-        # Persist report metadata
-        ReportMetaData(
-            report_id=report_id,
-            start=start.isoformat(timespec="seconds") + "Z",
-            end=end.isoformat(timespec="seconds") + "Z",
-            status="PENDING",
-            selected_analyses=[a.value for a in req_analysis],
-        ).persist()
+        # Format analyses correctly as a list inside the query
+        analyses_str = "[" + ", ".join([req.name for req in req_analysis]) + "]"
 
-        print(
-            f"[CHRONO_DEBUG]: report with id: '{report_id}' generated for schedule id: '{schedule_id}'"
-        )
+        # Define the GraphQL mutation with formatted values
+        query = f"""
+        mutation {{
+        requestAnalysis(
+            start: "{start.isoformat()}Z"
+            end: "{end.isoformat()}Z"
+            analyses: {analyses_str}
+        ) {{
+            analysisId
+        }}
+        }}
+        """
 
-        # Add report to scheduler
-        ScheduleMetaData.add_report(schedule_id, report_id)
+        # Set up the request payload
+        payload = {"query": query}
 
-        # Convert times to milliseconds for input source
-        start_time_ms = int(start.timestamp() * 1000)
-        end_time_ms = int(end.timestamp() * 1000)
+        try:
+            print("[CHRONO_DEBUG]: Sending report request")
+            # Send the request
+            response = requests.post(url, json=payload)
+            response.raise_for_status()  # Raise an error for HTTP failures
 
-        # Create input source and pipeline
-        input_source = AnalysisStateSource(start_time_ms, end_time_ms, req_states)
-        compose_stages: List[ComposeAnalysis[AnalysisState]] = list(
-            map(ComposeAnalysis.to_compose, req_states)
-        )
+            # Parse the response
+            data = response.json()
 
-        consumer = ResultConsumer(report_id)
-        Pipeline(input_source, compose_stages, consumer).run()
+            # Extract the analysisId safely
+            analysis_id = (
+                data.get("data", {}).get("requestAnalysis", {}).get("analysisId")
+            )
+
+            if not analysis_id:
+                print("Error: No analysisId received from the GraphQL response.")
+                return  # Exit early if analysis failed
+
+            print(
+                f"[CHRONO_DEBUG]: Adding report id '{analysis_id}' to the schedule '{schedule_id}'"
+            )
+            ScheduleMetaData.add_report(schedule_id, analysis_id)
+
+        except requests.RequestException as e:
+            print(f"Error: Failed to send request to {url} - {e}")
+
+        except Exception as e:
+            print(f"Unexpected error: {e}")
 
     # This method schedules a report every repeated day depending on the schedule given
     @staticmethod

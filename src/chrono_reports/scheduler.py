@@ -5,9 +5,9 @@ import requests
 import schedule
 from typing import Dict, List, Tuple
 
+from src.endpoint.analysis_type import AnalysisType
 from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.database.mongo_client import mongo_client
-from src.endpoint.schema import AnalysisType
 
 
 class Periodicity(Enum):

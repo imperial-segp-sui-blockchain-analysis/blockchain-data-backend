@@ -5,8 +5,8 @@ from typing import Any, Dict, Tuple
 from flask import Flask, Response, request, jsonify
 import schedule
 
+from src.endpoint.analysis_type import AnalysisType
 from src.chrono_reports.scheduler import Periodicity, Scheduler
-from src.endpoint.schema import AnalysisType
 
 
 # This function validates and converts request parameters correctly

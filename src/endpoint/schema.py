@@ -1,13 +1,11 @@
-from enum import Enum
-import os
 import threading
 import uuid
-import requests
 import strawberry
 
 from typing import AsyncGenerator, Optional, List, Type
 import datetime
 
+from src.endpoint.analysis_type import AnalysisType
 from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.async_preprocess.compose_pipeline.analysis_state_source import (
     AnalysisStateSource,
@@ -40,22 +38,6 @@ from src.endpoint.primitives import (
     PairFloatData,
     PairStrData,
 )
-
-
-class AnalysisType(Enum):
-    OBJECT_PER_TRANSACTION = ObjectsPerTransactionState.__name__
-    OBJECT_POPULARITY = ObjectPopularityState.__name__
-    OBJECT_PERIODICITY = ObjectPeriodicityState.__name__
-    OBJECT_CLUSTERING = ObjectClusteringState.__name__
-
-    def to_state(self) -> AnalysisState:
-        state = globals()[self.value]()
-        if not isinstance(state, AnalysisState):
-            raise ValueError(
-                f"The enum value {self.value} does not correspond to a known AnalysisState"
-            )
-
-        return state.empty()
 
 
 @strawberry.type
@@ -165,6 +147,10 @@ class ScheduleResolver:
     def halt_schedule(self) -> None:
         return ScheduleMetaData.halt_schedule(self.schedule_iden)
 
+    @strawberry.field
+    def continue_schedule(self) -> None:
+        return ScheduleMetaData.continue_schedule(self.schedule_iden)
+
 
 @strawberry.type
 class Query:
@@ -230,8 +216,6 @@ class Mutation:
     async def request_scheduled_analysis(
         self, start: str, end: str, analyses: List[AnalysisType], periodicity: str
     ) -> ScheduleResolver:
-        schedule_endpoint = os.getenv("SCHEDULE_ENDPOINT", "chrono_reports")
-        schedule_api_url = f"http://{schedule_endpoint}:5000/schedule"
 
         schedule_id = str(uuid.uuid4())
         schedule = ScheduleMetaData(
@@ -244,25 +228,7 @@ class Mutation:
         )
 
         schedule.persist()
-
-        payload = {
-            "schedule_id": schedule_id,
-            "start_time": start,
-            "end_time": end,
-            "analysis": [a.name for a in analyses],
-            "periodicity": periodicity.upper(),
-        }
-
-        try:
-            # send the schedule request to worker
-            response = requests.post(schedule_api_url, json=payload)
-            response.raise_for_status()
-
-            print(response.json()["message"])
-
-        except requests.RequestException as e:
-            ScheduleMetaData.delete_from_db(schedule_id)
-            raise Exception(f"Schedule Reports API call failed: {str(e)}")
+        schedule.send_schedule()
 
         return ScheduleResolver(schedule_id)
 

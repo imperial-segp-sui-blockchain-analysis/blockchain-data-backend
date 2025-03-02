@@ -1,9 +1,7 @@
 from datetime import datetime
-import time
 import threading
 from typing import Any, Dict, Tuple
 from flask import Flask, Response, request, jsonify
-import schedule
 
 from src.endpoint.analysis_type import AnalysisType
 from src.chrono_reports.scheduler import Periodicity, Scheduler
@@ -143,15 +141,5 @@ def handle_schedule() -> Response | Tuple[Response, int]:
         return jsonify({"error": str(e)}), 500
 
 
-def run_scheduling() -> None:
-    # Runs jobs if needed
-    while True:
-        schedule.run_pending()
-        time.sleep(1)
-
-
 if __name__ == "__main__":
-
-    threading.Thread(target=run_scheduling, daemon=True).start()
-
     app.run(port=5000, debug=True)

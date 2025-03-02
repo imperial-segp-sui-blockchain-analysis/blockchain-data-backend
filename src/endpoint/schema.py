@@ -1,4 +1,3 @@
-from enum import Enum
 import threading
 import uuid
 import strawberry
@@ -6,6 +5,8 @@ import strawberry
 from typing import AsyncGenerator, Optional, List, Type
 import datetime
 
+from src.endpoint.analysis_type import AnalysisType
+from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.async_preprocess.compose_pipeline.analysis_state_source import (
     AnalysisStateSource,
 )
@@ -39,22 +40,6 @@ from src.endpoint.primitives import (
 )
 
 
-class AnalysisType(Enum):
-    OBJECT_PER_TRANSACTION = ObjectsPerTransactionState.__name__
-    OBJECT_POPULARITY = ObjectPopularityState.__name__
-    OBJECT_PERIODICITY = ObjectPeriodicityState.__name__
-    OBJECT_CLUSTERING = ObjectClusteringState.__name__
-
-    def to_state(self) -> AnalysisState:
-        state = globals()[self.value]()
-        if not isinstance(state, AnalysisState):
-            raise ValueError(
-                f"The enum value {self.value} does not correspond to a known AnalysisState"
-            )
-
-        return state.empty()
-
-
 @strawberry.type
 class AnalysisResolver:
     def __init__(self, report_id: str) -> None:
@@ -63,6 +48,14 @@ class AnalysisResolver:
     @strawberry.field
     def analysis_id(self) -> str:
         return self.report_id
+
+    @strawberry.field
+    def delete_report(self) -> None:
+        ReportMetaData.delete_from_db(self.report_id)
+
+    @strawberry.field
+    def get_all_reports(self) -> List[str]:
+        return ReportMetaData.get_all_reports()
 
     @strawberry.field
     def start(self) -> str:
@@ -114,11 +107,62 @@ class AnalysisResolver:
 
 
 @strawberry.type
+class ScheduleResolver:
+    def __init__(self, schedule_id: str) -> None:
+        self.schedule_iden = schedule_id
+
+    @strawberry.field
+    def schedule_id(self) -> str:
+        return self.schedule_iden
+
+    @strawberry.field
+    def delete_schedule(self) -> None:
+        return ScheduleMetaData.delete_from_db(self.schedule_iden)
+
+    @strawberry.field
+    def start(self) -> str:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).start
+
+    @strawberry.field
+    def end(self) -> str:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).end
+
+    @strawberry.field
+    def periodicity(self) -> str:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).periodicity
+
+    @strawberry.field
+    def status(self) -> str:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).status
+
+    @strawberry.field
+    def get_all_schedules(self) -> List[str]:
+        return ScheduleMetaData.get_all_schedules()
+
+    @strawberry.field
+    def reportIds(self) -> List[str]:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).report_ids
+
+    @strawberry.field
+    def halt_schedule(self) -> None:
+        return ScheduleMetaData.halt_schedule(self.schedule_iden)
+
+    @strawberry.field
+    def continue_schedule(self) -> None:
+        return ScheduleMetaData.continue_schedule(self.schedule_iden)
+
+
+@strawberry.type
 class Query:
     @strawberry.field
     def get_analysis_by_id(self, id: str) -> Optional[AnalysisResolver]:
         print(f"[DEBUG] received information request for report {id}")
         return AnalysisResolver(id)
+
+    @strawberry.field
+    def get_scheduling_by_id(self, id: str) -> Optional[ScheduleResolver]:
+        print(f"[DEBUG] received information request for report {id}")
+        return ScheduleResolver(id)
 
 
 @strawberry.type
@@ -167,6 +211,26 @@ class Mutation:
         ).start()
 
         return AnalysisResolver(analysis_id)
+
+    @strawberry.mutation
+    async def request_scheduled_analysis(
+        self, start: str, end: str, analyses: List[AnalysisType], periodicity: str
+    ) -> ScheduleResolver:
+
+        schedule_id = str(uuid.uuid4())
+        schedule = ScheduleMetaData(
+            schedule_id,
+            periodicity,
+            "ACTIVE",
+            start,
+            end,
+            selected_analyses=[a.value for a in analyses],
+        )
+
+        schedule.persist()
+        schedule.send_schedule()
+
+        return ScheduleResolver(schedule_id)
 
 
 async def _stream_metric_data(

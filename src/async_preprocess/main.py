@@ -1,8 +1,6 @@
-import argparse
 from typing import Any, List
 
-
-from src.async_preprocess import chunker
+from src.async_preprocess.ticket_manager import TicketManager
 from src.database.mongo_client import mongo_client
 from src.analysis.object_clustering import ObjectClustering
 from src.analysis.analysis import Analysis
@@ -19,51 +17,40 @@ from src.pipeline.stage import NewSource
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Asynchronous ingestor preprocessing service."
-    )
+    ticket_manager = TicketManager()
 
-    parser.add_argument(
-        "--start", type=int, required=True, help="Start timestamp in milliseconds"
-    )
+    try:
+        while True:
+            start, end = ticket_manager.get_ticket()
+            for chunk, start_chunk, end_chunk in ChunkedIngestorSource(
+                start, end
+            ).get_input_stream():
+                anal_list: List[Analysis[Any]] = [
+                    ObjectPopularity(),
+                    ObjectsPerTransaction(),
+                    ChainLoad(),
+                    ObjectPeriodicity(),
+                    ObjectClustering(),
+                ]
 
-    parser.add_argument(
-        "--end", type=int, required=True, help="End timestamp in milliseconds"
-    )
+                print(
+                    f"[CHUNKER INFO]: Generating chunk for time range: {start_chunk}-{end_chunk}."
+                )
 
-    # Ensure that the start and end dates are rounded to the nearest chunk range
-    args = parser.parse_args()
-    if (args.start % chunker.CHUNK_RANGE) != 0 or (args.end % chunker.CHUNK_RANGE) != 0:
-        raise ValueError(
-            "Start and end timestamps must be rounded to the nearest chunk range."
-        )
+                chunk_source: NewSource[Tx] = NewSource.from_iterable(chunk)
+                mongo_consumer = MongoConsumer(mongo_client, start_chunk, end_chunk)
 
-    # Ensure that the range between start and end can be evenly divdied into chunks
-    if (args.end - args.start) % chunker.CHUNK_RANGE != 0:
-        raise ValueError(
-            "The range between start and end timestamps must be evenly divisible by the chunk range."
-        )
+                pipeline: Pipeline[Tx, AnalysisState] = Pipeline(
+                    chunk_source, anal_list, mongo_consumer
+                )
 
-    for chunk, start_chunk, end_chunk in ChunkedIngestorSource(
-        args.start, args.end
-    ).get_input_stream():
-        anal_list: List[Analysis[Any]] = [
-            ObjectPopularity(),
-            ObjectsPerTransaction(),
-            ChainLoad(),
-            ObjectPeriodicity(),
-            ObjectClustering(),
-        ]
+                pipeline.run()
+                print(
+                    f"[CHUNKER INFO] Written chunk to DB for time range: {start_chunk}-{end_chunk}."
+                )
 
-        chunk_source: NewSource[Tx] = NewSource.from_iterable(chunk)
-        mongo_consumer = MongoConsumer(mongo_client, start_chunk, end_chunk)
-
-        pipeline: Pipeline[Tx, AnalysisState] = Pipeline(
-            chunk_source, anal_list, mongo_consumer
-        )
-
-        pipeline.run()
-        print(f"[INFO] Written to database for time range: {start_chunk}-{end_chunk}.")
+    except Exception as e:
+        print(f"An error inside chunker service occurred: {e}")
 
 
 if __name__ == "__main__":

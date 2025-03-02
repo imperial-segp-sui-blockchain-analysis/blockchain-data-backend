@@ -1,13 +1,39 @@
 services:
+  ingestor-worker:
+    image: fm822/segp_blockchain_fun_and_profit:ingestor
+    build:
+      context: .
+    command: ["target/release/blockchain-data-ingestor"]
+    deploy:
+      replicas: 4  # Number of replicas
+      restart_policy:
+        condition: on-failure
+    networks:
+      - app-network
+    expose:
+      - "8000"
+
+  ingestor:
+    image: nginx:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    environment:
+      - NGINX_PORT=8000
+    depends_on:
+      - ingestor-worker
+    networks:
+      - app-network
+
+
+
   analysis:
     build: 
       context: .
     working_dir: /backend-analysis-app/
     environment:
       - PYTHONPATH=/backend-analysis-app
-      - INGESTOR_ENDPOINT=host.docker.internal
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     command: [ "strawberry", "server", "src.endpoint.schema", "--port", "3000" ]
     ports:
       - "3000:3000"
@@ -20,9 +46,6 @@ services:
     command: ["flask", "run", "--host", "chrono_reports", "--port", "5000"]
     environment:
       - PYTHONPATH=/backend-analysis-app
-      - INGESTOR_ENDPOINT=host.docker.internal
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     ports: 
       - "5000:5000"
     working_dir: /backend-analysis-app/

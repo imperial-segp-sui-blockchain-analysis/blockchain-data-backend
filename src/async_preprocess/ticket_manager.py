@@ -14,29 +14,42 @@ MAX_TIME = int(datetime(2023, 5, 1).timestamp() * 1000)
 # Convert to milliseconds
 ticket_db = mongo_client["chunker_tickets"]["tickets"]
 
-MAX_DEADLOCK_ITERS = 10
+# deadlocks can happen if a worker dies in the middle of receiving a new ticket
+MAX_DEADLOCK_ITERS = 20
 
 
 # this class ensures to grant a ticket of time for a worker
 class TicketManager:
+    def get_time_cached(self) -> int:
+        start = ticket_db.find_one({"ticket_type": "start"})
+        if not start:
+            start = {"time": TicketManager.now_chunk()}
 
-    def now_chunk(self) -> int:
+        end = ticket_db.find_one({"ticket_type": "end"})
+        if not end:
+            end = {"time": TicketManager.now_chunk()}
+
+        return int(start["time"] - end["time"])
+
+    @staticmethod
+    def now_chunk() -> int:
         now = int(datetime.now().timestamp() * 1000)  # Current time in milliseconds
         return now - now % TICKET_SPAN
 
-    def wait(self) -> None:
+    @staticmethod
+    def wait() -> None:
         # random times to ensure all the workers slightly out of sync
-        time.sleep(random.uniform(0.1, 0.5))
+        time.sleep(random.uniform(0.1, 0.7))
 
     def __init__(self) -> None:
         now = self.now_chunk()
 
         # add start and end according to needs
         ticket_db.find_one_and_update(
-            {"ticket": "start"},
+            {"ticket_type": "start"},
             {
                 "$setOnInsert": {
-                    "ticket": "start",
+                    "ticket_type": "start",
                     "time": now,
                     "dirty": 0,
                 },
@@ -45,10 +58,10 @@ class TicketManager:
         )
 
         ticket_db.find_one_and_update(
-            {"ticket": "end"},
+            {"ticket_type": "end"},
             {
                 "$setOnInsert": {
-                    "ticket": "end",
+                    "ticket_type": "end",
                     "time": now,
                     "dirty": 0,
                 },
@@ -63,9 +76,12 @@ class TicketManager:
             start_ticket = None
 
             # busy wait until you own this start timestamp
-            for itr in range(MAX_DEADLOCK_ITERS):
+            for _ in range(MAX_DEADLOCK_ITERS):
                 start_ticket = ticket_db.find_one_and_update(
-                    {"ticket": "start", "dirty": 0},  # Match documents where dirty is 0
+                    {
+                        "ticket_type": "start",
+                        "dirty": 0,
+                    },  # Match documents where dirty is 0
                     {"$set": {"dirty": 1}},
                     return_document=True,  # Return the updated/inserted document
                 )
@@ -77,10 +93,10 @@ class TicketManager:
                 self.wait()
 
             # if we tried to get this document more than max iters and still not available, possible deadlock
-            # and thus we force take it from other threads
+            # and thus we force take it from other workers
             if not start_ticket:
                 start_ticket = ticket_db.find_one_and_update(
-                    {"ticket": "start"},  # Match documents where dirty is 0
+                    {"ticket_type": "start"},  # Match documents where dirty is 0
                     {"$set": {"dirty": 1}},
                     return_document=True,  # Return the updated/inserted document
                 )
@@ -92,21 +108,26 @@ class TicketManager:
             if now - earliest >= TICKET_SPAN:
                 new_earliest = earliest + TICKET_SPAN
                 ticket_db.update_one(
-                    {"ticket": "start"}, {"$set": {"time": new_earliest}}
+                    {"ticket_type": "start"}, {"$set": {"time": new_earliest}}
                 )
 
                 return earliest, new_earliest
         finally:
             # release the lock on this entry
-            ticket_db.update_one({"ticket": "start"}, {"$set": {"dirty": 0}})
+            ticket_db.find_one_and_update(
+                {"ticket_type": "start", "dirty": 1}, {"$set": {"dirty": 0}}
+            )
 
         try:
             end_ticket = None
 
-            # busy wait until you own this start timestamp
-            for itr in range(MAX_DEADLOCK_ITERS):
+            # busy wait until you own this end timestamp
+            for _ in range(MAX_DEADLOCK_ITERS):
                 end_ticket = ticket_db.find_one_and_update(
-                    {"ticket": "end", "dirty": 0},  # Match documents where dirty is 0
+                    {
+                        "ticket_type": "end",
+                        "dirty": 0,
+                    },  # Match documents where dirty is 0
                     {"$set": {"dirty": 1}},
                     return_document=True,  # Return the updated/inserted document
                 )
@@ -118,10 +139,10 @@ class TicketManager:
                 self.wait()
 
             # if we tried to get this document more than max iters and still not available, possible deadlock
-            # and thus we force take it from other threads
+            # and thus we force take it from other workers
             if not end_ticket:
                 end_ticket = ticket_db.find_one_and_update(
-                    {"ticket": "end"},  # Match documents where dirty is 0
+                    {"ticket_type": "end"},  # Match documents where dirty is 0
                     {"$set": {"dirty": 1}},
                     return_document=True,  # Return the updated/inserted document
                 )
@@ -132,7 +153,9 @@ class TicketManager:
             # if end ticket is not beyond the time
             if latest - TICKET_SPAN > MAX_TIME:
                 new_latest = latest - TICKET_SPAN
-                ticket_db.update_one({"ticket": "end"}, {"$set": {"time": new_latest}})
+                ticket_db.update_one(
+                    {"ticket_type": "end"}, {"$set": {"time": new_latest}}
+                )
 
                 return new_latest, latest
 
@@ -142,4 +165,6 @@ class TicketManager:
             )
         finally:
             # release the lock on this entry
-            ticket_db.update_one({"ticket": "end"}, {"$set": {"dirty": 0}})
+            ticket_db.find_one_and_update(
+                {"ticket_type": "end", "dirty": 1}, {"$set": {"dirty": 0}}
+            )

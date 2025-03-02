@@ -6,11 +6,11 @@ WORKDIR /backend-analysis-app/
 ENV PYTHONPATH=.:./src/:./endpoint/:./cpp_extensions/
 EXPOSE 3000
 
-# Copy the requirements file into the container
-COPY requirements.txt .
-
 # Install the Python dependencies
 RUN pip install --upgrade pip
+
+# Copy the requirements file into the container
+COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the application into the container

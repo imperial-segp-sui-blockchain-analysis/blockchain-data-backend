@@ -150,11 +150,11 @@ class Scheduler:
             trigger = CronTrigger(
                 day_of_week=end_day[:3],
                 hour=int(repeating_time[:2]),
-                minute=int(repeating_time[3:]),
+                minute=int(repeating_time[3:]) + 1,
             )
         elif req_schedule.periodicity == Periodicity.DAILY:
             trigger = CronTrigger(
-                hour=int(repeating_time[:2]), minute=int(repeating_time[3:])
+                hour=int(repeating_time[:2]), minute=int(repeating_time[3:]) + 1
             )
         else:
             raise ValueError(

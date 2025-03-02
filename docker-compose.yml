@@ -21,6 +21,8 @@ services:
     environment:
       - PYTHONPATH=/backend-analysis-app
       - INGESTOR_ENDPOINT=host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports: 
       - "5000:5000"
     working_dir: /backend-analysis-app/

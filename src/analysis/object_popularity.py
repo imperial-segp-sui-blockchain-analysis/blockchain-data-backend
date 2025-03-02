@@ -1,11 +1,10 @@
 from collections import defaultdict
 
 import numpy as np
-from src.utils.numerical_utils import fit_kde_dist
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState, add_merge, merge_dicts
 from src.transaction_history import Tx
-from src.result import LineChart, Result
+from src.result import BarChart, Result
 from src.analysis.analysis import Analysis
 
 
@@ -25,20 +24,55 @@ class ObjectPopularityState(AnalysisState):
             Result: In this case a linechart object is returned.
         """
         # define parameters needed for the BarChart result
-        x_label = "total object references (log10)"
+        x_label = "total object references (excluding 1 time access objects)"
         y_label = "% of objects"
         title: str = "Analysis: Object popularity"
         description: str = (
             "Across each transaction unique objects that are on chain are accessed. We are interested in seeing how many accesses does each object have."
         )
-        res: LineChart = LineChart(
-            self.__class__.__name__, title, description, x_label, y_label
+
+        res: BarChart = BarChart(
+            self.__class__.__name__, title, x_label, y_label, description
         )
 
         popularities = list(self.d.values())
-        x, pdf = fit_kde_dist(popularities)
+        filtered_popularity = [p for p in popularities if p > 1]
 
-        res.add_data(list(np.log(x)), pdf)
+        Q1 = np.percentile(filtered_popularity, 25)
+        Q3 = np.percentile(filtered_popularity, 75)
+        IQR = Q3 - Q1
+
+        normal_popularity_threshold = Q1 + 1.5 * IQR
+        high_popularity_threshold = Q3 + 3 * IQR
+        print(
+            f"normal threshold: {normal_popularity_threshold} and high threshold {high_popularity_threshold} analysing {len(filtered_popularity) / len(popularities)} of data"
+        )
+
+        normal_popularity = [
+            x for x in filtered_popularity if x <= normal_popularity_threshold
+        ]
+        high_popularity = [
+            x
+            for x in filtered_popularity
+            if normal_popularity_threshold < x <= high_popularity_threshold
+        ]
+        very_high_popularity = [
+            x for x in filtered_popularity if x > high_popularity_threshold
+        ]
+
+        buckets = {
+            "Normal Popularity (up to Q1 + 1.5 * IQR)": normal_popularity,
+            "High Popularity (Q1 + 1.5 * IQR to Q3 + 3 * IQR)": high_popularity,
+            "Very High Popularity (> Q3 + 3 * IQR)": very_high_popularity,
+        }
+
+        bin_labels = list(buckets.keys())
+        hist = [
+            (len(bucket) / len(filtered_popularity)) * 100
+            for bucket in buckets.values()
+        ]
+
+        res.add_data(bin_labels, hist)
 
         return res
 

@@ -1,7 +1,6 @@
 from collections import defaultdict
 from itertools import chain
 
-from src.utils.numerical_utils import fit_kde_dist
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import (
     AnalysisState,
@@ -10,11 +9,10 @@ from src.analysis.analysis_state import (
     merge_dicts,
 )
 from src.transaction_history import Tx
-from src.result import LineChart, Result
+from src.result import BarChart, Result
 from src.analysis.analysis import Analysis
 from typing import Any, List
 import numpy as np
-from numpy import ndarray
 
 
 class ObjectPeriodicityState(AnalysisState):
@@ -33,14 +31,13 @@ class ObjectPeriodicityState(AnalysisState):
         Returns:
             Result: A general way to interpret the results from this analysis.
         """
-        # get all time access intervals across all objects
         all_intervals: List[float] = list(
-            chain.from_iterable(intervals for intervals in self.d.values() if intervals)
+            chain.from_iterable(
+                intervals
+                for intervals in self.d.values()
+                if intervals and len(intervals) > 1
+            )
         )
-
-        x, pdf = fit_kde_dist(all_intervals)
-        x_to_log: ndarray[Any, Any] = np.array(x)
-        x_log: List[float] = list(np.log(x_to_log, out=x_to_log, where=x_to_log > 0))
 
         title: str = "Object access interval times"
         description: str = (
@@ -48,8 +45,31 @@ class ObjectPeriodicityState(AnalysisState):
         )
         x_label: str = "interval time (log10)"
         y_label: str = "% of times"
-        res = LineChart(self.__class__.__name__, title, description, x_label, y_label)
-        res.add_data(x_log, pdf)
+
+        res: BarChart = BarChart(
+            self.__class__.__name__, title, x_label, y_label, description
+        )
+        # Create 25 equal bins
+        # Calculate the 99th percentile
+        percentile_99 = np.percentile(all_intervals, 99)
+
+        bins: List[float] = list(np.linspace(min(all_intervals), percentile_99, num=25))
+        bins.append(float(max(all_intervals)))
+
+        h, e = np.histogram(all_intervals, bins=bins)
+        hist: List[Any] = list(h)
+        edges: List[Any] = list(e)
+
+        # Normalize hist to percentages
+        total = sum(hist)
+        hist_percentage: List[float] = [(x / total) * 100 for x in hist]
+
+        # Create bin labels (edges are converted to integers for bin ranges)
+        bin_labels: List[str] = [
+            f"{int(edges[i])}-{int(edges[i + 1])}" for i in range(len(edges) - 1)
+        ]
+
+        res.add_data(bin_labels, hist_percentage)
 
         return res
 

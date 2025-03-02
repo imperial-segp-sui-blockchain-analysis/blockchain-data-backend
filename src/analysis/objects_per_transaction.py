@@ -1,11 +1,9 @@
-from src.utils.numerical_utils import fit_kde_dist
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState
 from src.analysis.analysis import Analysis
 from src.transaction_history import Tx
-from src.result import LineChart, Result
+from src.result import BarChart, Result
 from typing import List
-import numpy as np
 
 
 class ObjectsPerTransactionState(AnalysisState):
@@ -26,18 +24,30 @@ class ObjectsPerTransactionState(AnalysisState):
             Result: The result in the form of a LineChart object
         """
 
-        x_label = "Objects in Transaction (log10)"
-        y_label = "% of transaction"
+        x_label = "Number of Objects in Tx"
+        y_label = "% of transactions"
         title: str = "Analysis: Objects Per Transaction"
         description: str = (
-            "Each transaction involves some number of objects, we can find the distribution of how many objects are in each transaction here."
+            "Each transaction involves some number of objects, we can find the distribution of how many objects are in each transaction here. whattt???"
+        )
+        res: BarChart = BarChart(
+            self.__class__.__name__, title, x_label, y_label, description
         )
 
-        res: LineChart = LineChart(
-            self.__class__.__name__, title, description, x_label, y_label
-        )
-        x, pdf = fit_kde_dist(self.obj_lens)
-        res.add_data(list(np.log(x)), pdf)
+        small_bucket = [x for x in self.obj_lens if 1 <= x <= 10]
+        medium_bucket = [x for x in self.obj_lens if 10 < x <= 100]
+        large_bucket = [x for x in self.obj_lens if x > 100]
+
+        buckets = {
+            "Small (1-10)": small_bucket,
+            "Medium (10-100)": medium_bucket,
+            "Large (100+)": large_bucket,
+        }
+
+        bin_labels = list(buckets.keys())
+        hist = [(len(bucket) / len(self.obj_lens)) * 100 for bucket in buckets.values()]
+
+        res.add_data(bin_labels, hist)
 
         return res
 

@@ -157,13 +157,14 @@ class StreamingContext:
     CHUNK_SIZE = 5
 
     def __init__(self, start: int, end: int):
-        self.bucket_size: int = math.ceil((end - start) / (self.MAX_POINTS * 1000))
+        self.bucket_size: int = math.ceil((end - start) / self.MAX_POINTS)
         self.bucket_count: int = 0
         self.bucket_total_x: int = 0
         self.bucket_total_y: float = 0
+        self.current_time: int = start
 
     def increment(self, x: int, y: float) -> None:
-        self.bucket_count += x
+        self.bucket_count += 1
         self.bucket_total_x += x
         self.bucket_total_y += y
 
@@ -185,18 +186,17 @@ async def stream_metric_data(
     start_timestamp = int(datetime.datetime.fromisoformat(start).timestamp() * 1000)
     end_timestamp = int(datetime.datetime.fromisoformat(end).timestamp() * 1000)
     data = metric_class(start_timestamp, end_timestamp).gen_res()
-    bucket_size = math.ceil(
-        (end_timestamp - start_timestamp) / (StreamingContext.MAX_POINTS * 1000)
-    )
     context = StreamingContext(start_timestamp, end_timestamp)
     stats = StreamingStats()
+    curr = start_timestamp
 
     if isinstance(data, AggegrateResult):
         for x, y in data.points:
+            print(x, y)
             stats.update_stats(y)
             context.increment(x, y)
 
-            if context.bucket_count == bucket_size:
+            if x - curr >= context.bucket_size:
                 # Get point values
                 x_, y_ = context.calculate_chunk()
                 yield [FloatPoint(x=x_, y=y_)]
@@ -206,6 +206,7 @@ async def stream_metric_data(
                 ]
 
                 context.reset_chunk()
+                context.current_time = x
 
     if context.bucket_count != 0:
         x_, y_ = context.calculate_chunk()

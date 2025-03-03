@@ -169,7 +169,7 @@ class Query:
 class Mutation:
     @strawberry.mutation
     async def request_analysis(
-        self, start: str, end: str, analyses: List[AnalysisType]
+        self, start: str, end: str, analyses: List[AnalysisType], schedule_id: str = ""
     ) -> AnalysisResolver:
         analysis_id = str(uuid.uuid4())
         metadata = ReportMetaData(
@@ -178,8 +178,10 @@ class Mutation:
             end=end,
             status="PENDING",
             selected_analyses=[a.value for a in analyses],
+            schedule_id=schedule_id,
         )
 
+        print(f"[DEBUG]: The schedule id is: {schedule_id}")
         metadata.persist()
 
         start_time: int = int(datetime.datetime.fromisoformat(start).timestamp() * 1000)

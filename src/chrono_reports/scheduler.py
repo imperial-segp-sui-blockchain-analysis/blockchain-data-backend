@@ -91,13 +91,12 @@ class Scheduler:
             start: "{start.isoformat()}.000Z"
             end: "{end.isoformat()}.000Z"
             analyses: {analyses_str}
+            scheduleId: "{schedule_id}"
         ) {{
             analysisId
         }}
         }}
         """
-
-        print(query)
 
         # Set up the request payload
         payload = {"query": query}

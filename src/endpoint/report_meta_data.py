@@ -1,6 +1,7 @@
 import json
 from typing import List
 
+from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.database.db_chunker import collect_chunks
 from src.database.db_entity import DBEntity
 from src.result import ErrorResult, Result
@@ -18,12 +19,14 @@ class ReportMetaData(DBEntity):
         end: str,
         status: str,
         selected_analyses: List[str],
+        schedule_id: str = "",
     ):
         self.report_id = report_id
         self.start = start
         self.end = end
         self.status = status
         self.selected_analyses = selected_analyses
+        self.schedule_id = schedule_id
 
     @staticmethod
     def empty_result_metadata() -> "ReportMetaData":
@@ -62,9 +65,11 @@ class ReportMetaData(DBEntity):
 
     @staticmethod
     def delete_from_db(report_id: str) -> None:
-        results_db["metadata"].delete_one({"serialized_obj.report_id": report_id})
+        report = ReportMetaData.fetch_from_db(report_id)
+        if report.status == "NOT_FOUND":
+            return
 
-        results_db["result_data"].delete_many({"report_id": report_id})
+        ScheduleMetaData.delete_report(report.schedule_id, report_id)
 
 
 # TODO: refactor away

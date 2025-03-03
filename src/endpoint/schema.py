@@ -4,6 +4,7 @@ import strawberry
 
 from typing import AsyncGenerator, Optional, List, Type
 import datetime
+import math
 
 from src.endpoint.analysis_type import AnalysisType
 from src.endpoint.schedule_meta_data import ScheduleMetaData
@@ -240,22 +241,50 @@ async def _stream_metric_data(
     end_timestamp = int(datetime.datetime.fromisoformat(end).timestamp() * 1000)
 
     data = metric_class(start_timestamp, end_timestamp).gen_res()
-    chunk_size = 50
+    bucket_size = math.ceil((end_timestamp - start_timestamp) / 250000)
+    chunk_size = 5
     chunky = []
     count = 0
+    bucket_count = 0
+    bucket_total_x = 0
+    bucket_total_y = 0
+    total_count = 0
 
     if isinstance(data, AggegrateResult):
         for x, y in data.points:
-            count += 1
-            chunky.append(FloatPoint(x=float(x), y=float(y)))
+            total_count += 1
+            bucket_count += 1
+            bucket_total_x += x
+            bucket_total_y += y
+
+            if bucket_count == bucket_size:
+                chunky.append(
+                    FloatPoint(
+                        x=float(bucket_total_x / bucket_count),
+                        y=float(bucket_total_y / bucket_count),
+                    )
+                )
+                bucket_count = 0
+                bucket_total_x = 0
+                bucket_total_y = 0
+                count += 1
 
             if count == chunk_size:
                 yield chunky
                 count = 0
                 chunky = []
 
+    if bucket_count != 0:
+        chunky.append(
+            FloatPoint(
+                x=float(bucket_total_x / bucket_count),
+                y=float(bucket_total_y / bucket_count),
+            )
+        )
     if chunky:
         yield chunky
+
+    print(f"DEBUG: {total_count}")
 
 
 @strawberry.type

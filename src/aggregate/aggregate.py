@@ -118,32 +118,42 @@ class TxPerUser(Aggregate):
 
 
 def populate_tps() -> None:
+    hour = 60 * 60 * 1000
     start = 1739793600000
     end = start + 60 * 60 * 1000
+    # final_time = 1740700800000
+    final_time = end + 2 * hour
 
-    input_stream = OnlineIngestorSource(start, end).get_input_stream()
     collection = db["transactionsPerSecond"]
     data_points = []
 
-    curr = start
-    count = 0
+    while end <= final_time:
+        input_stream = OnlineIngestorSource(start, end).get_input_stream()
+        collection = db["transactionsPerSecond"]
+        data_points = []
 
-    for tx in input_stream:
-        if tx.unix_time >= curr + 1000:
-            data_points.append({"x": curr, "y": count})
-            count = 0
-            curr += 1000
+        curr = start
+        count = 0
 
-        if tx.unix_time < curr + 1000:
-            count += 1
+        for tx in input_stream:
+            if tx.unix_time >= curr + 1000:
+                data_points.append({"x": curr, "y": count})
+                count = 0
+                curr += 1000
 
-    if data_points:
-        collection.insert_many(data_points)
-        print(
-            f"[SUCCESS] Inserted {len(data_points)} records into 'transactionsPerSecond' collection."
-        )
-    else:
-        print("[INFO] No valid data to insert.")
+            if tx.unix_time < curr + 1000:
+                count += 1
+
+        if data_points:
+            collection.insert_many(data_points)
+            print(
+                f"[SUCCESS] Inserted {len(data_points)} records into 'transactionsPerSecond' collection."
+            )
+        else:
+            print("[INFO] No valid data to insert.")
+
+        start += hour
+        end += hour
 
 
 def populate_objects_per_transaction() -> None:

@@ -1,3 +1,4 @@
+from datetime import datetime
 import json
 from typing import List
 
@@ -20,6 +21,7 @@ class ReportMetaData(DBEntity):
         status: str,
         selected_analyses: List[str],
         schedule_id: str = "",
+        name: str = "",
     ):
         self.report_id = report_id
         self.start = start
@@ -27,6 +29,12 @@ class ReportMetaData(DBEntity):
         self.status = status
         self.selected_analyses = selected_analyses
         self.schedule_id = schedule_id
+
+        # Count all entries
+        tot_reports = results_db["metadata"].count_documents({})
+        self.name = name or f"Report #{tot_reports}"
+
+        self.created_at = int(datetime.now().timestamp())
 
     @staticmethod
     def empty_result_metadata() -> "ReportMetaData":
@@ -51,6 +59,12 @@ class ReportMetaData(DBEntity):
     def persist(self) -> None:
         results_db["metadata"].insert_one(self.to_dict())
 
+    def update_db(self) -> None:
+        results_db["metadata"].update_one(
+            {"serialized_obj.report_id": self.report_id},
+            {"$set": self.to_dict()},
+        )
+
     @staticmethod
     def fetch_from_db(report_id: str) -> "ReportMetaData":
         record = results_db["metadata"].find_one(
@@ -64,12 +78,24 @@ class ReportMetaData(DBEntity):
             return ReportMetaData.not_found_result_metadata()
 
     @staticmethod
-    def delete_from_db(report_id: str) -> None:
+    def delete_from_db(report_id: str) -> bool:
         report = ReportMetaData.fetch_from_db(report_id)
         if report.status == "NOT_FOUND":
-            return
+            return False
 
         ScheduleMetaData.delete_report(report.schedule_id, report_id)
+        return True
+
+    @staticmethod
+    def rename(report_id: str, name: str) -> bool:
+        report = ReportMetaData.fetch_from_db(report_id)
+        if report.status == "NOT_FOUND":
+            return False
+
+        report.name = name
+        report.update_db()
+
+        return True
 
 
 # TODO: refactor away

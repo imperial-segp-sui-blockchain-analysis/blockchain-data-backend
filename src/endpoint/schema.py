@@ -50,8 +50,8 @@ class AnalysisResolver:
         return self.report_id
 
     @strawberry.field
-    def delete_report(self) -> None:
-        ReportMetaData.delete_from_db(self.report_id)
+    def delete_report(self) -> bool:
+        return ReportMetaData.delete_from_db(self.report_id)
 
     @strawberry.field
     def get_all_reports(self) -> List[str]:
@@ -68,6 +68,14 @@ class AnalysisResolver:
     @strawberry.field
     def status(self) -> str:
         return ReportMetaData.fetch_from_db(self.report_id).status
+
+    @strawberry.field
+    def created_at(self) -> int:
+        return ReportMetaData.fetch_from_db(self.report_id).created_at
+
+    @strawberry.field
+    def name(self) -> str:
+        return ReportMetaData.fetch_from_db(self.report_id).name
 
     @strawberry.field
     def selected_analyses(self) -> List[AnalysisType]:
@@ -116,7 +124,7 @@ class ScheduleResolver:
         return self.schedule_iden
 
     @strawberry.field
-    def delete_schedule(self) -> None:
+    def delete_schedule(self) -> bool:
         return ScheduleMetaData.delete_from_db(self.schedule_iden)
 
     @strawberry.field
@@ -136,6 +144,14 @@ class ScheduleResolver:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).status
 
     @strawberry.field
+    def created_at(self) -> int:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).created_at
+
+    @strawberry.field
+    def name(self) -> str:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).name
+
+    @strawberry.field
     def get_all_schedules(self) -> List[str]:
         return ScheduleMetaData.get_all_schedules()
 
@@ -144,11 +160,11 @@ class ScheduleResolver:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).report_ids
 
     @strawberry.field
-    def halt_schedule(self) -> None:
+    def halt_schedule(self) -> bool:
         return ScheduleMetaData.halt_schedule(self.schedule_iden)
 
     @strawberry.field
-    def continue_schedule(self) -> None:
+    def continue_schedule(self) -> bool:
         return ScheduleMetaData.continue_schedule(self.schedule_iden)
 
 
@@ -233,6 +249,18 @@ class Mutation:
         schedule.send_schedule()
 
         return ScheduleResolver(schedule_id)
+
+    @strawberry.mutation
+    async def rename_analysis(self, id: str, name: str) -> AnalysisResolver:
+
+        ReportMetaData.rename(id, name)
+        return AnalysisResolver(id)
+
+    @strawberry.mutation
+    async def rename_schedule(self, id: str, name: str) -> ScheduleResolver:
+
+        ScheduleMetaData.rename(id, name)
+        return ScheduleResolver(id)
 
 
 async def _stream_metric_data(

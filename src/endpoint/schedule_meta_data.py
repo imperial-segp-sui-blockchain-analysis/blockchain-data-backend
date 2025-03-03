@@ -1,3 +1,4 @@
+from datetime import datetime
 import os
 from typing import List
 
@@ -21,6 +22,7 @@ class ScheduleMetaData(DBEntity):
         start: str,
         end: str,
         selected_analyses: List[str],
+        name: str = "",
     ):
         self.schedule_id = schedule_id
         self.start = start
@@ -29,6 +31,11 @@ class ScheduleMetaData(DBEntity):
         self.periodicity = periodicity
         self.selected_analyses = selected_analyses
         self.report_ids: List[str] = []
+
+        tot_reports = scheduled_db.count_documents({})
+        self.name = name or f"Schedule #{tot_reports}"
+
+        self.created_at = int(datetime.now().timestamp())
 
     def persist(self) -> None:
         scheduled_db.insert_one(self.to_dict())
@@ -95,15 +102,20 @@ class ScheduleMetaData(DBEntity):
         return result is not None
 
     @staticmethod
-    def delete_from_db(schedule_id: str) -> None:
-        record = scheduled_db.find_one({"serialized_obj.schedule_id": schedule_id})
+    def delete_from_db(schedule_id: str) -> bool:
+        metadata = ScheduleMetaData.fetch_from_db(schedule_id)
+        if metadata.status == "NOT_FOUND":
+            return False
 
-        if record:
-            reports = record["serialized_obj"]["report_ids"]
-            scheduled_db.delete_one({"serialized_obj.schedule_id": schedule_id})
-            list(
-                map(lambda id: ScheduleMetaData.delete_report(schedule_id, id), reports)
+        scheduled_db.delete_one({"serialized_obj.schedule_id": metadata.schedule_id})
+        list(
+            map(
+                lambda id: ScheduleMetaData.delete_report(schedule_id, id),
+                metadata.report_ids,
             )
+        )
+
+        return True
 
     @staticmethod
     def delete_report(schedule_id: str, report_id: str) -> None:
@@ -118,33 +130,47 @@ class ScheduleMetaData(DBEntity):
         mongo_client["results"]["result_data"].delete_many({"report_id": report_id})
 
     @staticmethod
-    def add_report(schedule_id: str, report_id: str) -> None:
+    def add_report(schedule_id: str, report_id: str) -> bool:
         metadata = ScheduleMetaData.fetch_from_db(schedule_id)
         if metadata.status == "NOT_FOUND":
-            return
+            return False
 
         metadata.report_ids.append(report_id)
         metadata.update_db()
+        return True
 
     @staticmethod
-    def halt_schedule(schedule_id: str) -> None:
+    def halt_schedule(schedule_id: str) -> bool:
         metadata = ScheduleMetaData.fetch_from_db(schedule_id)
         if metadata.status == "NOT_FOUND":
-            return
+            return False
 
         metadata.status = "HALTED"
         metadata.update_db()
+        return True
 
     @staticmethod
-    def continue_schedule(schedule_id: str) -> None:
+    def continue_schedule(schedule_id: str) -> bool:
         metadata = ScheduleMetaData.fetch_from_db(schedule_id)
         if metadata.status == "NOT_FOUND":
-            return
+            return False
 
         if metadata.status != "HALTED":
-            return
+            return False
 
         metadata.status = "ACTIVE"
 
         metadata.update_db()
         metadata.send_schedule()
+        return True
+
+    @staticmethod
+    def rename(schedule_id: str, name: str) -> bool:
+        metadata = ScheduleMetaData.fetch_from_db(schedule_id)
+        if metadata.status == "NOT_FOUND":
+            return False
+
+        metadata.name = name
+        metadata.update_db()
+
+        return True

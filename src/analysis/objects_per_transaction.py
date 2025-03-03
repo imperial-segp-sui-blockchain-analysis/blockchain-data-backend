@@ -49,12 +49,7 @@ class ObjectsPerTransactionState(AnalysisState):
         hist = [(len(bucket) / len(self.obj_lens)) * 100 for bucket in buckets.values()]
 
         res.add_data(bin_labels, hist)
-        insight_bucket_sizes = (
-            "Bounds for buckets:\n"
-            "Small: between 1 and 10\n"
-            "Medium: between 10 and 100\n"
-            "Large: 100+"
-        )
+        insight_bucket_sizes = "Bounds for buckets:\nSmall: between 1 and 10\nMedium: between 10 and 100\nLarge: 100+"
         res.add_insight(insight_bucket_sizes)
 
         insight_agg = (

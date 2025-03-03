@@ -22,6 +22,7 @@ class Result(DBEntity):
         self.producer: str = producer
         self.title: str = title
         self.description: str = description
+        self.insights = []
 
     def add_insight(self, insight: str) -> None:
         self.insights.append(insight)

@@ -10,6 +10,8 @@ class Result(DBEntity):
         ABC: An abstract base class
     """
 
+    insights: List[str]
+
     def __init__(self, producer: str, title: str, description: str) -> None:
         """Creates a result object with a title and description
 
@@ -21,6 +23,9 @@ class Result(DBEntity):
         self.title: str = title
         self.description: str = description
 
+    def add_insight(self, insight: str) -> None:
+        self.insights.append(insight)
+
 
 class MultipleResult(Result):
     """An analysis result that can be interpreted as a list of results
@@ -30,7 +35,11 @@ class MultipleResult(Result):
     """
 
     def __init__(
-        self, producer: str, title: str, description: str, results: List[Result]
+        self,
+        producer: str,
+        title: str,
+        description: str,
+        results: List[Result],
     ) -> None:
         super().__init__(producer, title, description)
         self.results = results

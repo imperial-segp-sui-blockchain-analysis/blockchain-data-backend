@@ -4,6 +4,7 @@ from src.analysis.analysis import Analysis
 from src.transaction_history import Tx
 from src.result import BarChart, Result
 from typing import List
+import numpy as np
 
 
 class ObjectsPerTransactionState(AnalysisState):
@@ -39,16 +40,32 @@ class ObjectsPerTransactionState(AnalysisState):
         large_bucket = [x for x in self.obj_lens if x > 100]
 
         buckets = {
-            "Small (1-10)": small_bucket,
-            "Medium (10-100)": medium_bucket,
-            "Large (100+)": large_bucket,
+            "Small Tx": small_bucket,
+            "Medium Tx": medium_bucket,
+            "Large Tx": large_bucket,
         }
 
         bin_labels = list(buckets.keys())
         hist = [(len(bucket) / len(self.obj_lens)) * 100 for bucket in buckets.values()]
 
         res.add_data(bin_labels, hist)
+        insight_bucket_sizes = (
+            "Bounds for buckets:\n"
+            "Small: between 1 and 10\n"
+            "Medium: between 10 and 100\n"
+            "Large: 100+"
+        )
+        res.add_insight(insight_bucket_sizes)
 
+        insight_agg = (
+            "Aggregate metrics on transactions:\n"
+            f"Min number of objects in a transaction: {min(self.obj_lens)}\n"
+            f"Max number of objects in a transaction: {max(self.obj_lens)}\n"
+            f"Median number of objects in a transaction: {np.median(self.obj_lens)}\n"
+            f"Total transactions processed: {len(self.obj_lens)}"
+        )
+
+        res.add_insight(insight_agg)
         return res
 
 

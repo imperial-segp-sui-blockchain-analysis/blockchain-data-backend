@@ -61,9 +61,9 @@ class ObjectPopularityState(AnalysisState):
         ]
 
         buckets = {
-            "Normal Popularity (up to Q1 + 1.5 * IQR)": normal_popularity,
-            "High Popularity (Q1 + 1.5 * IQR to Q3 + 3 * IQR)": high_popularity,
-            "Very High Popularity (> Q3 + 3 * IQR)": very_high_popularity,
+            "Normal Popularity": normal_popularity,
+            "High Popularity": high_popularity,
+            "Very High Popularity": very_high_popularity,
         }
 
         bin_labels = list(buckets.keys())
@@ -73,6 +73,34 @@ class ObjectPopularityState(AnalysisState):
         ]
 
         res.add_data(bin_labels, hist)
+
+        insight_bounds = (
+            f"Bounds for buckets:\n"
+            f"Normal popularity bucket: {normal_popularity_threshold} or below\n"
+            f"High popularity bucket: between {normal_popularity_threshold} and {high_popularity_threshold}\n"
+            f"Very high popularity bucket: above {high_popularity_threshold}\n"
+            f"These are decided via Normal Popularity (up to Q1 + 1.5 * IQR), High Popularity (Q1 + 1.5 * IQR to Q3 + 3 * IQR), Very High Popularity (> Q3 + 3 * IQR)"
+        )
+
+        res.add_insight(insight_bounds)
+
+        insight_agg_non_zero = (
+            f"Aggregate metrics on all objects that reference >1 objects:\n"
+            f"Min: {min(filtered_popularity)}\n"
+            f"Max: {max(filtered_popularity)}\n"
+            f"Median: {np.median(filtered_popularity)}\n"
+            f"Total objects: {len(filtered_popularity)}"
+        )
+
+        res.add_insight(insight_agg_non_zero)
+
+        insight_string = (
+            f"Aggregate metrics on references for all objects:\n"
+            f"Total objects: {len(popularities)}"
+        )
+
+        # Save the combined insight string to the database
+        res.add_insight(insight_string)
 
         return res
 

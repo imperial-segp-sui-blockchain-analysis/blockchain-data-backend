@@ -17,6 +17,7 @@ class FloatPoint:
 @strawberry.interface
 class Data:
     label: Optional[str]
+    insights: Optional[List[str]]
 
 
 @strawberry.interface

@@ -19,9 +19,6 @@ class Periodicity(Enum):
     DAILY = "DAILY"
 
 
-results_db = mongo_client["results"]
-
-
 ANALYSIS_HOST = os.getenv("ANALYSIS_HOST", "analysis")
 
 url = f"http://{ANALYSIS_HOST}:3000/graphql"
@@ -42,27 +39,22 @@ class Scheduler:
         old_start: datetime, old_end: datetime
     ) -> Tuple[datetime, datetime]:
         now = datetime.now()
-        days_back = (now.weekday() - old_end.weekday()) % 7
-        if days_back == 0 and now < now.replace(
-            hour=old_end.hour, minute=old_end.minute
-        ):
-            # If today is the same weekday but the current time is before old_end's time, go back one week
-            days_back = 7
+        days_back = (now.weekday() - old_start.weekday()) % 7
 
-        # Calculate new end time with the correct past weekday
-        end = now - timedelta(days=days_back)
-        end = end.replace(
-            hour=old_end.hour,
-            minute=old_end.minute,
-            second=old_end.second,
+        # Calculate the new start time, ensuring it falls on the correct past weekday
+        start = now - timedelta(days=days_back)
+        start = start.replace(
+            hour=old_start.hour,
+            minute=old_start.minute,
+            second=old_start.second,
             microsecond=0,
         )
 
-        # Calculate how many days back start_hours is relative to end_hours
+        # Duration between old start and old end
         total_seconds = (old_end - old_start).total_seconds()
 
-        # Subtract from end time
-        start = end - timedelta(seconds=total_seconds)
+        # Set the new end time accordingly
+        end = start + timedelta(seconds=total_seconds)
 
         return start, end
 
@@ -96,14 +88,16 @@ class Scheduler:
         query = f"""
         mutation {{
         requestAnalysis(
-            start: "{start.isoformat()}Z"
-            end: "{end.isoformat()}Z"
+            start: "{start.isoformat()}.000Z"
+            end: "{end.isoformat()}.000Z"
             analyses: {analyses_str}
         ) {{
             analysisId
         }}
         }}
         """
+
+        print(query)
 
         # Set up the request payload
         payload = {"query": query}
@@ -165,6 +159,10 @@ class Scheduler:
             f"[CHRONO_DEBUG]: We are scheduling a report in time range: {req_schedule.start_time} - {req_schedule.end_time} and periodicity: {req_schedule.periodicity}"
         )
 
+        print(
+            f"[CHRONO_DEBUG]: We are scheduling between {req_schedule.start_time.strftime('%A')} and {req_schedule.end_time.strftime('%A')}"
+        )
+
         with scheduler_lock:
             scheduler.add_job(
                 Scheduler.make_report,
@@ -192,3 +190,11 @@ class Scheduler:
         self.end_time = end_time
         self.req_analysis = req_analysis
         self.periodicity = periodicity
+
+
+# if __name__ == "__main__":
+
+#     start = datetime(2025, 2, 21, 14, 0)
+#     end = datetime(2025, 2, 21, 14, 4)
+
+#     Scheduler.get_new_times(start, end)

@@ -1,11 +1,12 @@
 from dataclasses import dataclass
-from typing import Generator, List, Tuple, Any, DefaultDict
+import datetime
+import math
+from typing import AsyncGenerator, Generator, List, Tuple, Any, Type, Union
 from pymongo import MongoClient
 from pymongo.synchronous.collection import Collection
 from pymongo.synchronous.cursor import Cursor
-from collections import defaultdict
 
-from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
+from src.endpoint.primitives import FloatPoint, Statistic
 from src.result import AggegrateResult, Result
 from src.result_producer import ResultProducer
 import os
@@ -100,7 +101,7 @@ class TxPerSecond(Aggregate):
 
 
 class ObjectsPerTx(Aggregate):
-    NAME = "objectsPerTransaction"
+    NAME = "objectsPerSecond"
     TITLE = "Objects per transaction"
     DESCRIPTION = "Average number of objects used per transaction per second"
 
@@ -117,107 +118,99 @@ class TxPerUser(Aggregate):
         super().__init__(start, end)
 
 
-def populate_tps() -> None:
-    hour = 60 * 60 * 1000
-    start = 1739793600000
-    end = start + 60 * 60 * 1000
-    # final_time = 1740700800000
-    final_time = end + 2 * hour
+class StreamingStats:
 
-    collection = db["transactionsPerSecond"]
-    data_points = []
+    def __init__(self) -> None:
+        self.n: float = 0
+        self.mean: float = 0
+        self.M2: float = 0
+        self.min: float = math.inf
+        self.max: float = 0
 
-    while end <= final_time:
-        input_stream = OnlineIngestorSource(start, end).get_input_stream()
-        collection = db["transactionsPerSecond"]
-        data_points = []
+    def update_stats(self, x: float) -> None:
 
-        curr = start
-        count = 0
+        # Update variance info
+        self.n += 1
+        delta = x - self.mean
+        self.mean += delta / self.n
+        self.M2 += delta * (x - self.mean)
 
-        for tx in input_stream:
-            if tx.unix_time >= curr + 1000:
-                data_points.append({"x": curr, "y": count})
-                count = 0
-                curr += 1000
+        # Update min and max
+        self.min = min(x, self.min)
+        self.max = max(x, self.max)
 
-            if tx.unix_time < curr + 1000:
-                count += 1
+    def get_variance(self) -> float:
+        return self.M2 / (self.n - 1) if self.n > 1 else 0
 
-        if data_points:
-            collection.insert_many(data_points)
-            print(
-                f"[SUCCESS] Inserted {len(data_points)} records into 'transactionsPerSecond' collection."
-            )
-        else:
-            print("[INFO] No valid data to insert.")
-
-        start += hour
-        end += hour
+    def get_supported_stats(self) -> list[Tuple[str, float]]:
+        return [
+            ("min", self.min),
+            ("max", self.max),
+            ("mean", self.mean),
+            ("variance", self.get_variance()),
+        ]
 
 
-def populate_objects_per_transaction() -> None:
-    start = 1739793600000
-    end = start + 60 * 60 * 1000
+class StreamingContext:
 
-    input_stream = OnlineIngestorSource(start, end).get_input_stream()
-    collection = db["objectsPerTransaction"]
-    data_points = []
+    MAX_POINTS = 250
+    CHUNK_SIZE = 5
 
-    curr = start
-    object_count = 0
-    tx_count = 0
+    def __init__(self, start: int, end: int):
+        self.bucket_size: int = math.ceil((end - start) / (self.MAX_POINTS * 1000))
+        self.bucket_count: int = 0
+        self.bucket_total_x: int = 0
+        self.bucket_total_y: float = 0
 
-    for tx in input_stream:
-        if tx.unix_time >= curr + 1000:
-            data_points.append({"x": curr, "y": object_count / tx_count})
-            object_count = 0
-            tx_count = 0
-            curr += 1000
+    def increment(self, x: int, y: float) -> None:
+        self.bucket_count += x
+        self.bucket_total_x += x
+        self.bucket_total_y += y
 
-        if tx.unix_time < curr + 1000:
-            tx_count += 1
-            object_count += len(tx.objects)
-
-    if data_points:
-        collection.insert_many(data_points)
-        print(
-            f"[SUCCESS] Inserted {len(data_points)} records into 'objectsPerTransaction' collection."
+    def calculate_chunk(self) -> Tuple[float, float]:
+        return (
+            self.bucket_total_x / self.bucket_count,
+            self.bucket_total_y / self.bucket_count,
         )
-    else:
-        print("[INFO] No valid data to insert.")
+
+    def reset_chunk(self) -> None:
+        self.bucket_count = 0
+        self.bucket_total_x = 0
+        self.bucket_total_y = 0
 
 
-def populate_transactions_per_user() -> None:
-    start = 1739793600000
-    end = start + 60 * 60 * 1000
+async def stream_metric_data(
+    metric_class: Type[Aggregate], start: str, end: str
+) -> AsyncGenerator[List[Union[FloatPoint, Statistic]], None]:
+    start_timestamp = int(datetime.datetime.fromisoformat(start).timestamp() * 1000)
+    end_timestamp = int(datetime.datetime.fromisoformat(end).timestamp() * 1000)
+    data = metric_class(start_timestamp, end_timestamp).gen_res()
+    bucket_size = math.ceil(
+        (end_timestamp - start_timestamp) / (StreamingContext.MAX_POINTS * 1000)
+    )
+    context = StreamingContext(start_timestamp, end_timestamp)
+    stats = StreamingStats()
 
-    input_stream = OnlineIngestorSource(start, end).get_input_stream()
-    collection = db["transactionsPerUser"]
-    data_points = []
+    if isinstance(data, AggegrateResult):
+        for x, y in data.points:
+            stats.update_stats(y)
+            context.increment(x, y)
 
-    users: DefaultDict[str, int] = defaultdict(int)
-    curr = start
+            if context.bucket_count == bucket_size:
+                # Get point values
+                x_, y_ = context.calculate_chunk()
+                yield [FloatPoint(x=x_, y=y_)]
+                yield [
+                    Statistic(label=None, name=k, value=v)
+                    for k, v in stats.get_supported_stats()
+                ]
 
-    for tx in input_stream:
-        if tx.unix_time >= curr + 1000:
-            data_points.append({"x": curr, "y": sum(users.values()) / len(users)})
-            users = defaultdict(int)
-            curr += 1000
+                context.reset_chunk()
 
-        if tx.unix_time < curr + 1000:
-            users[tx.user.address] += 1
-
-    if data_points:
-        collection.insert_many(data_points)
-        print(
-            f"[SUCCESS] Inserted {len(data_points)} records into 'transactionsPerUser' collection."
-        )
-    else:
-        print("[INFO] No valid data to insert.")
-
-
-# if __name__ == "__main__":
-#     populate_tps()
-#     populate_objects_per_transaction()
-#     populate_transactions_per_user()
+    if context.bucket_count != 0:
+        x_, y_ = context.calculate_chunk()
+        yield [FloatPoint(x=x_, y=y_)]
+        yield [
+            Statistic(label=None, name=k, value=v)
+            for k, v in stats.get_supported_stats()
+        ]

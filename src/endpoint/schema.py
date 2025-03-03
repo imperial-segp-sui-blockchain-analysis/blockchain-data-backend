@@ -2,9 +2,8 @@ import threading
 import uuid
 import strawberry
 
-from typing import AsyncGenerator, Optional, List, Type
+from typing import AsyncGenerator, Optional, List, Union
 import datetime
-import math
 
 from src.endpoint.analysis_type import AnalysisType
 from src.endpoint.schedule_meta_data import ScheduleMetaData
@@ -20,9 +19,13 @@ from src.endpoint.report_meta_data import (
     ReportMetaData,
     fetch_result,
 )
-from src.result import AggegrateResult
 
-from src.aggregate.aggregate import TxPerSecond, ObjectsPerTx, TxPerUser, Aggregate
+from src.aggregate.aggregate import (
+    TxPerSecond,
+    ObjectsPerTx,
+    TxPerUser,
+    stream_metric_data,
+)
 from src.analysis.objects_per_transaction import ObjectsPerTransactionState
 
 from src.analysis.object_popularity import ObjectPopularityState
@@ -38,6 +41,7 @@ from src.endpoint.primitives import (
     FloatPoint,
     PairFloatData,
     PairStrData,
+    Statistic,
 )
 
 
@@ -234,84 +238,31 @@ class Mutation:
         return ScheduleResolver(schedule_id)
 
 
-async def _stream_metric_data(
-    metric_class: Type[Aggregate], start: str, end: str
-) -> AsyncGenerator[List[FloatPoint], None]:
-    start_timestamp = int(datetime.datetime.fromisoformat(start).timestamp() * 1000)
-    end_timestamp = int(datetime.datetime.fromisoformat(end).timestamp() * 1000)
-
-    data = metric_class(start_timestamp, end_timestamp).gen_res()
-    bucket_size = math.ceil((end_timestamp - start_timestamp) / 250000)
-    chunk_size = 5
-    chunky = []
-    count = 0
-    bucket_count = 0
-    bucket_total_x = 0
-    bucket_total_y = 0
-    total_count = 0
-
-    if isinstance(data, AggegrateResult):
-        for x, y in data.points:
-            total_count += 1
-            bucket_count += 1
-            bucket_total_x += x
-            bucket_total_y += y
-
-            if bucket_count == bucket_size:
-                chunky.append(
-                    FloatPoint(
-                        x=float(bucket_total_x / bucket_count),
-                        y=float(bucket_total_y / bucket_count),
-                    )
-                )
-                bucket_count = 0
-                bucket_total_x = 0
-                bucket_total_y = 0
-                count += 1
-
-            if count == chunk_size:
-                yield chunky
-                count = 0
-                chunky = []
-
-    if bucket_count != 0:
-        chunky.append(
-            FloatPoint(
-                x=float(bucket_total_x / bucket_count),
-                y=float(bucket_total_y / bucket_count),
-            )
-        )
-    if chunky:
-        yield chunky
-
-    print(f"DEBUG: {total_count}")
-
-
 @strawberry.type
 class Subscription:
 
     @strawberry.subscription
     async def transactions_per_second(
         self, start: str, end: str
-    ) -> AsyncGenerator[List[FloatPoint], None]:
-        return _stream_metric_data(TxPerSecond, start, end)
+    ) -> AsyncGenerator[List[Union[FloatPoint, Statistic]], None]:
+        return stream_metric_data(TxPerSecond, start, end)
 
     @strawberry.subscription
     async def objects_per_transaction(
         self, start: str, end: str
-    ) -> AsyncGenerator[List[FloatPoint], None]:
-        return _stream_metric_data(ObjectsPerTx, start, end)
+    ) -> AsyncGenerator[List[Union[FloatPoint, Statistic]], None]:
+        return stream_metric_data(ObjectsPerTx, start, end)
 
     @strawberry.subscription
     async def transactions_per_user(
         self, start: str, end: str
-    ) -> AsyncGenerator[List[FloatPoint], None]:
-        return _stream_metric_data(TxPerUser, start, end)
+    ) -> AsyncGenerator[List[Union[FloatPoint, Statistic]], None]:
+        return stream_metric_data(TxPerUser, start, end)
 
 
 schema = strawberry.Schema(
     query=Query,
     subscription=Subscription,
-    types=[PairFloatData, PairStrData, Cluster, ClusterData],
+    types=[PairFloatData, PairStrData, Cluster, ClusterData, Statistic],
     mutation=Mutation,
 )

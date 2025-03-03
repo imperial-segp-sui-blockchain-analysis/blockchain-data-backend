@@ -192,7 +192,6 @@ async def stream_metric_data(
 
     if isinstance(data, AggegrateResult):
         for x, y in data.points:
-            print(x, y)
             stats.update_stats(y)
             context.increment(x, y)
 

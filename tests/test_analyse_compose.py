@@ -122,18 +122,18 @@ def test_object_clustering_compose_basic() -> None:
 
     obj1_hash = 444
 
-    cluster1 = Cluster(my_hash=123, transaction_id="tx1")
-    cluster2 = Cluster(my_hash=456, transaction_id="tx2")
+    cluster1 = Cluster(my_hash=123, value="tx1")
+    cluster2 = Cluster(my_hash=456, value="tx2")
 
     state1.clusters[obj1_hash] = cluster1
     state2.clusters[obj1_hash] = cluster2
 
     composed = ObjectClusteringCompose.compose(state1, state2)
     print(composed.clusters[obj1_hash])
-    assert composed.clusters[obj1_hash].transaction_id == "tx1"
+    assert composed.clusters[obj1_hash].value == "tx1"
     # TODO: Figure out why our own cluster is "merged" within itself
     assert len(composed.clusters[obj1_hash].merged_with) == 2
-    assert composed.clusters[obj1_hash].merged_with[1].transaction_id == "tx2"
+    assert composed.clusters[obj1_hash].merged_with[1].value == "tx2"
 
 
 def test_object_clustering_compose_advanced() -> None:
@@ -143,12 +143,12 @@ def test_object_clustering_compose_advanced() -> None:
     obj1_hash = 444
     obj2_hash = 555
 
-    cluster1 = Cluster(my_hash=123, transaction_id="tx1")
-    cluster2 = Cluster(my_hash=456, transaction_id="tx2")
-    cluster3 = Cluster(my_hash=789, transaction_id="tx3")
-    cluster4 = Cluster(my_hash=101112, transaction_id="tx4")
-    cluster5 = Cluster(my_hash=131415, transaction_id="tx5")
-    cluster6 = Cluster(my_hash=161718, transaction_id="tx6")
+    cluster1 = Cluster(my_hash=123, value="tx1")
+    cluster2 = Cluster(my_hash=456, value="tx2")
+    cluster3 = Cluster(my_hash=789, value="tx3")
+    cluster4 = Cluster(my_hash=101112, value="tx4")
+    cluster5 = Cluster(my_hash=131415, value="tx5")
+    cluster6 = Cluster(my_hash=161718, value="tx6")
 
     """Cluster 1
           tx1 (leader)
@@ -205,9 +205,9 @@ def test_object_clustering_compose_advanced() -> None:
     # Create new cluster which uses completey different objects
     state3 = ObjectClusteringState()
 
-    state3.clusters[obj2_hash] = Cluster(my_hash=999, transaction_id="tx7")
+    state3.clusters[obj2_hash] = Cluster(my_hash=999, value="tx7")
 
     composed = ObjectClusteringCompose.compose(composed, state3)
     assert list(composed.clusters.keys()) == [obj1_hash, obj2_hash]
-    assert composed.clusters[obj2_hash].leader.transaction_id == "tx7"
+    assert composed.clusters[obj2_hash].leader.value == "tx7"
     assert composed.clusters[obj1_hash].leader == cluster1

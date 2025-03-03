@@ -6,6 +6,7 @@ from typing import AsyncGenerator, Optional, List, Type
 import datetime
 
 from src.endpoint.analysis_type import AnalysisType
+from src.endpoint.progress_loader import ProgressLoader
 from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.async_preprocess.compose_pipeline.analysis_state_source import (
     AnalysisStateSource,
@@ -214,9 +215,11 @@ class Mutation:
             analysis_id: str,
         ) -> None:
             input_source = AnalysisStateSource(start_time, end_time, req_states)
-            compose_stages: List[ComposeAnalysis[AnalysisState]] = list(
-                map(ComposeAnalysis.to_compose, req_states)
-            )
+            loader = ProgressLoader(analysis_id)
+            compose_stages: List[ComposeAnalysis[AnalysisState]] = [
+                ComposeAnalysis.to_compose(s, progress_loader=loader)
+                for s in req_states
+            ]
 
             consumer = ResultConsumer(analysis_id)
             Pipeline(input_source, compose_stages, consumer).run()

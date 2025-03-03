@@ -1,9 +1,10 @@
 from src.analysis.analysis import Analysis
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState
+from src.endpoint.progress_loader import ProgressLoader
 from src.transaction_history import Tx
 from src.result import LineChart, MultipleResult, Result
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 import numpy as np
 
 
@@ -126,8 +127,8 @@ class ChainLoad(Analysis[ChainLoadState]):
 
 
 class ChainLoadCompose(ComposeAnalysis[ChainLoadState]):
-    def __init__(self) -> None:
-        super().__init__(ChainLoadState())
+    def __init__(self, progress_loader: Optional[ProgressLoader] = None) -> None:
+        super().__init__(ChainLoadState(), progress_loader=progress_loader)
 
     @staticmethod
     def compose(this: ChainLoadState, other: ChainLoadState) -> ChainLoadState:

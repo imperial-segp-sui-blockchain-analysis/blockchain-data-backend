@@ -1,6 +1,7 @@
 from typing import Any, Generic, List, Optional, TypeVar
 from collections import deque
 
+from src.endpoint.progress_loader import ProgressLoader
 from src.pipeline.stage import IdentityStage, Source, Stage
 from src.pipeline.consumer import Consumer
 
@@ -17,6 +18,7 @@ class Pipeline(Generic[T, S]):
         # TODO: make type checking more strict between stages
         stages: List[StageType],
         out_consumer: Consumer[S],
+        progress_loader: Optional[ProgressLoader] = None,
         capacity: Optional[int] = None,
     ) -> None:
         self.source = source
@@ -24,6 +26,7 @@ class Pipeline(Generic[T, S]):
         self.stages = stages
         self.out_consumer = out_consumer
         self.capacity = capacity or len(self.stages)
+        self.progress_loader = progress_loader
 
     def run(self) -> None:
         stages: List[Any] = self.stages

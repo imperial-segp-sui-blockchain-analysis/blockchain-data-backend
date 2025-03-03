@@ -1,6 +1,8 @@
 from collections import defaultdict
+from typing import Optional
 
 import numpy as np
+from src.endpoint.progress_loader import ProgressLoader
 from src.utils.numerical_utils import fit_kde_dist
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState, add_merge, merge_dicts
@@ -62,8 +64,8 @@ class ObjectPopularity(Analysis[ObjectPopularityState]):
 
 
 class ObjectPopularityCompose(ComposeAnalysis[ObjectPopularityState]):
-    def __init__(self) -> None:
-        super().__init__(ObjectPopularityState())
+    def __init__(self, progress_loader: Optional[ProgressLoader] = None) -> None:
+        super().__init__(ObjectPopularityState(), progress_loader=progress_loader)
 
     @staticmethod
     def compose(

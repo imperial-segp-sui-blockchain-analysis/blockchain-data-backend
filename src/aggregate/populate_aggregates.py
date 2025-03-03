@@ -18,7 +18,7 @@ client: MongoClient[Any] = MongoClient(MONGO_URI)
 db = client[MONGO_DB]
 
 
-class TPSProcessor:
+class TransactionsPerSecond:
     """Transactions Per Second Processor"""
 
     def __init__(self, start: int):
@@ -46,41 +46,36 @@ class TPSProcessor:
             print("[INFO] No valid data to insert.")
 
 
-class ObjectsPerTxProcessor:
+class ObjectsPerSecond:
     """Objects Per Transaction Processor"""
 
+
     def __init__(self, start: int):
-        self.collection = db["objectsPerTransaction"]
+        self.collection = db["objectsPerSecond"]
         self.data_points = []
         self.curr = start
-        self.object_count = 0
-        self.tx_count = 0
+        self.count = 0
 
     def process_tx(self, tx: Tx):
         if tx.unix_time >= self.curr + 1000:
-            if self.tx_count > 0:
-                self.data_points.append(
-                    {"x": self.curr, "y": self.object_count / self.tx_count}
-                )
-            self.object_count = 0
-            self.tx_count = 0
+            self.data_points.append({"x": self.curr, "y": self.count})
+            self.count = 0
             self.curr += 1000
 
         if tx.unix_time < self.curr + 1000:
-            self.tx_count += 1
-            self.object_count += len(tx.objects)
+            self.count += len(tx.objects)
 
     def push_data(self):
         if self.data_points:
             self.collection.insert_many(self.data_points)
             print(
-                f"[SUCCESS] Inserted {len(self.data_points)} records into 'objectsPerTransaction' collection."
+                f"[SUCCESS] Inserted {len(self.data_points)} records into 'objectsPerSecond' collection."
             )
         else:
             print("[INFO] No valid data to insert.")
 
 
-class TxPerUserProcessor:
+class TransactionsPerUserPerSecond:
     """Transactions Per User Processor"""
 
     def __init__(self, start: int):
@@ -121,9 +116,9 @@ def populate_aggregates(start_time: int, final_time: int) -> None:
         input_stream = OnlineIngestorSource(start, end).get_input_stream()
 
         # Initialize processors
-        tps_processor = TPSProcessor(start)
-        obj_per_tx_processor = ObjectsPerTxProcessor(start)
-        tx_per_user_processor = TxPerUserProcessor(start)
+        tps_processor = TransactionsPerSecond(start)
+        obj_per_tx_processor = ObjectsPerSecond(start)
+        tx_per_user_processor = TransactionsPerUserPerSecond(start)
 
         for tx in input_stream:
             tps_processor.process_tx(tx)

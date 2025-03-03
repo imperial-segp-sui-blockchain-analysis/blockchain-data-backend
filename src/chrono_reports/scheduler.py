@@ -1,13 +1,17 @@
 from datetime import datetime, timedelta
 from enum import Enum
 import os
+import threading
 import requests
-import schedule
-from typing import Dict, List, Tuple
+from typing import List, Tuple
 
 from src.endpoint.analysis_type import AnalysisType
 from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.database.mongo_client import mongo_client
+
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.jobstores.mongodb import MongoDBJobStore
+from apscheduler.triggers.cron import CronTrigger
 
 
 class Periodicity(Enum):
@@ -21,7 +25,15 @@ results_db = mongo_client["results"]
 ANALYSIS_HOST = os.getenv("ANALYSIS_HOST", "analysis")
 
 url = f"http://{ANALYSIS_HOST}:3000/graphql"
-scheduled_jobs: Dict[str, schedule.Job] = {}
+
+mongo_jobstore = MongoDBJobStore(
+    client=mongo_client, database="scheduler_db", collection="jobs", threaded=True
+)
+scheduler = BackgroundScheduler()
+
+scheduler.add_jobstore(mongo_jobstore)
+scheduler.start()
+scheduler_lock = threading.Lock()
 
 
 class Scheduler:
@@ -64,13 +76,15 @@ class Scheduler:
     ) -> None:
         """Generates a report with a calculated time window based on total duration."""
 
+        # if deleted, remove it
         if not ScheduleMetaData.exists_in_db(schedule_id):
-            if schedule_id in scheduled_jobs:
-                schedule.cancel_job(scheduled_jobs.pop(schedule_id))
+            with scheduler_lock:
+                scheduler.remove_job(str(schedule_id))
 
+        # if halted, remove it
         if ScheduleMetaData.fetch_from_db(schedule_id).status == "HALTED":
-            if schedule_id in scheduled_jobs:
-                schedule.cancel_job(scheduled_jobs.pop(schedule_id))
+            with scheduler_lock:
+                scheduler.remove_job(str(schedule_id))
 
         # Get the new time window
         start, end = Scheduler.get_new_times(old_start, old_end)
@@ -131,10 +145,17 @@ class Scheduler:
         if req_schedule.periodicity == Periodicity.WEEKLY:
             # get day of the week in lowercase as it is the property of schedule
             end_day = req_schedule.end_time.strftime("%A").lower()
+            print(f"THE DAY IS {end_day}")
             # the end day that we should run the job at is at the end of our time range
-            job: schedule.Job = getattr(schedule.every(), end_day)
+            trigger = CronTrigger(
+                day_of_week=end_day[:3],
+                hour=int(repeating_time[:2]),
+                minute=int(repeating_time[3:]) + 1,
+            )
         elif req_schedule.periodicity == Periodicity.DAILY:
-            job = schedule.every().day
+            trigger = CronTrigger(
+                hour=int(repeating_time[:2]), minute=int(repeating_time[3:]) + 1
+            )
         else:
             raise ValueError(
                 f"Schedule periodicity {req_schedule.periodicity} provided is invalid."
@@ -144,15 +165,19 @@ class Scheduler:
             f"[CHRONO_DEBUG]: We are scheduling a report in time range: {req_schedule.start_time} - {req_schedule.end_time} and periodicity: {req_schedule.periodicity}"
         )
 
-        job = job.at(repeating_time).do(
-            Scheduler.make_report,
-            req_schedule.schedule_id,
-            req_schedule.req_analysis,
-            req_schedule.start_time,
-            req_schedule.end_time,
-        )
-
-        scheduled_jobs[req_schedule.schedule_id] = job
+        with scheduler_lock:
+            scheduler.add_job(
+                Scheduler.make_report,
+                trigger=trigger,
+                args=[
+                    req_schedule.schedule_id,
+                    req_schedule.req_analysis,
+                    req_schedule.start_time,
+                    req_schedule.end_time,
+                ],
+                id=str(req_schedule.schedule_id),
+                replace_existing=True,
+            )
 
     def __init__(
         self,
@@ -162,7 +187,6 @@ class Scheduler:
         req_analysis: List[AnalysisType],
         periodicity: Periodicity,
     ) -> None:
-
         self.schedule_id = schedule_id
         self.start_time = start_time
         self.end_time = end_time

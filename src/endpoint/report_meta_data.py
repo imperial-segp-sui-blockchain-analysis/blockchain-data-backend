@@ -1,5 +1,7 @@
+import json
 from typing import List
 
+from src.database.db_chunker import collect_chunks
 from src.database.db_entity import DBEntity
 from src.result import ErrorResult, Result
 from src.database.mongo_client import mongo_client
@@ -76,8 +78,18 @@ def fetch_result(report_id: str, producer_tag: str) -> Result:
         {"report_id": report_id, "producer": producer_tag}
     )
 
-    if record:
-        return Result.to_entity(record["result"])
-    else:
+    if record is None:
         print("[ERROR] Result not found")
         return ErrorResult("Result not found")
+
+    chunk_ids: List[str] = record["result"]
+
+    json_string = collect_chunks(results_db["result_data"], chunk_ids)
+
+    if json_string is None:
+        print("[ERROR] Found empty json string from chunker")
+        return ErrorResult("Chunk Missing")
+
+    result_dict = json.loads(json_string)
+
+    return Result.to_entity(result_dict)

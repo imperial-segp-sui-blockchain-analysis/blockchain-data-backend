@@ -16,8 +16,8 @@ import uuid
 class Cluster(DBEntity):
     init_number: int = 0
 
-    def __init__(self, my_hash: int, transaction_id: str) -> None:
-        self.transaction_id: str = transaction_id
+    def __init__(self, my_hash: int, value: str) -> None:
+        self.value: str = value
         self.my_hash = my_hash
         self.number: int = Cluster.init_number
         Cluster.init_number += 1
@@ -27,10 +27,10 @@ class Cluster(DBEntity):
         self.connected: Set[str] = set()
 
     def __str__(self) -> str:
-        return f"Cluster {self.transaction_id} with leader {self.leader.transaction_id}\n\tMerged with: {self.merged_with}\n\tConnected: {self.connected}"
+        return f"Cluster {self.value} with leader {self.leader.value}\n\tMerged with: {self.merged_with}\n\tConnected: {self.connected}"
 
     def __repr__(self) -> str:
-        return f"Cluster {self.transaction_id} with leader {self.leader.transaction_id}"
+        return f"Cluster {self.value} with leader {self.leader.value}"
 
     def union(self, other: "Cluster") -> None:
         # self.cluster = self.cluster.union(other.cluster)
@@ -47,8 +47,8 @@ class Cluster(DBEntity):
             other_leader.merged_with = []
             other_leader.seen = set()
 
-        self.connected.add(other.transaction_id)
-        other.connected.add(self.transaction_id)
+        self.connected.add(other.value)
+        other.connected.add(self.value)
 
 
 class ObjectClusteringState(AnalysisState):
@@ -84,7 +84,7 @@ class ObjectClusteringState(AnalysisState):
                 producer: str = uuid.uuid1().hex
                 uuids.append(producer)
                 sizes.append(len(data.seen))
-                nodes: List[str] = [x.transaction_id for x in data.merged_with]
+                nodes: List[str] = [x.value for x in data.merged_with]
                 adj: List[List[str]] = [list(x.connected) for x in data.merged_with]
                 results.append(
                     ClusterResult(

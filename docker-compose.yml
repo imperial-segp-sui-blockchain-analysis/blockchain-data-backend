@@ -1,8 +1,6 @@
 services:
   ingestor-worker:
     image: fm822/segp_blockchain_fun_and_profit:ingestor
-    build:
-      context: .
     command: ["target/release/blockchain-data-ingestor"]
     deploy:
       replicas: 4  # Number of replicas

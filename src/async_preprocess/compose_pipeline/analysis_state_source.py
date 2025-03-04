@@ -1,8 +1,7 @@
-import base64
-from functools import reduce
 import json
 from typing import Dict, Generator, List
 
+from src.database.db_chunker import collect_chunks
 from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 
 from src.async_preprocess.chunker import CHUNK_RANGE
@@ -45,15 +44,15 @@ class AnalysisStateSource(Source[AnalysisState]):
                 results_to_chunk_ids: Dict[str, List[str]] = metadata["chunk_ids"]
 
                 for _, chunk_id_list in results_to_chunk_ids.items():
-                    chunks_dict = self.data.find({"_id": {"$in": chunk_id_list}})
 
-                    values = []
-                    for chunk in chunks_dict:
-                        values.append(chunk["value"])
+                    result_string = collect_chunks(self.data, chunk_id_list)
 
-                    result_dict = json.loads(
-                        base64.b64decode(reduce(lambda x, y: x + y, values))
-                    )
+                    if result_string is None:
+                        print("[ERROR] Failure in chunk collection")
+                        yield AnalysisState.empty()
+                        continue
+
+                    result_dict = json.loads(result_string)
 
                     state = AnalysisState.to_entity(result_dict)
                     # if we aren't expecting it, skip it

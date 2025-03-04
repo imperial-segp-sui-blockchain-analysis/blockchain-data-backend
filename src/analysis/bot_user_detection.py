@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Callable, Iterable, List, Optional, Tuple
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState, merge_dicts
-from src.endpoint.progress_loader import ProgressLoader
+from src.progress.loader import Loader
 from src.result import MultipleResult, Result, ScatterPlot
 from src.analysis.analysis import Analysis
 from src.transaction_history import Sender, Tx
@@ -142,7 +142,7 @@ class BotDetection(Analysis[BotDetectionState]):
 
 
 class BotDetectionCompose(ComposeAnalysis[BotDetectionState]):
-    def __init__(self, progress_loader: Optional[ProgressLoader] = None) -> None:
+    def __init__(self, progress_loader: Optional[Loader] = None) -> None:
         super().__init__(BotDetectionState(), progress_loader=progress_loader)
 
     @staticmethod

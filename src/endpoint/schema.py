@@ -6,7 +6,6 @@ from typing import AsyncGenerator, Optional, List, Type
 import datetime
 
 from src.endpoint.analysis_type import AnalysisType
-from src.endpoint.progress_loader import ProgressLoader
 from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.async_preprocess.compose_pipeline.analysis_state_source import (
     AnalysisStateSource,
@@ -20,6 +19,7 @@ from src.endpoint.report_meta_data import (
     ReportMetaData,
     fetch_result,
 )
+from src.progress.progress_loader import ProgressLoader
 from src.result import AggegrateResult
 
 from src.aggregate.aggregate import TxPerSecond, ObjectsPerTx, TxPerUser, Aggregate
@@ -77,6 +77,10 @@ class AnalysisResolver:
     @strawberry.field
     def name(self) -> str:
         return ReportMetaData.fetch_from_db(self.report_id).name
+
+    @strawberry.field
+    def progress(self) -> float:
+        return ReportMetaData.fetch_from_db(self.report_id).progress
 
     @strawberry.field
     def selected_analyses(self) -> List[AnalysisType]:

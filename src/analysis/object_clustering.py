@@ -1,7 +1,7 @@
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.database.db_entity import DBEntity
 from src.analysis.analysis_state import AnalysisState
-from src.endpoint.progress_loader import ProgressLoader
+from src.progress.loader import Loader
 from src.transaction_history import ChainObject, Tx
 from src.result import (
     ClusterResult,
@@ -135,7 +135,7 @@ class ObjectClustering(Analysis[ObjectClusteringState]):
 
 
 class ObjectClusteringCompose(ComposeAnalysis[ObjectClusteringState]):
-    def __init__(self, progress_loader: Optional[ProgressLoader] = None) -> None:
+    def __init__(self, progress_loader: Optional[Loader] = None) -> None:
         super().__init__(ObjectClusteringState(), progress_loader=progress_loader)
 
     @staticmethod

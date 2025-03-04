@@ -1,7 +1,7 @@
 from abc import abstractmethod
 from typing import Callable, Generator, Generic, Optional, TypeVar
 
-from src.endpoint.progress_loader import ProgressLoader
+from src.progress.loader import Loader
 from src.utils.class_utils import get_all_subclasses
 from src.pipeline.consumer import Consumer
 from src.analysis.analysis_state import AnalysisState
@@ -39,7 +39,7 @@ class ComposeAnalysis(Stage[T, T]):
     def __init__(
         self,
         state: Optional[T] = None,
-        progress_loader: Optional[ProgressLoader] = None,
+        progress_loader: Optional[Loader] = None,
     ) -> None:
         self.progress_loader = progress_loader
         if state:
@@ -81,7 +81,7 @@ class ComposeAnalysis(Stage[T, T]):
 
     @classmethod
     def to_compose(
-        cls, state: T, progress_loader: Optional[ProgressLoader] = None
+        cls, state: T, progress_loader: Optional[Loader] = None
     ) -> "ComposeAnalysis[T]":
         """Finds and returns an instance of the composer class for the given state."""
 

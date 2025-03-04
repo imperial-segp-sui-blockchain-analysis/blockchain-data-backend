@@ -1,7 +1,7 @@
 from typing import Any, Generic, List, Optional, TypeVar
 from collections import deque
 
-from src.endpoint.progress_loader import ProgressLoader
+from src.progress.progress_loader import ProgressLoader
 from src.pipeline.stage import IdentityStage, Source, Stage
 from src.pipeline.consumer import Consumer
 

@@ -1,6 +1,5 @@
 from typing import Generator, List, Optional, Tuple
 from src.database.db_entity import DBEntity
-import uuid
 
 
 class Result(DBEntity):
@@ -169,13 +168,6 @@ class Node(DBEntity):
         self.id = id
 
 
-class Cluster(DBEntity):
-    def __init__(self, id: str, nodes: List[Node], links: List[Link]) -> None:
-        self.id = id
-        self.nodes = nodes
-        self.links = links
-
-
 class ClustersResult(Result):
     def __init__(
         self,
@@ -192,6 +184,12 @@ class ClustersResult(Result):
         self.sizes = sizes
 
 
+class ClusterNode(DBEntity):
+    def __init__(self, node_id: str, nodes: List[str]) -> None:
+        self.node_id = node_id
+        self.nodes = nodes
+
+
 class ClusterResult(Result):
     def __init__(
         self,
@@ -200,25 +198,12 @@ class ClusterResult(Result):
         description: str,
         transactions: List[str],
         connected_to: List[List[str]],
+        nodes_list: List[List[str]],
     ):
         super().__init__(producer, title, description)
         self.transactions = transactions
         self.connected_to = connected_to
-
-    @staticmethod
-    def to_cluster(connections: List[Tuple[str, List[str]]]) -> Cluster:
-        links: set[Link] = set()
-        transactions: List[Node] = []
-        print(connections)
-        for x, ys in connections:
-            transactions.append(Node(x))
-            links.update((Link(x, y) for y in ys))
-
-        return Cluster(
-            str(uuid.uuid1().int),
-            transactions,
-            list(links),
-        )
+        self.nodes_list = nodes_list
 
 
 class EmptyResult(Result):

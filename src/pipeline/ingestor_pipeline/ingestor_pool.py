@@ -1,12 +1,14 @@
+import multiprocessing
 import os
 import asyncio
-import queue
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, Generator, Optional
 from gql import Client, gql
 from gql.transport.websockets import WebsocketsTransport
 
 from src.pipeline.ingestor_pipeline.ingest_graphql_builder import build_ingestor_query
+
+MAX_TRANSACTIONS = 1000
 
 
 class Ingestor:
@@ -24,7 +26,7 @@ class Ingestor:
                 url="ws://{}:8000/graphql/ws/".format(ingestor_endpoint)
             )
 
-    async def subscribe_to_transactions(self, q: queue.Queue[Dict[str, Any]]) -> None:
+    async def subscribe_to_transactions(self, q: multiprocessing.Queue[Any]) -> None:
         """
         Subscribe to transactions and put the results into a queue.
         """
@@ -67,7 +69,7 @@ class IngestorPool:
         """
         Run ingestors concurrently using threads and a shared queue.
         """
-        q: queue.Queue[Dict[str, Any]] = queue.Queue()
+        q: multiprocessing.Queue[Any] = multiprocessing.Queue(maxsize=1000)
 
         # Thread function to run each ingestor's subscription
         def thread_function(ingestor: Ingestor) -> None:
@@ -82,9 +84,8 @@ class IngestorPool:
 
             try:
                 while any(future.running() for future in futures):
-                    while not q.empty():
-                        for transaction in q.get()["transactionStream"]["transactions"]:
-                            yield transaction
+                    for transaction in q.get()["transactionStream"]["transactions"]:
+                        yield transaction
             except KeyboardInterrupt:
                 print("[INFO] Stopping ingestion pool.")
             finally:

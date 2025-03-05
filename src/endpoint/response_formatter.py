@@ -47,6 +47,7 @@ class ResponseFormatter:
                 PairStrData(
                     points=points_str,
                     label=value.description,
+                    insights=value.insights,
                     x_axis=value.x_label,
                     y_axis=value.y_label,
                 )
@@ -61,6 +62,7 @@ class ResponseFormatter:
                 PairFloatData(
                     points=points_float,
                     label=value.description,
+                    insights=value.insights,
                     x_axis=value.x_label,
                     y_axis=value.y_label,
                 )
@@ -73,7 +75,6 @@ class ResponseFormatter:
             aggregate: List[Data] = []
             for res in value.results:
                 aggregate.extend(ResponseFormatter.res_to_data(res))
-
             return aggregate
 
         elif isinstance(value, LineChart):
@@ -87,6 +88,7 @@ class ResponseFormatter:
                 PairFloatData(
                     points=points_line_chart_list,
                     label=value.description,
+                    insights=value.insights,
                     x_axis=value.x_label,
                     y_axis=value.y_label,
                 )
@@ -95,14 +97,20 @@ class ResponseFormatter:
         elif isinstance(value, ClustersResult):
             return [
                 ClusterData(
-                    label=value.description, uuids=value.uuids, sizes=value.sizes
+                    label=value.description,
+                    uuids=value.uuids,
+                    sizes=value.sizes,
+                    insights=value.insights,
                 )
             ]
 
         elif isinstance(value, ClustersResult):
             return [
                 ClusterData(
-                    label=value.description, uuids=value.uuids, sizes=value.sizes
+                    label=value.description,
+                    uuids=value.uuids,
+                    sizes=value.sizes,
+                    insights=value.insights,
                 )
             ]
 
@@ -114,6 +122,7 @@ class ResponseFormatter:
                 Cluster(
                     label=value.description,
                     clusterId=cluster.id,
+                    insights=value.insights,
                     nodes=[Node(id=n.id) for n in cluster.nodes],
                     links=[
                         Link(source=link.source, target=link.target)

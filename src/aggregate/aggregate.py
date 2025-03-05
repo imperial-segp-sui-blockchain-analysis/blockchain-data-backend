@@ -200,7 +200,7 @@ async def stream_metric_data(
                 x_, y_ = context.calculate_chunk()
                 yield [FloatPoint(x=x_, y=y_)]
                 yield [
-                    Statistic(label=None, name=k, value=v)
+                    Statistic(label=None, insights=None, name=k, value=v)
                     for k, v in stats.get_supported_stats()
                 ]
 
@@ -211,6 +211,6 @@ async def stream_metric_data(
         x_, y_ = context.calculate_chunk()
         yield [FloatPoint(x=x_, y=y_)]
         yield [
-            Statistic(label=None, name=k, value=v)
+            Statistic(label=None, insights=None, name=k, value=v)
             for k, v in stats.get_supported_stats()
         ]

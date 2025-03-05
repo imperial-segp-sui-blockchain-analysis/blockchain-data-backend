@@ -1,6 +1,6 @@
 from src.analysis.objects_per_transaction import ObjectsPerTransaction
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
-from src.result import LineChart, Result
+from src.result import BarChart, LineChart, MultipleResult, Result
 from datetime import datetime
 
 # Create a history to use
@@ -37,7 +37,10 @@ def test_objects_per_transaction() -> None:
     result: Result = analyser.state.gen_res()
 
     # Assertions
-    assert isinstance(result, LineChart)
-    assert len(result.x_data) == len(result.y_data)
-    # fit_kde_dist should return 1000 values
-    assert len(result.x_data) == 1000
+    assert isinstance(result, MultipleResult)
+    res1 = result.results[0]
+    res2 = result.results[1]
+    assert isinstance(res1, LineChart)
+    assert isinstance(res2, BarChart)
+    assert len(res1.x_data) == len(res1.y_data)
+    assert len(res2.x_data) == len(res2.y_data)

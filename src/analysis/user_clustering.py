@@ -1,6 +1,7 @@
 from src.analysis.object_clustering import Cluster
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState
+from src.progress.loader import Loader
 from src.transaction_history import ChainObject, Tx
 from src.result import (
     ClusterResult,
@@ -9,7 +10,7 @@ from src.result import (
     Result,
 )
 from src.analysis.analysis import Analysis
-from typing import Dict, Iterable, List
+from typing import Dict, Iterable, List, Optional
 import uuid
 
 
@@ -96,8 +97,8 @@ class UserClustering(Analysis[UserClusteringState]):
 
 
 class UserClusteringCompose(ComposeAnalysis[UserClusteringState]):
-    def __init__(self) -> None:
-        super().__init__(UserClusteringState())
+    def __init__(self, progress_loader: Optional[Loader] = None) -> None:
+        super().__init__(UserClusteringState(), progress_loader=progress_loader)
 
     @staticmethod
     def compose(

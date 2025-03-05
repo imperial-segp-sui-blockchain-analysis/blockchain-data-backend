@@ -19,6 +19,7 @@ from src.endpoint.report_meta_data import (
     ReportMetaData,
     fetch_result,
 )
+from src.progress.progress_loader import ProgressLoader
 
 from src.aggregate.aggregate import (
     TxPerSecond,
@@ -55,8 +56,8 @@ class AnalysisResolver:
         return self.report_id
 
     @strawberry.field
-    def delete_report(self) -> None:
-        ReportMetaData.delete_from_db(self.report_id)
+    def delete_report(self) -> bool:
+        return ReportMetaData.delete_from_db(self.report_id)
 
     @strawberry.field
     def get_all_reports(self) -> List[str]:
@@ -75,6 +76,18 @@ class AnalysisResolver:
         return ReportMetaData.fetch_from_db(self.report_id).status
 
     @strawberry.field
+    def created_at(self) -> int:
+        return ReportMetaData.fetch_from_db(self.report_id).created_at
+
+    @strawberry.field
+    def name(self) -> str:
+        return ReportMetaData.fetch_from_db(self.report_id).name
+
+    @strawberry.field
+    def progress(self) -> float:
+        return ReportMetaData.fetch_from_db(self.report_id).progress
+
+    @strawberry.field
     def selected_analyses(self) -> List[AnalysisType]:
         return [
             AnalysisType(s)
@@ -83,9 +96,14 @@ class AnalysisResolver:
 
     @strawberry.field
     def object_per_transaction(self) -> List[Data]:
-        return ResponseFormatter.res_to_data(
-            fetch_result(self.report_id, ObjectsPerTransactionState.__name__)
+        res1 = ResponseFormatter.res_to_data(
+            fetch_result(self.report_id, ObjectsPerTransactionState.__name__ + "__bar")
         )
+
+        res2 = ResponseFormatter.res_to_data(
+            fetch_result(self.report_id, ObjectsPerTransactionState.__name__ + "__line")
+        )
+        return res1 + res2
 
     @strawberry.field
     def object_popularity(self) -> List[Data]:
@@ -121,7 +139,7 @@ class ScheduleResolver:
         return self.schedule_iden
 
     @strawberry.field
-    def delete_schedule(self) -> None:
+    def delete_schedule(self) -> bool:
         return ScheduleMetaData.delete_from_db(self.schedule_iden)
 
     @strawberry.field
@@ -141,6 +159,14 @@ class ScheduleResolver:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).status
 
     @strawberry.field
+    def created_at(self) -> int:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).created_at
+
+    @strawberry.field
+    def name(self) -> str:
+        return ScheduleMetaData.fetch_from_db(self.schedule_iden).name
+
+    @strawberry.field
     def get_all_schedules(self) -> List[str]:
         return ScheduleMetaData.get_all_schedules()
 
@@ -149,11 +175,11 @@ class ScheduleResolver:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).report_ids
 
     @strawberry.field
-    def halt_schedule(self) -> None:
+    def halt_schedule(self) -> bool:
         return ScheduleMetaData.halt_schedule(self.schedule_iden)
 
     @strawberry.field
-    def continue_schedule(self) -> None:
+    def continue_schedule(self) -> bool:
         return ScheduleMetaData.continue_schedule(self.schedule_iden)
 
 
@@ -174,7 +200,7 @@ class Query:
 class Mutation:
     @strawberry.mutation
     async def request_analysis(
-        self, start: str, end: str, analyses: List[AnalysisType]
+        self, start: str, end: str, analyses: List[AnalysisType], schedule_id: str = ""
     ) -> AnalysisResolver:
         analysis_id = str(uuid.uuid4())
         metadata = ReportMetaData(
@@ -183,8 +209,10 @@ class Mutation:
             end=end,
             status="PENDING",
             selected_analyses=[a.value for a in analyses],
+            schedule_id=schedule_id,
         )
 
+        print(f"[DEBUG]: The schedule id is: {schedule_id}")
         metadata.persist()
 
         start_time: int = int(datetime.datetime.fromisoformat(start).timestamp() * 1000)
@@ -201,9 +229,11 @@ class Mutation:
             analysis_id: str,
         ) -> None:
             input_source = AnalysisStateSource(start_time, end_time, req_states)
-            compose_stages: List[ComposeAnalysis[AnalysisState]] = list(
-                map(ComposeAnalysis.to_compose, req_states)
-            )
+            loader = ProgressLoader(analysis_id)
+            compose_stages: List[ComposeAnalysis[AnalysisState]] = [
+                ComposeAnalysis.to_compose(s, progress_loader=loader)
+                for s in req_states
+            ]
 
             consumer = ResultConsumer(analysis_id)
             Pipeline(input_source, compose_stages, consumer).run()
@@ -236,6 +266,18 @@ class Mutation:
         schedule.send_schedule()
 
         return ScheduleResolver(schedule_id)
+
+    @strawberry.mutation
+    async def rename_analysis(self, id: str, name: str) -> AnalysisResolver:
+
+        ReportMetaData.rename(id, name)
+        return AnalysisResolver(id)
+
+    @strawberry.mutation
+    async def rename_schedule(self, id: str, name: str) -> ScheduleResolver:
+
+        ScheduleMetaData.rename(id, name)
+        return ScheduleResolver(id)
 
 
 @strawberry.type

@@ -10,12 +10,13 @@ from typing import (
 from src.utils.class_utils import get_all_subclasses
 from src.analysis.analysis_state import AnalysisState, ErrorState
 from src.transaction_history import Tx
-import threading
 
 from src.pipeline.stage import Stage
 from src.pipeline.consumer import Consumer
 
 T = TypeVar("T", bound="AnalysisState")
+
+MAX_TRANSACTIONS = 100
 
 
 class Analysis(Stage[Tx, T]):
@@ -33,15 +34,17 @@ class Analysis(Stage[Tx, T]):
     ) -> Generator[Tx, None, None]:
 
         # Initialise queue
-        q: multiprocessing.Queue[Optional[Tx]] = multiprocessing.Queue()
-        worker_thread = threading.Thread(
+        q: multiprocessing.Queue[Optional[Tx]] = multiprocessing.Queue(
+            maxsize=MAX_TRANSACTIONS
+        )
+        worker_thread = multiprocessing.Process(
             target=Analysis.worker, daemon=True, args=(self, q, self.state)
         )
         worker_thread.start()
 
         for data in in_stream:
             # Place into queue in non-blocking operation
-            q.put(data, block=False)
+            q.put(data)
             yield data
 
         # Wait for tasks to be done and join

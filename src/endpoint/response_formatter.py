@@ -76,7 +76,6 @@ class ResponseFormatter:
             aggregate: List[Data] = []
             for res in value.results:
                 aggregate.extend(ResponseFormatter.res_to_data(res))
-
             return aggregate
 
         elif isinstance(value, LineChart):

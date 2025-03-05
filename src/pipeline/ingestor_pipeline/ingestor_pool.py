@@ -26,7 +26,7 @@ class Ingestor:
                 url="ws://{}:8000/graphql/ws/".format(ingestor_endpoint)
             )
 
-    async def subscribe_to_transactions(self, q: multiprocessing.Queue[Any]) -> None:
+    async def subscribe_to_transactions(self, q: multiprocessing.Queue) -> None:  # type: ignore
         """
         Subscribe to transactions and put the results into a queue.
         """

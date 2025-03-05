@@ -1,5 +1,4 @@
-from typing import List
-import src.result as result
+from typing import List, Tuple
 from src.result import (
     BarChart,
     ClusterResult,
@@ -23,6 +22,8 @@ from src.endpoint.primitives import (
     PairStrData,
     StrPoint,
 )
+
+import uuid
 
 
 class ResponseFormatter:
@@ -107,19 +108,20 @@ class ResponseFormatter:
             ]
 
         elif isinstance(value, ClusterResult):
-            cluster: result.Cluster = value.to_cluster(
-                list(zip(value.transactions, value.connected_to))
-            )
+            links: set[Tuple[str, str]] = set()
+            for x, ys in zip(value.transactions, value.connected_to):
+                links.update(((x, y) for y in ys))
+
             return [
                 Cluster(
                     label=value.description,
-                    clusterId=cluster.id,
+                    clusterId=str(uuid.uuid1().int),
                     insights=value.insights,
-                    nodes=[Node(id=n.id) for n in cluster.nodes],
-                    links=[
-                        Link(source=link.source, target=link.target)
-                        for link in cluster.links
+                    nodes=[
+                        Node(id=n, transactions=t)
+                        for n, t in zip(value.transactions, value.nodes_list)
                     ],
+                    links=[Link(source=s, target=t) for s, t in links],
                 )
             ]
 

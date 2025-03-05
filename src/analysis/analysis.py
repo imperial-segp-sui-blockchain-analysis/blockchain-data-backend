@@ -76,7 +76,7 @@ class Analysis(Stage[Tx, T]):
 
             print("FINISHED")
         except Exception as e:
-            print("[ERROR] Received error in worker ", str(e))
+            print("[ERROR] Received error in worker ", repr(e))
             state = ErrorState()
 
     @classmethod

@@ -27,8 +27,8 @@ class OnlineIngestorSource(IngestorSource):
 
 
 if __name__ == "__main__":
-    start = 1737373456000
-    end = start + 60 * 1000 * 60 * 24
-    ingestor_pool = IngestorPool(threads=8, start=start, end=end)
+    start = 1740694200000
+    end = start + 60 * 1000
+    ingestor_pool = IngestorPool(threads=1, start=start, end=end)
     for data in ingestor_pool.run():
         print(data)

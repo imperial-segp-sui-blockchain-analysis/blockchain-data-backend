@@ -184,12 +184,14 @@ class ClustersResult(Result):
         description: str,
         uuids: List[str],
         sizes: List[int],
+        links: List[int],
     ) -> None:
         super().__init__(producer, title, description)
         self.title = title
         self.description = description
         self.uuids = uuids
         self.sizes = sizes
+        self.links = links
 
 
 class ClusterResult(Result):

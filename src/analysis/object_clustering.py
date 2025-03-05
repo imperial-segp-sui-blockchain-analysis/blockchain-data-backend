@@ -78,6 +78,7 @@ class ObjectClusteringState(AnalysisState):
         results: List[Result] = []
         uuids: List[str] = []
         sizes: List[int] = []
+        links: List[int] = []
 
         for data in set(self.clusters.values()):
             # Find the leader
@@ -87,6 +88,8 @@ class ObjectClusteringState(AnalysisState):
                 sizes.append(len(data.seen))
                 nodes: List[str] = [x.value for x in data.merged_with]
                 adj: List[List[str]] = [list(x.connected) for x in data.merged_with]
+                link: int = sum(len(x.connected) for x in data.merged_with)
+                links.append(link)
                 results.append(
                     ClusterResult(
                         producer,
@@ -98,7 +101,7 @@ class ObjectClusteringState(AnalysisState):
                 )
 
         clusters_result: ClustersResult = ClustersResult(
-            self.__class__.__name__, title, description, uuids, sizes
+            self.__class__.__name__, title, description, uuids, sizes, links
         )
         results.append(clusters_result)
 

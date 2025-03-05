@@ -1,12 +1,8 @@
 from abc import abstractmethod
 
 import multiprocessing
-from typing import (
-    Any,
-    Generator,
-    Optional,
-    TypeVar,
-)
+import multiprocessing.connection
+from typing import Any, Generator, Optional, TypeVar, cast
 from src.utils.class_utils import get_all_subclasses
 from src.analysis.analysis_state import AnalysisState, ErrorState
 from src.transaction_history import Tx
@@ -34,12 +30,12 @@ class Analysis(Stage[Tx, T]):
     ) -> Generator[Tx, None, None]:
 
         # Initialise queue
-        q: multiprocessing.Queue[Optional[Tx]] = multiprocessing.Queue(
-            maxsize=MAX_TRANSACTIONS
-        )
+        parent_conn, child_conn = multiprocessing.Pipe()
+        q: multiprocessing.Queue[Optional[Tx]] = multiprocessing.Queue()
         worker_thread = multiprocessing.Process(
-            target=Analysis.worker, daemon=True, args=(self, q, self.state)
+            target=Analysis.worker, args=(self, q, self.state, child_conn)
         )
+
         worker_thread.start()
 
         for data in in_stream:
@@ -49,9 +45,10 @@ class Analysis(Stage[Tx, T]):
 
         # Wait for tasks to be done and join
         q.put(None)
+        self.state: AnalysisState = parent_conn.recv()  # type: ignore
         worker_thread.join()
 
-        out_consumer.send(self.state)
+        out_consumer.send(cast(T, self.state))
 
     @staticmethod
     @abstractmethod
@@ -60,19 +57,24 @@ class Analysis(Stage[Tx, T]):
 
     @staticmethod
     def worker(
-        analyser: "Analysis[AnalysisState]", q: Any, state: AnalysisState
+        analyser: "Analysis[AnalysisState]",
+        q: Any,
+        state: AnalysisState,
+        pipe: multiprocessing.connection.Connection,
     ) -> None:
         try:
             while True:
                 # Poll queue with blocking behaviour (wait for something in queue)
                 task: Optional[Tx] = q.get(block=True)
-
                 # Termination signal
                 if task is None:
+                    pipe.send(cast(AnalysisState, state))  # type: ignore
+                    pipe.close()
                     break
 
                 state = analyser.process_analysis(state, task)
 
+            print("FINISHED")
         except Exception as e:
             print("[ERROR] Received error in worker ", str(e))
             state = ErrorState()

@@ -60,4 +60,10 @@ class ClusterData(Data):
     uuids: List[str]
 
 
+@strawberry.type
+class Statistic(Data):
+    name: str
+    value: float
+
+
 PairData = Annotated[Union[PairStrData, PairFloatData], strawberry.union("PairData")]

@@ -74,7 +74,7 @@ class Analysis(Stage[Tx, T]):
                 state = analyser.process_analysis(state, task)
 
         except Exception as e:
-            print("[ERROR] Received error in worker ", str(e))
+            print("[ERROR] Received error in worker ", repr(e))
             state = ErrorState()
 
     @classmethod

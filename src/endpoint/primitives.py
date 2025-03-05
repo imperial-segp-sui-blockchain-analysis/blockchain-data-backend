@@ -45,6 +45,7 @@ class Link:
 @strawberry.type
 class Node:
     id: str
+    transactions: List[str]
 
 
 @strawberry.type

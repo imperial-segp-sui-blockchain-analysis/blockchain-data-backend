@@ -19,6 +19,7 @@ from src.endpoint.report_meta_data import (
     ReportMetaData,
     fetch_result,
 )
+from src.progress.progress_loader import ProgressLoader
 from src.result import AggegrateResult
 
 from src.aggregate.aggregate import TxPerSecond, ObjectsPerTx, TxPerUser, Aggregate
@@ -76,6 +77,10 @@ class AnalysisResolver:
     @strawberry.field
     def name(self) -> str:
         return ReportMetaData.fetch_from_db(self.report_id).name
+
+    @strawberry.field
+    def progress(self) -> float:
+        return ReportMetaData.fetch_from_db(self.report_id).progress
 
     @strawberry.field
     def selected_analyses(self) -> List[AnalysisType]:
@@ -219,9 +224,11 @@ class Mutation:
             analysis_id: str,
         ) -> None:
             input_source = AnalysisStateSource(start_time, end_time, req_states)
-            compose_stages: List[ComposeAnalysis[AnalysisState]] = list(
-                map(ComposeAnalysis.to_compose, req_states)
-            )
+            loader = ProgressLoader(analysis_id)
+            compose_stages: List[ComposeAnalysis[AnalysisState]] = [
+                ComposeAnalysis.to_compose(s, progress_loader=loader)
+                for s in req_states
+            ]
 
             consumer = ResultConsumer(analysis_id)
             Pipeline(input_source, compose_stages, consumer).run()

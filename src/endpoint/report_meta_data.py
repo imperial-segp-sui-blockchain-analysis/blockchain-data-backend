@@ -27,6 +27,7 @@ class ReportMetaData(DBEntity):
         self.start = start
         self.end = end
         self.status = status
+        self.progress = 0.0
         self.selected_analyses = selected_analyses
         self.schedule_id = schedule_id
 

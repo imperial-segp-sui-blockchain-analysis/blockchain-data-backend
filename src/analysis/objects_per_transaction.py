@@ -1,9 +1,10 @@
+from src.progress.loader import Loader
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState
 from src.analysis.analysis import Analysis
 from src.transaction_history import Tx
 from src.result import BarChart, LineChart, MultipleResult, Result
-from typing import List
+from typing import List, Optional
 import numpy as np
 
 from src.utils.numerical_utils import fit_kde_dist
@@ -99,8 +100,10 @@ class ObjectsPerTransaction(Analysis[ObjectsPerTransactionState]):
 
 
 class ObjectsPerTransactionCompose(ComposeAnalysis[ObjectsPerTransactionState]):
-    def __init__(self) -> None:
-        super().__init__(ObjectsPerTransactionState.empty())
+    def __init__(self, progress_loader: Optional[Loader] = None) -> None:
+        super().__init__(
+            ObjectsPerTransactionState.empty(), progress_loader=progress_loader
+        )
 
     @staticmethod
     def compose(

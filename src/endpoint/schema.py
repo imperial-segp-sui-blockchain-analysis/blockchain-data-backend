@@ -91,9 +91,14 @@ class AnalysisResolver:
 
     @strawberry.field
     def object_per_transaction(self) -> List[Data]:
-        return ResponseFormatter.res_to_data(
-            fetch_result(self.report_id, ObjectsPerTransactionState.__name__)
+        res1 = ResponseFormatter.res_to_data(
+            fetch_result(self.report_id, ObjectsPerTransactionState.__name__ + "__bar")
         )
+
+        res2 = ResponseFormatter.res_to_data(
+            fetch_result(self.report_id, ObjectsPerTransactionState.__name__ + "__line")
+        )
+        return res1 + res2
 
     @strawberry.field
     def object_popularity(self) -> List[Data]:

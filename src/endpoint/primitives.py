@@ -17,6 +17,7 @@ class FloatPoint:
 @strawberry.interface
 class Data:
     label: Optional[str]
+    insights: Optional[List[str]]
 
 
 @strawberry.interface
@@ -44,6 +45,7 @@ class Link:
 @strawberry.type
 class Node:
     id: str
+    transactions: List[str]
 
 
 @strawberry.type
@@ -57,6 +59,13 @@ class Cluster(Data):
 class ClusterData(Data):
     sizes: List[int]
     uuids: List[str]
+    links: List[int]
+
+
+@strawberry.type
+class Statistic(Data):
+    name: str
+    value: float
 
 
 PairData = Annotated[Union[PairStrData, PairFloatData], strawberry.union("PairData")]

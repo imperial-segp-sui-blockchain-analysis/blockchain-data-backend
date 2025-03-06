@@ -1,6 +1,5 @@
 from typing import Generator, List, Optional, Tuple
 from src.database.db_entity import DBEntity
-import uuid
 
 
 class Result(DBEntity):
@@ -9,6 +8,8 @@ class Result(DBEntity):
     Args:
         ABC: An abstract base class
     """
+
+    insights: List[str]
 
     def __init__(self, producer: str, title: str, description: str) -> None:
         """Creates a result object with a title and description
@@ -20,6 +21,10 @@ class Result(DBEntity):
         self.producer: str = producer
         self.title: str = title
         self.description: str = description
+        self.insights = []
+
+    def add_insight(self, insight: str) -> None:
+        self.insights.append(insight)
 
 
 class MultipleResult(Result):
@@ -30,7 +35,11 @@ class MultipleResult(Result):
     """
 
     def __init__(
-        self, producer: str, title: str, description: str, results: List[Result]
+        self,
+        producer: str,
+        title: str,
+        description: str,
+        results: List[Result],
     ) -> None:
         super().__init__(producer, title, description)
         self.results = results
@@ -159,13 +168,6 @@ class Node(DBEntity):
         self.id = id
 
 
-class Cluster(DBEntity):
-    def __init__(self, id: str, nodes: List[Node], links: List[Link]) -> None:
-        self.id = id
-        self.nodes = nodes
-        self.links = links
-
-
 class ClustersResult(Result):
     def __init__(
         self,
@@ -174,12 +176,20 @@ class ClustersResult(Result):
         description: str,
         uuids: List[str],
         sizes: List[int],
+        links: List[int],
     ) -> None:
         super().__init__(producer, title, description)
         self.title = title
         self.description = description
         self.uuids = uuids
         self.sizes = sizes
+        self.links = links
+
+
+class ClusterNode(DBEntity):
+    def __init__(self, node_id: str, nodes: List[str]) -> None:
+        self.node_id = node_id
+        self.nodes = nodes
 
 
 class ClusterResult(Result):
@@ -190,25 +200,12 @@ class ClusterResult(Result):
         description: str,
         transactions: List[str],
         connected_to: List[List[str]],
+        nodes_list: List[List[str]],
     ):
         super().__init__(producer, title, description)
         self.transactions = transactions
         self.connected_to = connected_to
-
-    @staticmethod
-    def to_cluster(connections: List[Tuple[str, List[str]]]) -> Cluster:
-        links: set[Link] = set()
-        transactions: List[Node] = []
-        print(connections)
-        for x, ys in connections:
-            transactions.append(Node(x))
-            links.update((Link(x, y) for y in ys))
-
-        return Cluster(
-            str(uuid.uuid1().int),
-            transactions,
-            list(links),
-        )
+        self.nodes_list = nodes_list
 
 
 class EmptyResult(Result):

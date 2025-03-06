@@ -1,6 +1,8 @@
+from collections import defaultdict
 from src.analysis.object_clustering import Cluster
 from src.async_preprocess.compose_pipeline.compose_stage import ComposeAnalysis
 from src.analysis.analysis_state import AnalysisState
+from src.progress.loader import Loader
 from src.transaction_history import ChainObject, Tx
 from src.result import (
     ClusterResult,
@@ -9,7 +11,7 @@ from src.result import (
     Result,
 )
 from src.analysis.analysis import Analysis
-from typing import Dict, Iterable, List
+from typing import Dict, Iterable, List, Optional, Set
 import uuid
 
 
@@ -17,11 +19,14 @@ class UserClusteringState(AnalysisState):
     def __init__(self) -> None:
         super().__init__(UserClustering.__name__, UserClusteringCompose.__name__)
         self.clusters: Dict[int, Cluster] = {}
-        self.seen_transactions: Dict[int, str] = {}
+        self.seen_transactions: defaultdict[int, Set[str]] = defaultdict(set)
 
     @staticmethod
     def empty() -> "UserClusteringState":
         return UserClusteringState()
+
+    def get_all_nodes(self, cluster: Cluster) -> List[str]:
+        return list(self.seen_transactions[cluster.my_hash])
 
     def gen_res(self) -> Result:
         """Take a history and report back the desired statistic of number of times each user is referenced.
@@ -39,6 +44,7 @@ class UserClusteringState(AnalysisState):
         results: List[Result] = []
         uuids: List[str] = []
         sizes: List[int] = []
+        links: List[int] = []
 
         for data in set(self.clusters.values()):
             # Find the leader
@@ -47,19 +53,16 @@ class UserClusteringState(AnalysisState):
                 uuids.append(producer)
                 sizes.append(len(data.seen))
                 nodes: List[str] = [x.value for x in data.merged_with]
+                nodes_list: List[List[str]] = [
+                    self.get_all_nodes(x) for x in data.merged_with
+                ]
                 adj: List[List[str]] = [list(x.connected) for x in data.merged_with]
-                results.append(
-                    ClusterResult(
-                        producer,
-                        "",
-                        "",
-                        nodes,
-                        adj,
-                    )
-                )
+                link: int = sum(len(x.connected) for x in data.merged_with)
+                links.append(link)
+                results.append(ClusterResult(producer, "", "", nodes, adj, nodes_list))
 
         clusters_result: ClustersResult = ClustersResult(
-            self.__class__.__name__, title, description, uuids, sizes
+            self.__class__.__name__, title, description, uuids, sizes, links
         )
         results.append(clusters_result)
 
@@ -82,7 +85,10 @@ class UserClustering(Analysis[UserClusteringState]):
 
         if h in state.seen_transactions:
             # We have processed this transaction before
+            state.seen_transactions[h].add(tx.transaction_id)
             return state
+
+        state.seen_transactions[h].add(tx.transaction_id)
 
         our_cluster = Cluster(h, tx.user.address)
         for object in tx.objects:
@@ -96,8 +102,8 @@ class UserClustering(Analysis[UserClusteringState]):
 
 
 class UserClusteringCompose(ComposeAnalysis[UserClusteringState]):
-    def __init__(self) -> None:
-        super().__init__(UserClusteringState())
+    def __init__(self, progress_loader: Optional[Loader] = None) -> None:
+        super().__init__(UserClusteringState(), progress_loader=progress_loader)
 
     @staticmethod
     def compose(
@@ -109,4 +115,8 @@ class UserClusteringCompose(ComposeAnalysis[UserClusteringState]):
                 self_cluster.union(other_cluster)
             else:
                 this.clusters[usr] = other_cluster.leader
+
+        for k, v in other.seen_transactions.items():
+            this.seen_transactions[k].update(v)
+
         return this

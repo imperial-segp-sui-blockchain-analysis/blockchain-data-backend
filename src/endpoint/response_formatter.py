@@ -1,5 +1,4 @@
-from typing import List
-import src.result as result
+from typing import List, Tuple
 from src.result import (
     BarChart,
     ClusterResult,
@@ -24,6 +23,8 @@ from src.endpoint.primitives import (
     StrPoint,
 )
 
+import uuid
+
 
 class ResponseFormatter:
     @staticmethod
@@ -47,6 +48,7 @@ class ResponseFormatter:
                 PairStrData(
                     points=points_str,
                     label=value.description,
+                    insights=value.insights,
                     x_axis=value.x_label,
                     y_axis=value.y_label,
                 )
@@ -61,6 +63,7 @@ class ResponseFormatter:
                 PairFloatData(
                     points=points_float,
                     label=value.description,
+                    insights=value.insights,
                     x_axis=value.x_label,
                     y_axis=value.y_label,
                 )
@@ -73,7 +76,6 @@ class ResponseFormatter:
             aggregate: List[Data] = []
             for res in value.results:
                 aggregate.extend(ResponseFormatter.res_to_data(res))
-
             return aggregate
 
         elif isinstance(value, LineChart):
@@ -87,38 +89,39 @@ class ResponseFormatter:
                 PairFloatData(
                     points=points_line_chart_list,
                     label=value.description,
+                    insights=value.insights,
                     x_axis=value.x_label,
                     y_axis=value.y_label,
                 )
             ]
 
         elif isinstance(value, ClustersResult):
+            print(value)
             return [
                 ClusterData(
-                    label=value.description, uuids=value.uuids, sizes=value.sizes
-                )
-            ]
-
-        elif isinstance(value, ClustersResult):
-            return [
-                ClusterData(
-                    label=value.description, uuids=value.uuids, sizes=value.sizes
+                    label=value.description,
+                    uuids=value.uuids,
+                    sizes=value.sizes,
+                    insights=value.insights,
+                    links=value.links,
                 )
             ]
 
         elif isinstance(value, ClusterResult):
-            cluster: result.Cluster = value.to_cluster(
-                list(zip(value.transactions, value.connected_to))
-            )
+            links: set[Tuple[str, str]] = set()
+            for x, ys in zip(value.transactions, value.connected_to):
+                links.update(((x, y) for y in ys))
+
             return [
                 Cluster(
                     label=value.description,
-                    clusterId=cluster.id,
-                    nodes=[Node(id=n.id) for n in cluster.nodes],
-                    links=[
-                        Link(source=link.source, target=link.target)
-                        for link in cluster.links
+                    clusterId=str(uuid.uuid1().int),
+                    insights=value.insights,
+                    nodes=[
+                        Node(id=n, transactions=t)
+                        for n, t in zip(value.transactions, value.nodes_list)
                     ],
+                    links=[Link(source=s, target=t) for s, t in links],
                 )
             ]
 

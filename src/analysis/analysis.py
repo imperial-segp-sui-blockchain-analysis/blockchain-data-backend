@@ -45,10 +45,10 @@ class Analysis(Stage[Tx, T]):
 
         # Wait for tasks to be done and join
         q.put(None)
-        self.state: AnalysisState = parent_conn.recv()  # type: ignore
+        self.state: T = parent_conn.recv()
         worker_thread.join()
 
-        out_consumer.send(cast(T, self.state))
+        out_consumer.send(self.state)
 
     @staticmethod
     @abstractmethod
@@ -59,7 +59,7 @@ class Analysis(Stage[Tx, T]):
     def worker(
         analyser: "Analysis[AnalysisState]",
         q: Any,
-        state: AnalysisState,
+        state: T,
         pipe: multiprocessing.connection.Connection,
     ) -> None:
         try:
@@ -68,16 +68,16 @@ class Analysis(Stage[Tx, T]):
                 task: Optional[Tx] = q.get(block=True)
                 # Termination signal
                 if task is None:
-                    pipe.send(cast(AnalysisState, state))  # type: ignore
+                    pipe.send(state)
                     pipe.close()
                     break
 
-                state = analyser.process_analysis(state, task)
+                state = cast(T, analyser.process_analysis(state, task))
 
             print("FINISHED")
         except Exception as e:
             print("[ERROR] Received error in worker ", repr(e))
-            state = ErrorState()
+            state = cast(T, ErrorState())
 
     @classmethod
     def to_producer(cls, state: T) -> "Analysis[T]":

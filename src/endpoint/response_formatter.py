@@ -96,22 +96,14 @@ class ResponseFormatter:
             ]
 
         elif isinstance(value, ClustersResult):
+            print(value)
             return [
                 ClusterData(
                     label=value.description,
                     uuids=value.uuids,
                     sizes=value.sizes,
                     insights=value.insights,
-                )
-            ]
-
-        elif isinstance(value, ClustersResult):
-            return [
-                ClusterData(
-                    label=value.description,
-                    uuids=value.uuids,
-                    sizes=value.sizes,
-                    insights=value.insights,
+                    links=value.links,
                 )
             ]
 

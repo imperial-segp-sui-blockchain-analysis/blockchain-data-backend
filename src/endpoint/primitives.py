@@ -59,6 +59,7 @@ class Cluster(Data):
 class ClusterData(Data):
     sizes: List[int]
     uuids: List[str]
+    links: List[int]
 
 
 @strawberry.type

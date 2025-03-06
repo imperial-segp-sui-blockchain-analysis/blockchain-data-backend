@@ -84,8 +84,9 @@ class IngestorPool:
 
             try:
                 while any(future.running() for future in futures):
-                    for transaction in q.get()["transactionStream"]["transactions"]:
-                        yield transaction
+                    while not q.empty():
+                        for transaction in q.get()["transactionStream"]["transactions"]:
+                            yield transaction
             except KeyboardInterrupt:
                 print("[INFO] Stopping ingestion pool.")
             finally:

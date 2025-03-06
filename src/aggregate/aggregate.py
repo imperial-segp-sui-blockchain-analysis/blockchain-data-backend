@@ -4,8 +4,8 @@ import math
 from typing import AsyncGenerator, Generator, List, Tuple, Any, Type, Union
 from pymongo import MongoClient
 from pymongo.synchronous.collection import Collection
-from pymongo.synchronous.cursor import Cursor
 
+from src.async_preprocess.chunker import CHUNK_RANGE
 from src.endpoint.primitives import FloatPoint, Statistic
 from src.result import AggegrateResult, Result
 from src.result_producer import ResultProducer
@@ -54,12 +54,18 @@ class AggregateDataBuilder:
         Returns a generator of (timestamp, value) tuples.
         """
         collection: Collection[Any] = db[collection_name]
-        cursor: Cursor[Any] = collection.find(
-            {"x": {"$gte": start, "$lte": end}}, {"_id": 0, "x": 1, "y": 1}
-        ).sort("x", 1)
+        # cursor: Cursor[Any] = collection.find(
+        #     {"x": {"$gte": start, "$lte": end}}, {"_id": 0, "x": 1, "y": 1}
+        # ).sort("x", 1)
+        time_step = CHUNK_RANGE
 
-        for doc in cursor:
-            yield (int(doc["x"]), float(doc["y"]))
+        for time in range(start, end + 1, time_step):
+            result = collection.find_one({"x": time}, {"_id": 0, "x": 1, "y": 1})
+            if result is None:
+                yield (time, 0.0)
+                continue
+
+            yield (int(result["x"]), float(result["y"]))
 
 
 class Aggregate(ResultProducer):
@@ -188,14 +194,13 @@ async def stream_metric_data(
     data = metric_class(start_timestamp, end_timestamp).gen_res()
     context = StreamingContext(start_timestamp, end_timestamp)
     stats = StreamingStats()
-    curr = start_timestamp
 
     if isinstance(data, AggegrateResult):
         for x, y in data.points:
             stats.update_stats(y)
             context.increment(x, y)
 
-            if x - curr >= context.bucket_size:
+            if x - context.current_time >= context.bucket_size:
                 # Get point values
                 x_, y_ = context.calculate_chunk()
                 yield [FloatPoint(x=x_, y=y_)]
@@ -205,7 +210,7 @@ async def stream_metric_data(
                 ]
 
                 context.reset_chunk()
-                context.current_time = x
+                context.current_time += context.bucket_size
 
     if context.bucket_count != 0:
         x_, y_ = context.calculate_chunk()

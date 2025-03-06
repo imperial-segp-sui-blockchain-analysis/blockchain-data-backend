@@ -7,7 +7,7 @@ from src.transaction_history import Tx
 T = TypeVar("T")
 
 # one minute time range
-CHUNK_RANGE = 1 * 60 * 1_000
+CHUNK_RANGE = 1 * 60 * 1_000 * 10
 
 
 class ChunkedIngestorSource(Source[Tuple[List[Tx], int, int]]):

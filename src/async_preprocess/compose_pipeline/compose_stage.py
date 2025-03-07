@@ -73,7 +73,7 @@ class ComposeAnalysis(Stage[T, T]):
 
         out = self.state
         for idx in range(len(states) - 1, -1, -1):
-            out = self.compose(states[idx], out)
+            out = self.compose(out, states[idx])
 
             if self.progress_loader:
                 self.progress_loader.notify()

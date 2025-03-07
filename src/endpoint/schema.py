@@ -3,6 +3,7 @@ import threading
 import uuid
 import anyio.to_thread
 import strawberry
+from strawberry.asgi import GraphQL
 
 from typing import AsyncGenerator, Awaitable, Callable, Optional, List, TypeVar, Union
 import datetime
@@ -48,6 +49,7 @@ from src.endpoint.primitives import (
 )
 
 import anyio
+
 
 F = TypeVar("F", bound=Callable[..., object])
 
@@ -351,3 +353,5 @@ schema = strawberry.Schema(
     types=[PairFloatData, PairStrData, Cluster, ClusterData, Statistic],
     mutation=Mutation,
 )
+
+app = GraphQL(schema)

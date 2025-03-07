@@ -5,6 +5,7 @@ import strawberry
 from typing import AsyncGenerator, Optional, List, Union
 import datetime
 
+from src.analysis.user_clustering import UserClusteringState
 from src.endpoint.analysis_type import AnalysisType
 from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.async_preprocess.compose_pipeline.analysis_state_source import (
@@ -120,6 +121,17 @@ class AnalysisResolver:
 
         return ResponseFormatter.res_to_data(
             fetch_result(self.report_id, ObjectClusteringState.__name__)
+        )
+
+    @strawberry.field
+    def user_clustering(self, cluster_id: Optional[str] = None) -> List[Data]:
+        if cluster_id:
+            return ResponseFormatter.res_to_data(
+                fetch_result(self.report_id, cluster_id)
+            )
+
+        return ResponseFormatter.res_to_data(
+            fetch_result(self.report_id, UserClusteringState.__name__)
         )
 
     @strawberry.field

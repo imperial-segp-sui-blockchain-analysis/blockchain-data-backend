@@ -47,19 +47,36 @@ class UserClusteringState(AnalysisState):
         links: List[int] = []
 
         for data in set(self.clusters.values()):
-            # Find the leader
             if data.leader == data:
                 producer: str = uuid.uuid1().hex
                 uuids.append(producer)
-                sizes.append(len(data.seen))
+
                 nodes: List[str] = [x.value for x in data.merged_with]
+                unique_nodes = list(dict.fromkeys(nodes))
+
                 nodes_list: List[List[str]] = [
-                    self.get_all_nodes(x) for x in data.merged_with
+                    self.get_all_nodes(x)
+                    for x in data.merged_with
+                    if x.value in unique_nodes
                 ]
-                adj: List[List[str]] = [list(x.connected) for x in data.merged_with]
-                link: int = sum(len(x.connected) for x in data.merged_with)
+                sizes.append(len(nodes_list))
+
+                adj: List[List[str]] = [
+                    list(x.connected)
+                    for x in data.merged_with
+                    if x.value in unique_nodes
+                ]
+
+                link: int = sum(
+                    len(x.connected)
+                    for x in data.merged_with
+                    if x.value in unique_nodes
+                )
+
                 links.append(link)
-                results.append(ClusterResult(producer, "", "", nodes, adj, nodes_list))
+                results.append(
+                    ClusterResult(producer, "", "", unique_nodes, adj, nodes_list)
+                )
 
         clusters_result: ClustersResult = ClustersResult(
             self.__class__.__name__, title, description, uuids, sizes, links

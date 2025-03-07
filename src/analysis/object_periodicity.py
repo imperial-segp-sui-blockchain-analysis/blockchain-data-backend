@@ -37,8 +37,8 @@ class ObjectPeriodicityState(AnalysisState):
         description: str = (
             "When objects are accessed there is some interval of time between references, this distribution plots all of these time intervals between accesses for all objects"
         )
-        x_label: str = "interval time (log10)"
-        y_label: str = "% of times"
+        x_label: str = "Type of Periodicity"
+        y_label: str = "% of transactions"
 
         res: BarChart = BarChart(
             self.__class__.__name__, title, x_label, y_label, description
@@ -106,19 +106,19 @@ class ObjectPeriodicityState(AnalysisState):
         res.add_data(bucket_labels, bucket_percentage)
         if agg_whole_intervals:
             insight_agg_1 = (
-                "Aggregate metrics on periodic object intervals that span the whole range:\n"
-                f"Min average interval: {round(min(agg_whole_intervals) / 1000, 2)}s\n"
-                f"Max average interval: {round(max(agg_whole_intervals) / 1000, 2)}s\n"
-                f"Median average interval: {round(np.median(agg_whole_intervals) / 1000, 2)}s\n"
+                "Aggregate metrics on periodic average object access intervals that span the whole range:\n"
+                f"Min: {round(min(agg_whole_intervals) / 1000, 2)}s\n"
+                f"Max: {round(max(agg_whole_intervals) / 1000, 2)}s\n"
+                f"Median: {round(np.median(agg_whole_intervals) / 1000, 2)}s\n"
             )
             res.add_insight(insight_agg_1)
 
         if agg_sub_whole_intervals:
             insight_agg_2 = (
-                "Aggregate metrics on periodic object intervals that span a subset of the whole range:\n"
-                f"Min average interval: {round(min(agg_sub_whole_intervals) / 1000, 2)}s\n"
-                f"Max average interval: {round(max(agg_sub_whole_intervals) / 1000, 2)}s\n"
-                f"Median average interval: {round(np.median(agg_sub_whole_intervals) / 1000, 2)}s\n"
+                "Aggregate metrics on periodic average object access intervals that span a subset of the whole range:\n"
+                f"Min: {round(min(agg_sub_whole_intervals) / 1000, 2)}s\n"
+                f"Max: {round(max(agg_sub_whole_intervals) / 1000, 2)}s\n"
+                f"Median: {round(np.median(agg_sub_whole_intervals) / 1000, 2)}s\n"
             )
 
             res.add_insight(insight_agg_2)

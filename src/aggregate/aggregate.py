@@ -219,3 +219,5 @@ async def stream_metric_data(
             Statistic(label=None, insights=None, name=k, value=v)
             for k, v in stats.get_supported_stats()
         ]
+
+    yield []

@@ -51,7 +51,9 @@ class AggregateDataBuilder:
         time_step = max(min((end - start) // CHUNK_RATIO, CHUNK_RANGE), ONE_SECOND)
 
         for time in range(start, end + 1, time_step):
-            result = collection.find_one({"x": time}, {"_id": 0, "x": 1, "y": 1})
+            result = collection.find_one(
+                {"x": round(time, -3)}, {"_id": 0, "x": 1, "y": 1}
+            )
             if result is None:
                 yield (time, 0.0)
                 continue

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 import datetime
 import math
-from typing import AsyncGenerator, Generator, List, Optional, Tuple, Any, Type, Union
+from typing import AsyncGenerator, Generator, List, Tuple, Any, Type, Union
 from pymongo.synchronous.collection import Collection
 
 from src.async_preprocess.chunker import CHUNK_RANGE
@@ -13,6 +13,8 @@ from src.database.mongo_client import mongo_client
 MONGO_DB = "results"
 
 SAMPLE_SIZE = 10  # How many samples per CHUNK_RANGE
+CHUNK_RATIO = 4500
+ONE_SECOND = 1000
 
 db = mongo_client[MONGO_DB]
 
@@ -46,27 +48,15 @@ class AggregateDataBuilder:
         """
         collection: Collection[Any] = db[collection_name]
 
-        time_step = CHUNK_RANGE
+        time_step = max(min((start - end) // CHUNK_RATIO, CHUNK_RANGE), ONE_SECOND)
 
         for time in range(start, end + 1, time_step):
-
-            result = collection.aggregate(
-                [
-                    {"$match": {"x": {"$gte": time, "$lte": time + time_step}}},
-                    {"$sample": {"size": SAMPLE_SIZE}},
-                    {"$group": {"_id": "$x", "first_y": {"$first": "$y"}}},
-                    {"$group": {"_id": None, "average_y": {"$avg": "$first_y"}}},
-                ]
-            )
-
-            # Extract the result
-            avg_y: Optional[float] = next(result, {}).get("average_y", None)  # type: ignore
-
-            if avg_y is None:
-                yield (time + time_step // 2, 0.0)
+            result = collection.find_one({"x": time}, {"_id": 0, "x": 1, "y": 1})
+            if result is None:
+                yield (time, 0.0)
                 continue
 
-            yield time + time_step // 2, float(avg_y)
+            yield (int(result["x"]), float(result["y"]))
 
 
 class Aggregate(ResultProducer):

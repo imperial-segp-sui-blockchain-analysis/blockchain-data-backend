@@ -48,7 +48,7 @@ class AggregateDataBuilder:
         """
         collection: Collection[Any] = db[collection_name]
 
-        time_step = max(min((start - end) // CHUNK_RATIO, CHUNK_RANGE), ONE_SECOND)
+        time_step = max(min((end - start) // CHUNK_RATIO, CHUNK_RANGE), ONE_SECOND)
 
         for time in range(start, end + 1, time_step):
             result = collection.find_one({"x": time}, {"_id": 0, "x": 1, "y": 1})

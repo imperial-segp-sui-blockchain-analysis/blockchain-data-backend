@@ -1,21 +1,13 @@
 import argparse
-import os
 from typing import Any, Dict
-from pymongo import MongoClient
+from src.database.mongo_client import mongo_client
 from src.pipeline.ingestor_pipeline.ingest_online import OnlineIngestorSource
 from src.transaction_history import Tx
 from collections import defaultdict
 
-MONGO_USERNAME = "toor"
-MONGO_PASSWORD = "ssapword"
-MONGO_HOST = os.getenv("MONGO_ENDPOINT", "mongodb")
-MONGO_PORT = 27017
 MONGO_DB = "results"
 
-MONGO_URI = f"mongodb://{MONGO_USERNAME}:{MONGO_PASSWORD}@{MONGO_HOST}:{MONGO_PORT}/?authSource=admin"
-
-client: MongoClient[Any] = MongoClient(MONGO_URI)
-db = client[MONGO_DB]
+db = mongo_client[MONGO_DB]
 
 
 class TransactionsPerSecond:

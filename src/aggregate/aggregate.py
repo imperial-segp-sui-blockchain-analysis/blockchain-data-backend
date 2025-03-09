@@ -12,7 +12,7 @@ from src.database.mongo_client import mongo_client
 
 MONGO_DB = "results"
 
-SAMPLE_RATE = 10  # How many seconds in between each sample
+SAMPLE_SIZE = 10  # How many samples per CHUNK_RANGE
 
 db = mongo_client[MONGO_DB]
 
@@ -53,6 +53,7 @@ class AggregateDataBuilder:
             result = collection.aggregate(
                 [
                     {"$match": {"x": {"$gte": time, "$lte": time + time_step}}},
+                    {"$sample": {"size": SAMPLE_SIZE}},
                     {"$group": {"_id": "$x", "first_y": {"$first": "$y"}}},
                     {"$group": {"_id": None, "average_y": {"$avg": "$first_y"}}},
                 ]

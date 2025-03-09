@@ -19,7 +19,6 @@ db = mongo_client[MONGO_DB]
 transactions_collection = db["transactionsPerSecond"]
 metric1_collection = db["metric1"]
 metric2_collection = db["metric2"]
-10
 
 
 @dataclass(frozen=True)

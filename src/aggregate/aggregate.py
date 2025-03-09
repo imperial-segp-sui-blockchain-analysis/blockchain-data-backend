@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 import datetime
 import math
-from typing import AsyncGenerator, Generator, List, Tuple, Any, Type, Union
+from typing import AsyncGenerator, Generator, List, Optional, Tuple, Any, Type, Union
 from pymongo import MongoClient
 from pymongo.synchronous.collection import Collection
 
@@ -22,12 +22,15 @@ MONGO_DB = "results"
 
 MONGO_URI = f"mongodb://{MONGO_USERNAME}:{MONGO_PASSWORD}@{MONGO_HOST}:{MONGO_PORT}/?authSource=admin"
 
+SAMPLE_RATE = 10  # How many seconds in between each sample
+
 client: MongoClient[Any] = MongoClient(MONGO_URI)
 db = client[MONGO_DB]
 
 transactions_collection = db["transactionsPerSecond"]
 metric1_collection = db["metric1"]
 metric2_collection = db["metric2"]
+10
 
 
 @dataclass(frozen=True)
@@ -54,18 +57,27 @@ class AggregateDataBuilder:
         Returns a generator of (timestamp, value) tuples.
         """
         collection: Collection[Any] = db[collection_name]
-        # cursor: Cursor[Any] = collection.find(
-        #     {"x": {"$gte": start, "$lte": end}}, {"_id": 0, "x": 1, "y": 1}
-        # ).sort("x", 1)
+
         time_step = CHUNK_RANGE
 
         for time in range(start, end + 1, time_step):
-            result = collection.find_one({"x": time}, {"_id": 0, "x": 1, "y": 1})
-            if result is None:
-                yield (time, 0.0)
+
+            result = collection.aggregate(
+                [
+                    {"$match": {"x": {"$gte": time, "$lte": time + time_step}}},
+                    {"$group": {"_id": "$x", "first_y": {"$first": "$y"}}},
+                    {"$group": {"_id": None, "average_y": {"$avg": "$first_y"}}},
+                ]
+            )
+
+            # Extract the result
+            avg_y: Optional[float] = next(result, {}).get("average_y", None)  # type: ignore
+
+            if avg_y is None:
+                yield (time + time_step // 2, 0.0)
                 continue
 
-            yield (int(result["x"]), float(result["y"]))
+            yield time + time_step // 2, float(avg_y)
 
 
 class Aggregate(ResultProducer):
@@ -219,3 +231,5 @@ async def stream_metric_data(
             Statistic(label=None, insights=None, name=k, value=v)
             for k, v in stats.get_supported_stats()
         ]
+
+    yield []

@@ -21,7 +21,7 @@ class Periodicity(Enum):
 
 ANALYSIS_HOST = os.getenv("ANALYSIS_HOST", "analysis")
 
-url = f"http://{ANALYSIS_HOST}:3000/graphql"
+url = f"http://{ANALYSIS_HOST}:3000/graphql/"
 
 mongo_jobstore = MongoDBJobStore(
     client=mongo_client, database="scheduler_db", collection="jobs", threaded=True

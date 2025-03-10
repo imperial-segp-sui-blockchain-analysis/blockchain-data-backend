@@ -2,28 +2,21 @@ from dataclasses import dataclass
 import datetime
 import math
 from typing import AsyncGenerator, Generator, List, Tuple, Any, Type, Union
-from pymongo import MongoClient
 from pymongo.synchronous.collection import Collection
 
 from src.async_preprocess.chunker import CHUNK_RANGE
 from src.endpoint.primitives import FloatPoint, Statistic
 from src.result import AggegrateResult, Result
 from src.result_producer import ResultProducer
-import os
+from src.database.mongo_client import mongo_client
 
-TMP_DIR = "../tmp/db_dumps/"
-MONGO_ENDPOINT = "mongodb:27017"
-
-MONGO_USERNAME = "toor"
-MONGO_PASSWORD = "ssapword"
-MONGO_HOST = os.getenv("MONGO_ENDPOINT", "mongodb")
-MONGO_PORT = 27017
 MONGO_DB = "results"
 
-MONGO_URI = f"mongodb://{MONGO_USERNAME}:{MONGO_PASSWORD}@{MONGO_HOST}:{MONGO_PORT}/?authSource=admin"
+SAMPLE_SIZE = 10  # How many samples per CHUNK_RANGE
+CHUNK_RATIO = 4500
+ONE_SECOND = 1000
 
-client: MongoClient[Any] = MongoClient(MONGO_URI)
-db = client[MONGO_DB]
+db = mongo_client[MONGO_DB]
 
 transactions_collection = db["transactionsPerSecond"]
 metric1_collection = db["metric1"]
@@ -54,13 +47,13 @@ class AggregateDataBuilder:
         Returns a generator of (timestamp, value) tuples.
         """
         collection: Collection[Any] = db[collection_name]
-        # cursor: Cursor[Any] = collection.find(
-        #     {"x": {"$gte": start, "$lte": end}}, {"_id": 0, "x": 1, "y": 1}
-        # ).sort("x", 1)
-        time_step = CHUNK_RANGE
+
+        time_step = max(min((end - start) // CHUNK_RATIO, CHUNK_RANGE), ONE_SECOND)
 
         for time in range(start, end + 1, time_step):
-            result = collection.find_one({"x": time}, {"_id": 0, "x": 1, "y": 1})
+            result = collection.find_one(
+                {"x": round(time, -3)}, {"_id": 0, "x": 1, "y": 1}
+            )
             if result is None:
                 yield (time, 0.0)
                 continue
@@ -219,3 +212,5 @@ async def stream_metric_data(
             Statistic(label=None, insights=None, name=k, value=v)
             for k, v in stats.get_supported_stats()
         ]
+
+    yield []

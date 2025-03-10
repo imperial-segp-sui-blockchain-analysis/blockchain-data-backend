@@ -246,11 +246,13 @@ class ScheduleResolver:
 @strawberry.type
 class Query:
     @strawberry.field
+    @asyncify
     def get_analysis_by_id(self, id: str) -> Optional[AnalysisResolver]:
         print(f"[DEBUG] received information request for report {id}")
         return AnalysisResolver(id)
 
     @strawberry.field
+    @asyncify
     def get_scheduling_by_id(self, id: str) -> Optional[ScheduleResolver]:
         print(f"[DEBUG] received information request for report {id}")
         return ScheduleResolver(id)

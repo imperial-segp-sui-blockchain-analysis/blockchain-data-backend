@@ -30,26 +30,34 @@ class ObjectsPerTransactionState(AnalysisState):
 
         # Add line chart of all data
 
-        x_label = "Number of Objects in Tx"
-        y_label = "% of transactions"
-        title: str = "Analysis: Objects Per Transaction"
-        description: str = (
+        x_label_1 = "Number of objects per transaction (log10)"
+        y_label_1 = "% of transactions"
+        title_1: str = "Analysis: Objects Per Transaction"
+        description_1: str = (
             "Each transaction involves some number of objects, we can find the distribution of how many objects are in each transaction here. whattt???"
         )
 
         res1: LineChart = LineChart(
-            self.__class__.__name__ + "__line", title, description, x_label, y_label
+            self.__class__.__name__ + "__line",
+            title_1,
+            description_1,
+            x_label_1,
+            y_label_1,
         )
         x, pdf = fit_kde_dist(self.obj_lens)
         res1.add_data(list(np.log(x)), pdf)
 
         # Add bar chart of simple data
-        x_label = "Number of Objects in Tx"
-        y_label = "% of transactions"
-        title = "Analysis: Objects Per Transaction"
-        description = "Each transaction involves some number of objects, we can find the distribution of how many objects are in each transaction here. whattt???"
+        x_label_2 = "No. objects in transactions"
+        y_label_2 = "% of transactions"
+        title_2 = "Analysis: Objects Per Transaction"
+        description_2 = "Each transaction involves some number of objects, we can find the distribution of how many objects are in each transaction here. whattt???"
         res2: BarChart = BarChart(
-            self.__class__.__name__ + "__bar", title, x_label, y_label, description
+            self.__class__.__name__ + "__bar",
+            title_2,
+            x_label_2,
+            y_label_2,
+            description_2,
         )
 
         small_bucket = [x for x in self.obj_lens if 1 <= x <= 10]
@@ -57,24 +65,28 @@ class ObjectsPerTransactionState(AnalysisState):
         large_bucket = [x for x in self.obj_lens if x > 100]
 
         buckets = {
-            "Small Tx": small_bucket,
-            "Medium Tx": medium_bucket,
-            "Large Tx": large_bucket,
+            "1 to 10": small_bucket,
+            "10 to 100": medium_bucket,
+            "100+": large_bucket,
         }
 
         bin_labels = list(buckets.keys())
         hist = [(len(bucket) / len(self.obj_lens)) * 100 for bucket in buckets.values()]
+        print(f"my large bucket: {large_bucket}")
 
         res2.add_data(bin_labels, hist)
-        insight_bucket_sizes = "Bounds for buckets:\nSmall: between 1 and 10\nMedium: between 10 and 100\nLarge: 100+"
+        insight_bucket_sizes = (
+            "The bucketing strategy defines fixed bounds for a small, medium and large transaction.\n"
+            "Each bucket category has the following number of objects in a transaction:\nSmall: between 1 and 10 objects [1, 10]\nMedium: between 10 and 100 objects (10, 100]\nLarge: 100+ objects (100, ∞)"
+        )
         res2.add_insight(insight_bucket_sizes)
 
         insight_agg = (
-            "Aggregate metrics on transactions:\n"
-            f"Min number of objects in a transaction: {min(self.obj_lens)}\n"
-            f"Max number of objects in a transaction: {max(self.obj_lens)}\n"
-            f"Median number of objects in a transaction: {np.median(self.obj_lens)}\n"
-            f"Total transactions processed: {len(self.obj_lens)}"
+            "Aggregate metrics on the number of objects in a transaction:\n"
+            f"Min: {min(self.obj_lens)} object{'s' if min(self.obj_lens) != 1 else ''}\n"
+            f"Max: {max(self.obj_lens)} object{'s' if max(self.obj_lens) != 1 else ''}\n"
+            f"Median: {np.median(self.obj_lens)} object{'s' if np.median(self.obj_lens) != 1 else ''}\n"
+            f"Total transactions processed: {len(self.obj_lens)} transaction{'s' if len(self.obj_lens) != 1 else ''}"
         )
 
         res2.add_insight(insight_agg)

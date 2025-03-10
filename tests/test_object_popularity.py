@@ -1,6 +1,6 @@
 from src.transaction_history import ChainObject, Sender, TxHistory, Tx
 from src.analysis.object_popularity import ObjectPopularity
-from src.result import BarChart, Result
+from src.result import BarChart, MultipleResult, Result
 from datetime import datetime
 
 # Create a history to use
@@ -38,5 +38,11 @@ def test_object_popularity() -> None:
 
     # Assertions
 
-    assert isinstance(result, BarChart)
-    assert len(result.x_data) == len(result.y_data)
+    assert isinstance(result, MultipleResult)
+    results = result.results
+    res1 = results[0]
+    res2 = results[1]
+    assert isinstance(res1, BarChart)
+    assert len(res1.x_data) == len(res1.y_data)
+    assert isinstance(res2, BarChart)
+    assert len(res2.x_data) == len(res2.y_data)

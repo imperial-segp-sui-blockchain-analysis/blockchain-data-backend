@@ -8,6 +8,7 @@ from strawberry.asgi import GraphQL
 from typing import AsyncGenerator, Awaitable, Callable, Optional, List, TypeVar, Union
 import datetime
 
+from src.analysis.user_clustering import UserClusteringState
 from src.endpoint.analysis_type import AnalysisType
 from src.endpoint.schedule_meta_data import ScheduleMetaData
 from src.async_preprocess.compose_pipeline.analysis_state_source import (
@@ -136,9 +137,14 @@ class AnalysisResolver:
     @strawberry.field
     @asyncify
     def object_popularity(self) -> List[Data]:
-        return ResponseFormatter.res_to_data(
-            fetch_result(self.report_id, ObjectPopularityState.__name__)
+        res1 = ResponseFormatter.res_to_data(
+            fetch_result(self.report_id, ObjectPopularityState.__name__ + "__abs")
         )
+
+        res2 = ResponseFormatter.res_to_data(
+            fetch_result(self.report_id, ObjectPopularityState.__name__ + "__rel")
+        )
+        return res1 + res2
 
     @strawberry.field
     @asyncify
@@ -150,6 +156,17 @@ class AnalysisResolver:
 
         return ResponseFormatter.res_to_data(
             fetch_result(self.report_id, ObjectClusteringState.__name__)
+        )
+
+    @strawberry.field
+    def user_clustering(self, cluster_id: Optional[str] = None) -> List[Data]:
+        if cluster_id:
+            return ResponseFormatter.res_to_data(
+                fetch_result(self.report_id, cluster_id)
+            )
+
+        return ResponseFormatter.res_to_data(
+            fetch_result(self.report_id, UserClusteringState.__name__)
         )
 
     @strawberry.field

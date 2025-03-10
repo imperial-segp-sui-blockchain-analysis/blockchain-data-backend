@@ -154,7 +154,11 @@ class ObjectClusteringCompose(ComposeAnalysis[ObjectClusteringState]):
             else:
                 this.clusters[obj] = other_cluster.leader
 
-        for k, v in other.seen_transactions.items():
-            this.seen_transactions[k].update(v)
+        # not needed on frontend for now so removed for performance
+        # for k, v in other.seen_transactions.items():
+        #     this.seen_transactions[k].update(v)
+        for k, _ in other.seen_transactions.items():
+            this.seen_transactions[k] = set()
+            other.seen_transactions[k] = set()
 
         return this

@@ -1,8 +1,11 @@
+import functools
 import threading
 import uuid
+import anyio.to_thread
 import strawberry
+from strawberry.asgi import GraphQL
 
-from typing import AsyncGenerator, Optional, List, Union
+from typing import AsyncGenerator, Awaitable, Callable, Optional, List, TypeVar, Union
 import datetime
 
 from src.analysis.user_clustering import UserClusteringState
@@ -46,6 +49,20 @@ from src.endpoint.primitives import (
     Statistic,
 )
 
+import anyio
+
+
+F = TypeVar("F", bound=Callable[..., object])
+
+
+def asyncify(f: F) -> Callable[..., Awaitable[object]]:
+
+    @functools.wraps(f)
+    async def wrapper(self: object, *args: object, **kwargs: object) -> object:
+        return await anyio.to_thread.run_sync(lambda: f(self, *args, **kwargs))
+
+    return wrapper
+
 
 @strawberry.type
 class AnalysisResolver:
@@ -53,42 +70,52 @@ class AnalysisResolver:
         self.report_id = report_id
 
     @strawberry.field
+    @asyncify
     def analysis_id(self) -> str:
         return self.report_id
 
     @strawberry.field
+    @asyncify
     def delete_report(self) -> bool:
         return ReportMetaData.delete_from_db(self.report_id)
 
     @strawberry.field
+    @asyncify
     def get_all_reports(self) -> List[str]:
         return ReportMetaData.get_all_reports()
 
     @strawberry.field
+    @asyncify
     def start(self) -> str:
         return ReportMetaData.fetch_from_db(self.report_id).start
 
     @strawberry.field
+    @asyncify
     def end(self) -> str:
         return ReportMetaData.fetch_from_db(self.report_id).end
 
     @strawberry.field
+    @asyncify
     def status(self) -> str:
         return ReportMetaData.fetch_from_db(self.report_id).status
 
     @strawberry.field
+    @asyncify
     def created_at(self) -> int:
         return ReportMetaData.fetch_from_db(self.report_id).created_at
 
     @strawberry.field
+    @asyncify
     def name(self) -> str:
         return ReportMetaData.fetch_from_db(self.report_id).name
 
     @strawberry.field
+    @asyncify
     def progress(self) -> float:
         return ReportMetaData.fetch_from_db(self.report_id).progress
 
     @strawberry.field
+    @asyncify
     def selected_analyses(self) -> List[AnalysisType]:
         return [
             AnalysisType(s)
@@ -96,6 +123,7 @@ class AnalysisResolver:
         ]
 
     @strawberry.field
+    @asyncify
     def object_per_transaction(self) -> List[Data]:
         res1 = ResponseFormatter.res_to_data(
             fetch_result(self.report_id, ObjectsPerTransactionState.__name__ + "__bar")
@@ -107,12 +135,19 @@ class AnalysisResolver:
         return res1 + res2
 
     @strawberry.field
+    @asyncify
     def object_popularity(self) -> List[Data]:
-        return ResponseFormatter.res_to_data(
-            fetch_result(self.report_id, ObjectPopularityState.__name__)
+        res1 = ResponseFormatter.res_to_data(
+            fetch_result(self.report_id, ObjectPopularityState.__name__ + "__abs")
         )
 
+        res2 = ResponseFormatter.res_to_data(
+            fetch_result(self.report_id, ObjectPopularityState.__name__ + "__rel")
+        )
+        return res1 + res2
+
     @strawberry.field
+    @asyncify
     def object_clustering(self, cluster_id: Optional[str] = None) -> List[Data]:
         if cluster_id:
             return ResponseFormatter.res_to_data(
@@ -135,6 +170,7 @@ class AnalysisResolver:
         )
 
     @strawberry.field
+    @asyncify
     def object_periodicity(self) -> List[Data]:
         return ResponseFormatter.res_to_data(
             fetch_result(self.report_id, ObjectPeriodicityState.__name__)
@@ -147,50 +183,62 @@ class ScheduleResolver:
         self.schedule_iden = schedule_id
 
     @strawberry.field
+    @asyncify
     def schedule_id(self) -> str:
         return self.schedule_iden
 
     @strawberry.field
+    @asyncify
     def delete_schedule(self) -> bool:
         return ScheduleMetaData.delete_from_db(self.schedule_iden)
 
     @strawberry.field
+    @asyncify
     def start(self) -> str:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).start
 
     @strawberry.field
+    @asyncify
     def end(self) -> str:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).end
 
     @strawberry.field
+    @asyncify
     def periodicity(self) -> str:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).periodicity
 
     @strawberry.field
+    @asyncify
     def status(self) -> str:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).status
 
     @strawberry.field
+    @asyncify
     def created_at(self) -> int:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).created_at
 
     @strawberry.field
+    @asyncify
     def name(self) -> str:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).name
 
     @strawberry.field
+    @asyncify
     def get_all_schedules(self) -> List[str]:
         return ScheduleMetaData.get_all_schedules()
 
     @strawberry.field
+    @asyncify
     def reportIds(self) -> List[str]:
         return ScheduleMetaData.fetch_from_db(self.schedule_iden).report_ids
 
     @strawberry.field
+    @asyncify
     def halt_schedule(self) -> bool:
         return ScheduleMetaData.halt_schedule(self.schedule_iden)
 
     @strawberry.field
+    @asyncify
     def continue_schedule(self) -> bool:
         return ScheduleMetaData.continue_schedule(self.schedule_iden)
 
@@ -198,11 +246,13 @@ class ScheduleResolver:
 @strawberry.type
 class Query:
     @strawberry.field
+    @asyncify
     def get_analysis_by_id(self, id: str) -> Optional[AnalysisResolver]:
         print(f"[DEBUG] received information request for report {id}")
         return AnalysisResolver(id)
 
     @strawberry.field
+    @asyncify
     def get_scheduling_by_id(self, id: str) -> Optional[ScheduleResolver]:
         print(f"[DEBUG] received information request for report {id}")
         return ScheduleResolver(id)
@@ -320,3 +370,5 @@ schema = strawberry.Schema(
     types=[PairFloatData, PairStrData, Cluster, ClusterData, Statistic],
     mutation=Mutation,
 )
+
+app = GraphQL(schema)

@@ -20,6 +20,7 @@ class UserClusteringState(AnalysisState):
         super().__init__(UserClustering.__name__, UserClusteringCompose.__name__)
         self.clusters: Dict[int, Cluster] = {}
         self.seen_transactions: defaultdict[int, Set[str]] = defaultdict(set)
+        self.user_to_cluster: Dict[str, Cluster] = {}
 
     @staticmethod
     def empty() -> "UserClusteringState":
@@ -47,36 +48,19 @@ class UserClusteringState(AnalysisState):
         links: List[int] = []
 
         for data in set(self.clusters.values()):
+            # Find the leader
             if data.leader == data:
                 producer: str = uuid.uuid1().hex
                 uuids.append(producer)
-
+                sizes.append(len(data.seen))
                 nodes: List[str] = [x.value for x in data.merged_with]
-                unique_nodes = list(dict.fromkeys(nodes))
-
                 nodes_list: List[List[str]] = [
-                    self.get_all_nodes(x)
-                    for x in data.merged_with
-                    if x.value in unique_nodes
+                    self.get_all_nodes(x) for x in data.merged_with
                 ]
-                sizes.append(len(nodes_list))
-
-                adj: List[List[str]] = [
-                    list(x.connected)
-                    for x in data.merged_with
-                    if x.value in unique_nodes
-                ]
-
-                link: int = sum(
-                    len(x.connected)
-                    for x in data.merged_with
-                    if x.value in unique_nodes
-                )
-
+                adj: List[List[str]] = [list(x.connected) for x in data.merged_with]
+                link: int = sum(len(x.connected) for x in data.merged_with)
                 links.append(link)
-                results.append(
-                    ClusterResult(producer, "", "", unique_nodes, adj, nodes_list)
-                )
+                results.append(ClusterResult(producer, "", "", nodes, adj, nodes_list))
 
         clusters_result: ClustersResult = ClustersResult(
             self.__class__.__name__, title, description, uuids, sizes, links
@@ -100,14 +84,14 @@ class UserClustering(Analysis[UserClusteringState]):
 
         h: int = hashChainObjectList(tx.objects)
 
-        if h in state.seen_transactions:
-            # We have processed this transaction before
-            state.seen_transactions[h].add(tx.transaction_id)
-            return state
+        state.seen_transactions[h].add(tx.user.address)
 
-        state.seen_transactions[h].add(tx.transaction_id)
+        if tx.user.address in state.user_to_cluster:
+            our_cluster = state.user_to_cluster[tx.user.address]
+        else:
+            our_cluster = Cluster(h, tx.user.address)
+            state.user_to_cluster[tx.user.address] = our_cluster
 
-        our_cluster = Cluster(h, tx.user.address)
         for object in tx.objects:
             if hash(object) in state.clusters:
                 our_cluster.union(state.clusters[hash(object)])
@@ -126,14 +110,25 @@ class UserClusteringCompose(ComposeAnalysis[UserClusteringState]):
     def compose(
         this: UserClusteringState, other: UserClusteringState
     ) -> UserClusteringState:
-        for usr, other_cluster in other.clusters.items():
-            if usr in this.clusters:
-                self_cluster = this.clusters[usr]
+        for obj, other_cluster in other.clusters.items():
+            if obj in this.clusters:
+                self_cluster = this.clusters[obj]
                 self_cluster.union(other_cluster)
             else:
-                this.clusters[usr] = other_cluster.leader
+                this.clusters[obj] = other_cluster.leader
 
-        for k, v in other.seen_transactions.items():
-            this.seen_transactions[k].update(v)
+        for usr, other_cluster in other.user_to_cluster.items():
+            if usr in this.user_to_cluster:
+                self_cluster = this.user_to_cluster[usr]
+                self_cluster.union(other_cluster)
+            else:
+                this.user_to_cluster[usr] = other_cluster.leader
+
+        # not needed on frontend for now so removed for performance
+        # for k, v in other.seen_transactions.items():
+        #     this.seen_transactions[k].update(v)
+        for k, _ in other.seen_transactions.items():
+            this.seen_transactions[k] = set()
+            other.seen_transactions[k] = set()
 
         return this

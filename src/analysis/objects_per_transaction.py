@@ -48,7 +48,7 @@ class ObjectsPerTransactionState(AnalysisState):
         res1.add_data(list(np.log(x)), pdf)
 
         # Add bar chart of simple data
-        x_label_2 = "Type of Transaction"
+        x_label_2 = "No. objects in transactions"
         y_label_2 = "% of transactions"
         title_2 = "Analysis: Objects Per Transaction"
         description_2 = "Each transaction involves some number of objects, we can find the distribution of how many objects are in each transaction here. whattt???"
@@ -65,24 +65,28 @@ class ObjectsPerTransactionState(AnalysisState):
         large_bucket = [x for x in self.obj_lens if x > 100]
 
         buckets = {
-            "Small Tx": small_bucket,
-            "Medium Tx": medium_bucket,
-            "Large Tx": large_bucket,
+            "1 to 10": small_bucket,
+            "10 to 100": medium_bucket,
+            "100+": large_bucket,
         }
 
         bin_labels = list(buckets.keys())
         hist = [(len(bucket) / len(self.obj_lens)) * 100 for bucket in buckets.values()]
+        print(f"my large bucket: {large_bucket}")
 
         res2.add_data(bin_labels, hist)
-        insight_bucket_sizes = "Each bucket category has the following number of objects in a transaction:\nSmall: between 1 and 10 objects\nMedium: between 10 and 100 objects\nLarge: 100+ objects"
+        insight_bucket_sizes = (
+            "The bucketing strategy defines fixed bounds for a small, medium and large transaction.\n"
+            "Each bucket category has the following number of objects in a transaction:\nSmall: between 1 and 10 objects [1, 10]\nMedium: between 10 and 100 objects (10, 100]\nLarge: 100+ objects (100, ∞)"
+        )
         res2.add_insight(insight_bucket_sizes)
 
         insight_agg = (
             "Aggregate metrics on the number of objects in a transaction:\n"
-            f"Min: {min(self.obj_lens)}\n"
-            f"Max: {max(self.obj_lens)}\n"
-            f"Median: {np.median(self.obj_lens)}\n"
-            f"Total transactions processed: {len(self.obj_lens)}"
+            f"Min: {min(self.obj_lens)} object{'s' if min(self.obj_lens) != 1 else ''}\n"
+            f"Max: {max(self.obj_lens)} object{'s' if max(self.obj_lens) != 1 else ''}\n"
+            f"Median: {np.median(self.obj_lens)} object{'s' if np.median(self.obj_lens) != 1 else ''}\n"
+            f"Total transactions processed: {len(self.obj_lens)} transaction{'s' if len(self.obj_lens) != 1 else ''}"
         )
 
         res2.add_insight(insight_agg)

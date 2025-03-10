@@ -20,6 +20,7 @@ class ObjectPeriodicityState(AnalysisState):
         super().__init__(ObjectPeriodicity.__name__, ObjectPeriodicityCompose.__name__)
         self.d: defaultdict[str, List[int]] = defaultdict(list)
         self.start_times: defaultdict[str, float] = defaultdict(float)
+        self.total_obj_accesses = 0
         self.initial_time: int = -1
         self.final_time: int = -1
 
@@ -56,35 +57,39 @@ class ObjectPeriodicityState(AnalysisState):
 
         elapsed_time = self.final_time - self.initial_time
         print(f"start and final {self.final_time} {self.initial_time}")
+        agg_whole_intervals_accesses = 0
 
         for _, intervals in self.d.items():
-            if len(intervals) < 2:
+            filtered_intervals = [interval for interval in intervals if interval != 0]
+            if len(filtered_intervals) < 2:
                 bucket_counts["not_periodic_singular"] += 1
                 continue
 
-            avg_interval = sum(intervals) / len(intervals)
+            avg_interval = sum(filtered_intervals) / len(filtered_intervals)
             tolerance = 0.1 * avg_interval
             # allow 10% of data to go against the overall periodic trend
-            allowed_deviation = 0.1 * len(intervals)
+            allowed_deviation = 0.1 * len(filtered_intervals)
 
             deviations = sum(
-                abs(interval - avg_interval) > tolerance for interval in intervals
+                abs(interval - avg_interval) > tolerance
+                for interval in filtered_intervals
             )
 
             is_periodic = deviations <= allowed_deviation
 
             if is_periodic:
                 if (
-                    sum(intervals) + avg_interval * (elapsed_time / 60000)
+                    sum(filtered_intervals) + avg_interval * (elapsed_time / 60000)
                     > elapsed_time
                 ):
                     bucket_counts["periodic_whole_range"] += 1
                     agg_whole_intervals.append(avg_interval)
+                    agg_whole_intervals_accesses += len(intervals)
                 else:
                     bucket_counts["periodic_subset_range"] += 1
                     agg_sub_whole_intervals.append(avg_interval)
             else:
-                if len(intervals) == 1:
+                if len(filtered_intervals) == 1:
                     bucket_counts["not_periodic_singular"] += 1
                 else:
                     bucket_counts["not_periodic_multiple"] += 1
@@ -110,6 +115,7 @@ class ObjectPeriodicityState(AnalysisState):
                 f"Min: {round(min(agg_whole_intervals) / 1000, 2)}s\n"
                 f"Max: {round(max(agg_whole_intervals) / 1000, 2)}s\n"
                 f"Median: {round(np.median(agg_whole_intervals) / 1000, 2)}s\n"
+                f"The objects that are periodic across the whole range make up {round(agg_whole_intervals_accesses / self.total_obj_accesses, 2)}% of total object accesses"
             )
             res.add_insight(insight_agg_1)
 
@@ -144,15 +150,15 @@ class ObjectPeriodicity(Analysis[ObjectPeriodicityState]):
         for obj in tx.objects:
             address = obj.address
             time = tx.unix_time
+            state.total_obj_accesses += 1
 
             if address not in state.start_times:
                 state.start_times[address] = time
             else:
                 interval = round(time - state.start_times[address])
                 # if the interval is zero it is temporally insignificant
-                if interval > 0:
-                    state.d[address].append(interval)
-                    state.start_times[address] = time
+                state.d[address].append(interval)
+                state.start_times[address] = time
 
         return state
 
@@ -166,6 +172,7 @@ class ObjectPeriodicityCompose(ComposeAnalysis[ObjectPeriodicityState]):
         this: ObjectPeriodicityState, other: ObjectPeriodicityState
     ) -> ObjectPeriodicityState:
         this.d = merge_dicts(this.d, other.d, append_list, list)
+        this.total_obj_accesses += other.total_obj_accesses
         this.start_times = merge_dicts(
             this.start_times, other.start_times, choose_max, float
         )

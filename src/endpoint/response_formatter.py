@@ -96,14 +96,24 @@ class ResponseFormatter:
             ]
 
         elif isinstance(value, ClustersResult):
-            print(value)
+
+            new_uuids = []
+            new_sizes = []
+            new_links = []
+
+            for i in range(0, len(value.sizes)):
+                if value.sizes[i] >= 5:
+                    new_uuids.append(value.uuids[i])
+                    new_sizes.append(value.sizes[i])
+                    new_links.append(value.links[i])
+
             return [
                 ClusterData(
                     label=value.description,
-                    uuids=value.uuids,
-                    sizes=value.sizes,
+                    uuids=new_uuids,
+                    sizes=new_sizes,
                     insights=value.insights,
-                    links=value.links,
+                    links=new_links,
                 )
             ]
 

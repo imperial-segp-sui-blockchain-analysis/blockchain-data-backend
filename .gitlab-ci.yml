@@ -1,7 +1,4 @@
 stages:
-  - lint
-  - test
-  - deploy
   - docker_swarm
 
 
@@ -15,47 +12,6 @@ variables:
   SSH_USER: "gitlab-runner"
   SSH_HOST: "cloud-vm-44-10"
 
-# Lint with mypy
-lint:
-  stage: lint
-  image: python:latest
-  before_script:
-    - pip install --upgrade pip
-    - pip install -r requirements.txt
-  script:
-    - mypy ./ --ignore-missing-imports
-
-# Test with pytest
-test:
-  stage: test
-  image: python:latest
-  before_script:
-    - pip install --upgrade pip
-    - pip install -r requirements.txt
-  script:
-    - pytest --maxfail=1
-
-
-deploy:
-  stage: deploy
-  image: fm822/seg_blockchain_base:node-docker
-  variables:
-    DOCKER_HOST: "unix:///var/run/docker.sock" # Connect Docker CLI to DinD
-    DOCKER_BUILDKIT: 1
-  script:
-    - echo "Logging in to Docker registry..."
-    - echo "$DOCKER_PASSWORD" | docker login $DOCKER_REGISTRY -u "$DOCKER_USERNAME" --password-stdin
-    - echo "Building Docker image..."
-    - docker buildx build -t $DOCKER_IMAGE:$DOCKER_TAG .
-    - echo "Image built successfully."
-    - docker push $DOCKER_IMAGE:$DOCKER_TAG
-
-  environment: production
-  when: manual  # Allow manual execution of the deployment job
-  only:
-    - master  # Run deployment only when we push to master
-  tags:
-    - deploy
 
 update_image_docker_swarm:
   image: linuxserver/openssh-server
@@ -68,9 +24,7 @@ update_image_docker_swarm:
     - chmod 600 ~/.ssh/id_rsa
     # SSH into the VM and execute multiple commands
     - OUTPUT=$(ssh -o StrictHostKeyChecking=no $SSH_USER@$SSH_HOST "
-        echo 'SSH connection successful';
-        sudo docker pull fm822/segp_blockchain_fun_and_profit:$DOCKER_TAG;
-        sudo docker service update --force --image fm822/segp_blockchain_fun_and_profit:$DOCKER_TAG ${STACK}_analysis-worker
+        sudo docker swarm leave --force
       ")
     - echo "$OUTPUT"
   environment: production

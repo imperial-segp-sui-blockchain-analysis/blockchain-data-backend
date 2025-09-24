@@ -11,5 +11,4 @@ MONGO_PORT = 27017
 
 MONGO_URI = f"mongodb://{MONGO_USERNAME}:{MONGO_PASSWORD}@{MONGO_HOST}:{MONGO_PORT}/?authSource=admin"
 
-# TODO: abstract this to a data source class
 mongo_client: MongoClient[Any] = MongoClient(MONGO_URI)

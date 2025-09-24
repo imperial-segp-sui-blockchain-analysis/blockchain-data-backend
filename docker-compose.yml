@@ -1,7 +1,7 @@
 services:
   ingestor-worker:
-    image: fm822/segp_blockchain_fun_and_profit:ingestor
-    command: ["target/release/blockchain-data-ingestor"]
+    image: scaraven/blockchain-data-ingestor:latest
+    command: ["./blockchain-data-ingestor"]
     deploy:
       replicas: 4  # Number of replicas
       restart_policy:

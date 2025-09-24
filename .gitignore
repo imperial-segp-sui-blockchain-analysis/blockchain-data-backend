@@ -11,3 +11,4 @@ cpp_extensions/build/*
 .DS_Store
 *.so
 1.txt
+.venv/

@@ -84,114 +84,25 @@ We recommend using a virtual environment for python dependencies
 pip install -r requirements.txt
 ```
 
+Ensure docker is installed as most setup is done through Docker file and Docker compose
+
 ## Running the Services
 
-### Docker Compose
-This is a docker compose file which runs all services and performs all required network configurations
+Runs all services and performs all required network configurations
 ```bash
 cd blockchain-analysis-backend
 docker compose up
 ```
 
-### Manual Setup
-If you want to run the APIs manually then you can run below the commands. Note that this is simply recreating the docker compose file
+### Preprocessing Aggregation Service
+There is an optional module which enables caching of important transaction data which is later used for frontend metrics such as Tx Throughput and Objects Per Second. Start time and end time are in unix epoch time (ms). Note that this is optional, and if you choose not to run preprocessing, then the strawbery server will perform the same requests on demand.
 
-#### Start Ingestor Service
-
-Pull the docker image from Docker Hub and run it
-```bash
-docker pull scaraven/blockchain-data-ingestor:latest
-docker run -p 8000:8000 scaraven/blockchain-data-ingestor:latest
-```
-
-This will run the ingestor service on port 8000
-
-#### Start MongoDB on Port 27017
-We recommend using Docker with the following command:
-```bash
-docker run -d \
-  --name mongodb \
-  --restart always \
-  -e MONGO_INITDB_ROOT_USERNAME=toor \
-  -e MONGO_INITDB_ROOT_PASSWORD=ssapword \
-  -p 27017:27017 \
-  -v mongodb_data:/data/db \
-  mongo:6.0
-
-```
-
-This will pull the latest mongodb image and start it on port 27017. All data will be stored into the persisted `mongodb_data` volume.
-
-#### Start Strawberry Server
-Setup the python environment variable and run the strawberry server
 ```bash
 export MONGO_ENDPOINT=localhost
 export PYTHONPATH=.:./src/:./endpoint/:./cpp_extensions/
-export INGESTOR_ENDPOINT=0.0.0.0
-strawberry server src.endpoint.schema --port 3000
-```
-
-#### Start Flask Server
-Setup the python environment and run the flask server
-```bash
-export MONGO_ENDPOINT=localhost
-export FLASK_APP=src/chrono_reports/main.py
-export FLASK_ENV=production
-export SCHEDULE_ENDPOINT=localhost
-export PYTHONPATH=./src/
-flask run --host 0.0.0.0 --port 5000
-```
-
-
-## API Usage
-
-### GraphQL Endpoints (Port 3000)
-
-**Request Analysis**
-```graphql
-mutation MyMutation($analyses: [AnalysisType!] = OBJECT_PER_TRANSACTION) {
-  requestAnalysis(
-    end: "2025-01-20T10:00:01.000Z"
-    start: "2025-01-20T10:00:00.000Z"
-    analyses: $analyses
-  ) {
-    analysisId
-    status
-    name
-  }
-}
-```
-
-**Query Results**
-```graphql
-query {
-  analysis(reportId: "your-report-id") {
-    status
-    objectPopularity {
-      x
-      y
-    }
-    objectClustering {
-      clusterId
-      members
-    }
-  }
-}
-```
-
-### Scheduling Reports
-
-**Schedule Periodic Reports**
-```bash
-curl -X POST http://localhost:5000/schedule \
-  -H "Content-Type: application/json" \
-  -d '{
-    "start": "2025-01-20T10:00:00.000Z",
-    "end": "2025-01-20T11:00:00.000Z", 
-    "analyses": ["OBJECT_POPULARITY"],
-    "periodicity": "DAILY"
-  }'
-```
+export INGESTOR_ENDPOINT=localhost
+python src/aggregate/populate_aggregates.py --start <start_time> --final_time <end_time>
+ ```
 
 ## Testing
 
